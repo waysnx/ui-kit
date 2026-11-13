@@ -877,9 +877,9 @@
           "id": "slider-thumb-size",
           "priority": "P2",
           "title": "Native slider thumb size may vary across browsers",
-          "description": "Browser's native range input slider handle size varies; on some browsers may fall below target sizes. WCAG 2.5.8 (Target Size - Minimum) requires 24×24 CSS px (AAA). WCAG 2.5.5 (Target Size - AAA) requires 44×44 px. Component uses native browser slider rendering without custom sizing control.",
-          "actualBehavior": "Browser renders range input with default thumb size; Chrome/Firefox typically 13-17px diameter, below WCAG 2.5.8 minimum (24×24 CSS px).",
-          "expectedBehavior": "Either document browser rendering variance, or implement custom slider with styled thumb meeting WCAG 2.5.8 minimum (24×24 px) for level AA compliance.",
+          "description": "Browser's native range input slider handle size varies; on some browsers may fall below target sizes. WCAG 2.5.8 (Target Size - Minimum) requires 24×24 CSS px (AA level). WCAG 2.5.5 (Target Size) requires 44×44 px (AAA level). Component uses native browser slider rendering without custom sizing control.",
+          "actualBehavior": "Browser renders range input with default thumb size; Chrome/Firefox typically 13-17px diameter, below WCAG 2.5.8 minimum (24×24 CSS px, AA).",
+          "expectedBehavior": "Either document browser rendering variance, or implement custom slider with styled thumb meeting WCAG 2.5.8 minimum (24×24 px) for AA compliance.",
           "userImpact": "Users with motor control difficulties or on touch devices may have difficulty targeting and interacting with very small slider thumbs.",
           "verificationMethod": "Code inspection of native range input implementation; no actual browser testing performed",
           "verificationConfidence": "Code-reviewed"
@@ -1199,7 +1199,7 @@
     },
     "reconciliationNotes": {
       "metricsCorrection": "Final reconciliation: 8 total findings (3 P1, 4 P2, 1 P3). Counts match actual materialFindings entries. Slider verification corrected: code inspection only (no browser testing performed). Markdown report maintained outside repository.",
-      "markdownReportLocation": "Maintained outside repository as internal audit documentation. Reference: UIK11-001-AUDIT-OVERVIEW.md (internal team document, not committed to repo). JSON file serves as authoritative data source for audit findings.",
+      "markdownReportLocation": "Internal audit documentation: UIK11-001-AUDIT-OVERVIEW.md (not committed to repository). Maintained by audit team for internal review. JSON file is the authoritative data source for component assessments and findings.",
       "finalCorrections": ["Slider: Verification method aligned with actual testing (code inspection only).", "Metrics reconciled: 8 findings actual (not 12).", "Documentation location clarified: Markdown report external to repo.", "No component assessments modified in this pass."],
       "componentImprovements": 3,
       "componentsAffected": ["HtmlEditor (P1 aria-pressed)", "SpeechToTextTextarea (P1 browser support, P2 error handling)", "Tree (P1 W3C keyboard)", "Slider (P2 thumb size)", "Checkbox (P2 xref loading)", "Image (P2 error feedback)", "FileUpload (P3 large files)"]
