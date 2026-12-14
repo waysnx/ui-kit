@@ -208,6 +208,18 @@ export interface AudioPlayerProps {
   className?: string;
 }
 
+/**
+ * ColorPicker component props
+ *
+ * @property value - Current color as hex string (#RRGGBB). Default: #3b82f6
+ * @property onChange - Callback fired when color changes; receives hex color string
+ * @property showSwatches - Show/hide color swatch options. Default: true
+ * @property swatches - Array of hex colors for swatches; default is 10-color Tailwind palette
+ * @property inline - Display mode: true for always-visible inline picker, false for modal (default)
+ * @property className - Additional CSS classes applied to root element
+ * @property showAlpha - [FUTURE] Alpha channel support; not yet implemented. Default: false
+ * @property format - [FUTURE] Output color format; only 'hex' currently supported. Default: 'hex'
+ */
 export interface ColorPickerProps {
   value?: string;
   onChange?: (color: string) => void;
@@ -215,6 +227,7 @@ export interface ColorPickerProps {
   showSwatches?: boolean;
   swatches?: string[];
   format?: 'hex' | 'rgb' | 'hsl';
+  inline?: boolean;
   className?: string;
 }
 

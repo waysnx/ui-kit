@@ -42,107 +42,56 @@ function isValidHex(hex: string): boolean {
   return /^#[0-9A-Fa-f]{6}$/.test(hex);
 }
 
-export function ColorPicker({
-  value = '#3b82f6',
-  onChange,
-  showAlpha: _showAlpha = false,
-  showSwatches = true,
-  swatches = DEFAULT_SWATCHES,
-  className = '',
-}: ColorPickerProps) {
-  const [hsl, setHsl] = useState<[number, number, number]>(() => {
-    return isValidHex(value) ? hexToHsl(value) : [220, 90, 56];
-  });
-  const [hexInput, setHexInput] = useState(value);
-  const spectrumRef = useRef<HTMLDivElement>(null);
-  const hueRef = useRef<HTMLDivElement>(null);
-  const draggingSpectrum = useRef(false);
-  const draggingHue = useRef(false);
+// ─── Picker UI Component ──────────────────────────────────────────────────
 
-  const [h, s, l] = hsl;
-  const currentHex = isValidHex(hexInput) ? hexInput : hslToHex(h, s, l);
+interface PickerUIProps {
+  pickerRef: React.RefObject<HTMLDivElement | null>;
+  spectrumRef: React.RefObject<HTMLDivElement | null>;
+  hueRef: React.RefObject<HTMLDivElement | null>;
+  inline: boolean;
+  isOpen: boolean;
+  className: string;
+  pureHueColor: string;
+  spectrumCursorX: string;
+  spectrumCursorY: string;
+  hueCursorX: string;
+  currentHex: string;
+  hexInput: string;
+  handleHexInput: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleHexInputBlur: () => void;
+  showSwatches: boolean;
+  swatches: string[];
+  onSpectrumMouseDown: (e: React.MouseEvent) => void;
+  onHueMouseDown: (e: React.MouseEvent) => void;
+  onSwatchClick: (swatch: string) => void;
+}
 
-  // Sync hex input when hsl changes
-  useEffect(() => {
-    const hex = hslToHex(h, s, l);
-    setHexInput(hex);
-    onChange?.(hex);
-  }, [h, s, l]);
-
-  // ── Spectrum drag ────────────────────────────────────────────────────────
-
-  const updateFromSpectrum = useCallback((clientX: number, clientY: number) => {
-    const el = spectrumRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-    // x = saturation, y = lightness inverse
-    const newS = Math.round(x * 100);
-    const newL = Math.round((1 - y) * 50); // 0–50 range
-    setHsl([h, newS, Math.max(1, newL)]);
-  }, [h]);
-
-  const onSpectrumMouseDown = useCallback((e: React.MouseEvent) => {
-    draggingSpectrum.current = true;
-    updateFromSpectrum(e.clientX, e.clientY);
-  }, [updateFromSpectrum]);
-
-  // ── Hue drag ─────────────────────────────────────────────────────────────
-
-  const updateFromHue = useCallback((clientX: number) => {
-    const el = hueRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    setHsl([Math.round(x * 360), s, l]);
-  }, [s, l]);
-
-  const onHueMouseDown = useCallback((e: React.MouseEvent) => {
-    draggingHue.current = true;
-    updateFromHue(e.clientX);
-  }, [updateFromHue]);
-
-  // ── Global mouse events ───────────────────────────────────────────────────
-
-  useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
-      if (draggingSpectrum.current) updateFromSpectrum(e.clientX, e.clientY);
-      if (draggingHue.current) updateFromHue(e.clientX);
-    };
-    const onMouseUp = () => {
-      draggingSpectrum.current = false;
-      draggingHue.current = false;
-    };
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-    };
-  }, [updateFromSpectrum, updateFromHue]);
-
-  // ── Hex input ─────────────────────────────────────────────────────────────
-
-  const handleHexInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = e.target.value;
-    setHexInput(v);
-    if (isValidHex(v)) {
-      const newHsl = hexToHsl(v);
-      setHsl(newHsl);
-      onChange?.(v);
-    }
-  };
-
-  // ── Cursor positions ─────────────────────────────────────────────────────
-
-  const spectrumCursorX = `${s}%`;
-  const spectrumCursorY = `${100 - (l / 50) * 100}%`;
-  const hueCursorX = `${(h / 360) * 100}%`;
-  const pureHueColor = hslToHex(h, 100, 50);
-
+function PickerUI({
+  pickerRef,
+  spectrumRef,
+  hueRef,
+  inline,
+  isOpen,
+  className,
+  pureHueColor,
+  spectrumCursorX,
+  spectrumCursorY,
+  hueCursorX,
+  currentHex,
+  hexInput,
+  handleHexInput,
+  handleHexInputBlur,
+  showSwatches,
+  swatches,
+  onSpectrumMouseDown,
+  onHueMouseDown,
+  onSwatchClick,
+}: PickerUIProps) {
   return (
-    <div className={`wx-adv-color-picker ${className}`}>
+    <div
+      ref={pickerRef}
+      className={`wx-adv-color-picker ${!inline && isOpen ? 'wx-adv-color-picker--modal' : ''} ${className}`}
+    >
       {/* Spectrum */}
       <div
         ref={spectrumRef}
@@ -208,6 +157,7 @@ export function ColorPicker({
           type="text"
           value={hexInput}
           onChange={handleHexInput}
+          onBlur={handleHexInputBlur}
           aria-label="Hex color value"
           maxLength={7}
         />
@@ -221,13 +171,7 @@ export function ColorPicker({
               key={swatch}
               className={`wx-adv-color-picker__swatch ${currentHex.toLowerCase() === swatch.toLowerCase() ? 'wx-adv-color-picker__swatch--active' : ''}`}
               style={{ background: swatch }}
-              onClick={() => {
-                if (isValidHex(swatch)) {
-                  setHsl(hexToHsl(swatch));
-                  setHexInput(swatch);
-                  onChange?.(swatch);
-                }
-              }}
+              onClick={() => onSwatchClick(swatch)}
               aria-label={`Select color ${swatch}`}
               type="button"
             />
@@ -235,5 +179,303 @@ export function ColorPicker({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * ColorPicker — Color selection tool with spectrum, hue slider, and swatches.
+ *
+ * **Display Modes:**
+ * - **Modal** (`inline={false}`, default): Compact trigger with colored preview + read-only hex input. Opens modal on click.
+ * - **Inline** (`inline={true}`): Always-visible picker in page flow. Editable hex input with focus retention during typing.
+ *
+ * **Props:**
+ * - `value`: Initial color as hex string (`#RRGGBB`). Default: `#3b82f6`
+ * - `onChange`: Callback fired when color changes; receives hex string.
+ * - `showSwatches`: Show/hide preset color swatches. Default: `true`
+ * - `swatches`: Array of hex color strings for swatches. Default: 10-color Tailwind palette
+ * - `inline`: Display mode. `true` = always visible, `false` = modal (default)
+ * - `className`: Additional CSS classes for root element
+ * - `showAlpha`: *Future feature* — Alpha channel support (not yet implemented)
+ * - `format`: *Future feature* — Output format; only `'hex'` is currently supported
+ *
+ * **Styling:**
+ * Uses UI-Core CSS tokens (--wx-color-surface, --wx-color-border, etc.) with fallback values.
+ * Override tokens in your app CSS for full customization.
+ * Font uses `font-family: inherit`.
+ *
+ * **Interaction:**
+ * - **Spectrum**: Click/drag white circle to adjust saturation & lightness
+ * - **Hue**: Click/drag to adjust hue
+ * - **Swatches**: Click to select preset color
+ * - **Hex Input** (inline): Type hex values; retains focus during typing
+ * - **Escape** (modal): Close picker
+ * - **Click outside** (modal): Close picker
+ *
+ * **Selector Circle:** Clamped to [3.5%, 96.5%] bounds; always fully visible within spectrum area.
+ *
+ * @example
+ * // Modal mode (default)
+ * <ColorPicker value="#3b82f6" onChange={(color) => console.log(color)} />
+ *
+ * @example
+ * // Inline mode
+ * <ColorPicker value="#ef4444" inline={true} showSwatches={true} />
+ */
+export function ColorPicker({
+  value = '#3b82f6',
+  onChange,
+  showAlpha: _showAlpha = false,
+  showSwatches = true,
+  swatches = DEFAULT_SWATCHES,
+  inline = false,
+  className = '',
+}: ColorPickerProps) {
+  const [hsl, setHsl] = useState<[number, number, number]>(() => {
+    return isValidHex(value) ? hexToHsl(value) : [220, 90, 56];
+  });
+  const [hexInput, setHexInput] = useState(value);
+  const [isOpen, setIsOpen] = useState(inline); // Modal state
+  const spectrumRef = useRef<HTMLDivElement>(null);
+  const hueRef = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null); // For click-outside detection
+  const wrapperRef = useRef<HTMLDivElement>(null); // For modal wrapper
+  const draggingSpectrum = useRef(false);
+  const draggingHue = useRef(false);
+  const isUserTyping = useRef(false); // Track if user is typing in hex input
+
+  const [h, s, l] = hsl;
+  const currentHex = isValidHex(hexInput) ? hexInput : hslToHex(h, s, l);
+
+  // Sync hex input when hsl changes (but NOT when user is typing)
+  useEffect(() => {
+    // Only update hexInput from HSL if user is NOT actively typing
+    if (!isUserTyping.current) {
+      const hex = hslToHex(h, s, l);
+      setHexInput(hex);
+      onChange?.(hex);
+    }
+  }, [h, s, l]);
+
+  // ── Spectrum drag ────────────────────────────────────────────────────────
+
+  const updateFromSpectrum = useCallback((clientX: number, clientY: number) => {
+    const el = spectrumRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    // x = saturation, y = lightness inverse
+    const newS = Math.round(x * 100);
+    const newL = Math.round((1 - y) * 50); // 0–50 range
+    setHsl([h, newS, Math.max(1, newL)]);
+  }, [h]);
+
+  const onSpectrumMouseDown = useCallback((e: React.MouseEvent) => {
+    draggingSpectrum.current = true;
+    updateFromSpectrum(e.clientX, e.clientY);
+  }, [updateFromSpectrum]);
+
+  // ── Hue drag ─────────────────────────────────────────────────────────────
+
+  const updateFromHue = useCallback((clientX: number) => {
+    const el = hueRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    setHsl([Math.round(x * 360), s, l]);
+  }, [s, l]);
+
+  const onHueMouseDown = useCallback((e: React.MouseEvent) => {
+    draggingHue.current = true;
+    updateFromHue(e.clientX);
+  }, [updateFromHue]);
+
+  // ── Global mouse events ───────────────────────────────────────────────────
+
+  useEffect(() => {
+    const onMouseMove = (e: MouseEvent) => {
+      if (draggingSpectrum.current) updateFromSpectrum(e.clientX, e.clientY);
+      if (draggingHue.current) updateFromHue(e.clientX);
+    };
+    const onMouseUp = () => {
+      draggingSpectrum.current = false;
+      draggingHue.current = false;
+    };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, [updateFromSpectrum, updateFromHue]);
+
+  // ── Click-outside & Escape handling (modal mode only) ──────────────────────
+
+  useEffect(() => {
+    if (inline || !isOpen) return; // Only in modal mode when open
+
+    const handleClickOutside = (e: MouseEvent) => {
+      // Don't close if we're dragging on the spectrum or hue slider
+      if (draggingSpectrum.current || draggingHue.current) return;
+
+      // Check if click is on the trigger (wrapper) or picker
+      const wrapper = wrapperRef.current;
+      const picker = pickerRef.current;
+      
+      if (wrapper && wrapper.contains(e.target as Node)) return; // Click on trigger/wrapper
+      if (picker && picker.contains(e.target as Node)) return; // Click on picker
+      
+      // Click is outside both trigger and picker
+      setIsOpen(false);
+    };
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [inline, isOpen]);
+
+  // ── Hex input ─────────────────────────────────────────────────────────────
+
+  const handleHexInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = e.target.value;
+    isUserTyping.current = true; // Mark that user is typing
+    
+    setHexInput(v);
+    
+    // If the input is a valid hex, update the HSL picker
+    if (isValidHex(v)) {
+      const newHsl = hexToHsl(v);
+      setHsl(newHsl);
+      onChange?.(v);
+      isUserTyping.current = false; // Reset after valid input
+    }
+    // If invalid, leave HSL unchanged so user can continue typing
+  }, [onChange]);
+
+  const handleHexInputBlur = useCallback(() => {
+    isUserTyping.current = false; // Reset when input loses focus
+  }, []);
+
+  const handleSwatchClick = useCallback((swatch: string) => {
+    if (isValidHex(swatch)) {
+      setHsl(hexToHsl(swatch));
+      setHexInput(swatch);
+      onChange?.(swatch);
+      if (!inline) setIsOpen(false); // Close modal after selection
+    }
+  }, [inline, onChange]);
+
+  // ── Cursor positions ─────────────────────────────────────────────────────
+  // Cursor is 14px diameter (7px radius) with transform: translate(-50%, -50%)
+  // To keep it fully visible, we need to clamp positions with 7px margin
+  // Position range: [3.5%, 96.5%] keeps the circle fully within [0%, 100%] bounds
+  
+  const spectrumCursorX = `${Math.max(3.5, Math.min(96.5, s))}%`;
+  const spectrumCursorY = `${Math.max(3.5, Math.min(96.5, 100 - (l / 50) * 100))}%`;
+  const hueCursorX = `${Math.max(3.5, Math.min(96.5, (h / 360) * 100))}%`;
+  const pureHueColor = hslToHex(h, 100, 50);
+
+
+
+  // ── Render: Modal or Inline ─────────────────────────────────────────────
+
+  if (!inline) {
+    // Modal mode: Show trigger input + preview + picker modal
+    return (
+      <div className={`wx-adv-color-picker-wrapper ${className}`} ref={wrapperRef}>
+        {/* Trigger: preview square + input field */}
+        <div className="wx-adv-color-picker__trigger-wrapper">
+          {/* Preview square (outside input) */}
+          <div
+            className="wx-adv-color-picker__trigger-preview"
+            style={{ background: currentHex }}
+            onClick={() => setIsOpen(!isOpen)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setIsOpen(!isOpen);
+              }
+            }}
+          />
+          {/* Input field (hex code only) */}
+          <input
+            className="wx-adv-color-picker__trigger-input"
+            type="text"
+            readOnly
+            value={currentHex}
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Open color picker"
+          />
+        </div>
+
+        {/* Modal backdrop + picker (conditionally rendered) */}
+        {isOpen && (
+          <>
+            <div className="wx-adv-color-picker__backdrop" onClick={() => setIsOpen(false)} />
+            <div className="wx-adv-color-picker__modal-wrapper">
+              <PickerUI
+                pickerRef={pickerRef}
+                spectrumRef={spectrumRef}
+                hueRef={hueRef}
+                inline={inline}
+                isOpen={isOpen}
+                className={className}
+                pureHueColor={pureHueColor}
+                spectrumCursorX={spectrumCursorX}
+                spectrumCursorY={spectrumCursorY}
+                hueCursorX={hueCursorX}
+                currentHex={currentHex}
+                hexInput={hexInput}
+                handleHexInput={handleHexInput}
+                handleHexInputBlur={handleHexInputBlur}
+                showSwatches={showSwatches}
+                swatches={swatches}
+                onSpectrumMouseDown={onSpectrumMouseDown}
+                onHueMouseDown={onHueMouseDown}
+                onSwatchClick={handleSwatchClick}
+              />
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // Inline mode: Always show picker
+  return (
+    <PickerUI
+      pickerRef={pickerRef}
+      spectrumRef={spectrumRef}
+      hueRef={hueRef}
+      inline={inline}
+      isOpen={isOpen}
+      className={className}
+      pureHueColor={pureHueColor}
+      spectrumCursorX={spectrumCursorX}
+      spectrumCursorY={spectrumCursorY}
+      hueCursorX={hueCursorX}
+      currentHex={currentHex}
+      hexInput={hexInput}
+      handleHexInput={handleHexInput}
+      handleHexInputBlur={handleHexInputBlur}
+      showSwatches={showSwatches}
+      swatches={swatches}
+      onSpectrumMouseDown={onSpectrumMouseDown}
+      onHueMouseDown={onHueMouseDown}
+      onSwatchClick={handleSwatchClick}
+    />
   );
 }

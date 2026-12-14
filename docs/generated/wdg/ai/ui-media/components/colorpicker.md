@@ -1,10 +1,10 @@
 # ColorPicker
 
-Enable selection and input of colors.
+Enable selection and input of colors with inline or modal display modes.
 
 ## Purpose
 
-Enable selection and input of colors
+Enable selection and input of colors with support for both modal (default) and inline display modes via the `inline` prop.
 
 ## Installation
 
@@ -18,15 +18,54 @@ npm install @waysnx/ui-media
 import { ColorPicker } from '@waysnx/ui-media';
 ```
 
+## Modes
+
+**Modal Mode** (`inline={false}`, default): Hidden initially, opens when user clicks the color input, closes on color selection, pressing Escape, or clicking outside.
+
+**Inline Mode** (`inline={true}`): Always visible in page flow, allows real-time color selection without modal overlay.
+
+## Props
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `value` | string | `#3b82f6` | Current color in hex format |
+| `onChange` | function | — | Callback fired when color changes: `(color: string) => void` |
+| `showSwatches` | boolean | `true` | Show preset color swatches |
+| `showAlpha` | boolean | `false` | Show alpha channel slider (future) |
+| `swatches` | string[] | Tailwind palette | Array of hex color swatches |
+| `inline` | boolean | `false` | Display mode: `true` for always-visible inline, `false` for modal |
+| `format` | 'hex' \| 'rgb' \| 'hsl' | 'hex' | Color format (future) |
+| `className` | string | — | Additional CSS class names |
+
+## Usage Examples
+
+### Modal Mode (Default)
+```tsx
+<ColorPicker 
+  value="#3b82f6" 
+  onChange={handleColorChange}
+/>
+```
+
+### Inline Mode
+```tsx
+<ColorPicker 
+  value="#3b82f6" 
+  onChange={handleColorChange}
+  inline={true}
+  showSwatches
+/>
+```
+
 ## Accessibility
 
 **WCAG:** 2.1 AA
 
-**Keyboard:** Unknown
+**Keyboard:** Escape closes modal
 
-**RTL:** Unknown
+**RTL:** Supported via CSS custom properties
 
-**High Contrast:** Unknown
+**High Contrast:** Supported via CSS tokens
 
 ## Storybook
 
@@ -36,27 +75,34 @@ import { ColorPicker } from '@waysnx/ui-media';
 
 Use this component when you need to:
 
-- Use ColorPicker for general-purpose components functionality
+- Allow users to select colors from a visual spectrum picker
+- Support both compact modal and always-visible inline displays
+- Provide color swatches with hex input
 
 ## When NOT to Use
 
-No specific anti-patterns documented.
+- For simple color inputs without visual feedback (use a plain `<input type="color" />`)
+- For read-only color display (use a simple div with background)
 
 ## Best Practices
 
 **✓ Good use cases:**
-- Use ColorPicker for general-purpose components functionality
+- Settings panels (use inline mode)
+- Modal dialogs (use modal mode for compactness)
+- Multi-color selection forms (use inline mode in a grid)
 
 ---
 
 **Library:** `@waysnx/ui-media`
 **Category:** `components`
-**Version:** `1.0.0`
+**Version:** `1.0.1`
 
 ## AI & Integration Notes
 
-**Keywords:** components, colorpicker
+**Keywords:** colorpicker, color, picker, inline, modal, spectrum, hex
 
 **Semantic Category:** utility
+
+**New in 1.0.1:** `inline` prop for modal/inline display modes
 
 This component is indexed for AI agents, RAG pipelines, and documentation search.
