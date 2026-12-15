@@ -533,6 +533,15 @@
   cursor: pointer;
 }
 
+.wx-adv-color-picker__alpha {
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
 .wx-adv-color-picker__input-row {
   display: flex;
   align-items: center;
@@ -607,6 +616,105 @@
 .wx-adv-color-picker__swatch--active {
   border-color: var(--wx-color-primary, #f19924);
   box-shadow: 0 0 0 2px var(--wx-color-primary, #f19924);
+}
+
+/* ─── NEW: Color input, buttons, format selector, and swatches sections ─ */
+
+.wx-adv-color-picker__color-input {
+  flex: 1;
+  height: var(--wx-input-height, 40px);
+  padding: 0 10px;
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  border-radius: var(--wx-radius-md, 8px);
+  font-family: inherit;
+  font-size: var(--wx-font-size-sm, 14px);
+  background: var(--wx-color-surface, #ffffff);
+  color: var(--wx-color-text, #1e293b);
+  outline: none;
+  transition: background-color var(--wx-adv-transition), border-color var(--wx-adv-transition), box-shadow var(--wx-adv-transition);
+}
+
+.wx-adv-color-picker__color-input:hover {
+  background-color: var(--wx-color-surface-hover, #f1f5f9);
+  border-color: var(--wx-color-border, #e2e8f0);
+}
+
+.wx-adv-color-picker__color-input:disabled {
+  background-color: var(--wx-color-surface-alt, #f8fafc);
+  color: var(--wx-color-text-muted, #64748b);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.wx-adv-color-picker__color-input:focus-visible {
+  border-color: var(--wx-color-primary, #f19924);
+  box-shadow: var(--wx-shadow-focus, 0 0 0 3px rgba(241, 153, 36, 0.1));
+  outline: none;
+}
+
+.wx-adv-color-picker__btn {
+  height: var(--wx-input-height, 40px);
+  padding: 0 12px;
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  background: var(--wx-color-surface, #ffffff);
+  border-radius: var(--wx-radius-md, 8px);
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--wx-adv-transition);
+}
+
+.wx-adv-color-picker__btn:hover:not(:disabled) {
+  background-color: var(--wx-color-surface-hover, #f1f5f9);
+  border-color: var(--wx-color-primary, #f19924);
+  transform: scale(1.05);
+}
+
+.wx-adv-color-picker__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wx-adv-color-picker__btn:focus-visible {
+  outline: none;
+  box-shadow: var(--wx-shadow-focus, 0 0 0 3px rgba(241, 153, 36, 0.1));
+}
+
+.wx-adv-color-picker__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-adv-color-picker__format-select {
+  height: var(--wx-input-height, 40px);
+  padding: 0 10px;
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  border-radius: var(--wx-radius-md, 8px);
+  background: var(--wx-color-surface, #ffffff);
+  color: var(--wx-color-text, #1e293b);
+  font-family: inherit;
+  font-size: var(--wx-font-size-sm, 14px);
+  cursor: not-allowed;
+  opacity: 0.7;
+  flex: 1;
+}
+
+.wx-adv-color-picker__swatches-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wx-adv-color-picker__swatches-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--wx-color-text-muted, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 /* ─── Cropper ─────────────────────────────────────────────────────────── */

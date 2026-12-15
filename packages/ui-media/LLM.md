@@ -6,7 +6,7 @@
 
 ## ⭐ What this package does
 
-Media capture and display components — QR/barcode generation and scanning, signature capture, image/video/audio players, image cropping, OCR, and color picking.
+Media capture and display components — QR/barcode generation and scanning, signature capture, image/video/audio players, image cropping, OCR, and color picking with format control.
 
 ---
 
@@ -34,7 +34,7 @@ Media capture and display components — QR/barcode generation and scanning, sig
 | `VideoPlayer` | Video player with controls |
 | `AudioPlayer` | Audio player with controls |
 | `OCRScanner` | Optical character recognition |
-| `ColorPicker` | Color selection tool (inline or modal modes) |
+| `ColorPicker` | Color selection tool with format support, automatic alpha handling, presets, and recent colors |
 
 ## Hooks
 
@@ -42,89 +42,282 @@ Media capture and display components — QR/barcode generation and scanning, sig
 
 ---
 
-## ColorPicker: Inline vs Modal Modes
+## ColorPicker: Simplified Color Selection
 
-The `ColorPicker` component supports two display modes controlled by the `inline` prop:
+The `ColorPicker` component provides color selection with support for multiple formats, automatic transparency control, preset colors, and consumer-managed recent colors.
 
-### Modal Mode (default: `inline={false}`)
-- **Display:** Picker is hidden by default; shown as a compact trigger with:
-  - A colored preview square (clickable)
-  - A read-only hex input field displaying current color
-- **Interaction:** Click trigger to open modal; closes when:
-  - User selects a color or swatch
-  - User presses Escape
-  - User clicks outside the picker
-- **Use case:** Compact, collapsed interface; ideal for forms, toolbars, settings
+### Quick Start
 
-### Inline Mode (`inline={true}`)
-- **Display:** Picker is always visible in page flow
-- **Interaction:** Real-time color updates; no modal overlay
-- **Use case:** Color selection forms, settings panels, dedicated color picking UI
-
-**Usage examples:**
-
+**HEX only (original behavior, backward compatible):**
 ```tsx
-// Modal (default) - compact, hidden until needed
-<ColorPicker value="#3b82f6" inline={false} onChange={handleColorChange} />
+<ColorPicker value="#3b82f6" onChange={setColor} />
+```
 
-// Inline - always visible
-<ColorPicker value="#3b82f6" inline={true} onChange={handleColorChange} />
+**Multiple formats with dropdown:**
+```tsx
+<ColorPicker
+  value="#3b82f6"
+  formats={['hex', 'rgb', 'rgba', 'hsl', 'hsla', 'hsv', 'hsva']}
+  defaultFormat="hex"
+  onChange={setColor}
+/>
+```
+
+**With presets and recent colors:**
+```tsx
+<ColorPicker
+  value={color}
+  formats={['hex', 'rgb', 'rgba']}
+  presets={['#FF0000', '#00FF00', '#0000FF']}
+  recentColors={recent}
+  onChange={setColor}
+/>
+```
+
+### Display Modes
+
+**Modal Mode** (`inline={false}` — default):
+- Picker hidden by default; shown as trigger button with colored preview and read-only hex display
+- Click to open modal; closes on selection, Escape, or click-outside
+- Compact, suitable for forms and toolbars
+
+**Inline Mode** (`inline={true}`):
+- Picker always visible in page flow
+- Real-time interaction
+- Suitable for dedicated color selection forms
+
+### Supported Color Formats
+
+| Format | Example | Output |
+|--------|---------|--------|
+| `hex` | `#3b82f6` | HEX color string |
+| `rgb` | `rgb(59, 130, 246)` | RGB notation |
+| `rgba` | `rgba(59, 130, 246, 1)` | RGBA with alpha |
+| `hsl` | `hsl(217, 97%, 60%)` | HSL notation |
+| `hsla` | `hsla(217, 97%, 60%, 1)` | HSLA with alpha |
+| `hsv` | `hsv(217, 76%, 96%)` | HSV notation |
+| `hsva` | `hsva(217, 76%, 96%, 1)` | HSVA with alpha |
+
+**Note:** The `formats` prop supplies the available formats. The component automatically converts between them. The selected format affects the `onChange` output format only; the actual color remains unchanged when switching formats.
+
+### Automatic Alpha Handling
+
+Alpha slider appears only when the selected format supports it:
+
+| Format | Alpha Slider |
+|---|---|
+| HEX, RGB | Hidden |
+| RGBA | Visible |
+| HSL | Hidden |
+| HSLA | Visible |
+| HSV | Hidden |
+| HSVA | Visible |
+
+Switching between formats automatically shows/hides the alpha slider. Alpha values are preserved during format changes.
+
+### Format Dropdown Visibility
+
+| Configuration | Behavior |
+|---|---|
+| `formats` omitted | No dropdown; HEX only |
+| `formats={['hex']}` | No dropdown; HEX only |
+| `formats={['hex', 'rgb']}` | Interactive dropdown shown |
+| `formats={['hex', 'rgb', 'rgba', ...]}` | Interactive dropdown shown |
+| `defaultFormat` invalid | Falls back to first in array or 'hex' |
+
+### Presets & Recent Colors
+
+**Presets** — Consumer-supplied static palette:
+```tsx
+<ColorPicker presets={['#FF0000', '#00FF00', '#0000FF']} />
+```
+- Only shown if provided and non-empty
+- Consumer controls which colors to offer
+- Clicking a preset updates the color via `onChange`
+
+**Recent Colors** — Consumer-managed history:
+```tsx
+const [recent, setRecent] = useState<string[]>([]);
+
+const handleColorChange = (newColor: string) => {
+  setColor(newColor);
+  setRecent([newColor, ...recent.filter(c => c !== newColor).slice(0, 4)]);
+};
+
+<ColorPicker recentColors={recent} onChange={handleColorChange} />
+```
+- Only shown if provided and non-empty
+- Application manages the array in state
+- Component does not store colors internally
+- Clicking a recent color updates the color via `onChange`
+
+### Props Reference
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `value` | string | `'#3b82f6'` | Current color (any supported format) |
+| `onChange` | (color: string) => void | — | Callback when color changes |
+| `formats` | ColorFormat[] | undefined | Supported formats array; 2+ shows dropdown |
+| `defaultFormat` | ColorFormat | First in array or 'hex' | Initial format |
+| `presets` | string[] | undefined | Preset colors array |
+| `recentColors` | string[] | undefined | Recent colors array (consumer-managed) |
+| `inline` | boolean | `false` | Display mode: true = inline, false = modal |
+| `className` | string | `''` | Additional CSS classes |
+| `disabled` | boolean | `false` | Disable interactions |
+| `ariaLabel` | string | `'Open color picker'` | Accessibility label (modal only) |
+
+### Backward Compatibility
+
+✅ **100% Backward Compatible**
+
+Existing code continues to work unchanged:
+```tsx
+// Original behavior: HEX format, modal mode, no dropdowns
+<ColorPicker value="#3b82f6" onChange={setColor} />
+```
+
+All new features (formats, presets, recent colors) are opt-in through new props.
+
+### Examples
+
+**Basic usage (original):**
+```tsx
+<ColorPicker value={color} onChange={setColor} />
+```
+
+**Multiple formats:**
+```tsx
+<ColorPicker
+  value={color}
+  formats={['hex', 'rgb', 'rgba']}
+  onChange={setColor}
+/>
+```
+
+**RGBA with alpha:**
+```tsx
+<ColorPicker
+  value="rgba(59, 130, 246, 0.5)"
+  formats={['rgb', 'rgba']}
+  defaultFormat="rgba"
+  onChange={setColor}
+/>
+```
+
+**Inline with all features:**
+```tsx
+<ColorPicker
+  value={color}
+  formats={['hex', 'rgb', 'rgba', 'hsl', 'hsla', 'hsv', 'hsva']}
+  defaultFormat="hex"
+  presets={['#FF0000', '#00FF00', '#0000FF']}
+  recentColors={recent}
+  inline={true}
+  onChange={setColor}
+/>
 ```
 
 ---
 
-## ColorPicker: Components & Interaction
+## AI & Integration Notes
 
-### Visual Structure
+**Keywords:** colorpicker, color, picker, inline, modal, spectrum, hex, rgb, hsl, hsv, alpha, transparency, formats, presets, recent-colors
 
-**Spectrum Area (150px height)**
-- Gradient shows saturation (left = white/desaturated, right = full color) and lightness (top = light, bottom = dark)
-- Selector circle (white with shadow) indicates current selection
-- Selector is clamped to container bounds; never extends outside
+**Integration pattern:** Consumer provides arrays (formats, presets, recentColors). Component displays them and notifies consumer via `onChange`. No internal persistence.
 
-**Hue Slider (12px height)**
-- Red-to-red gradient shows full hue range
-- Selector circle indicates current hue
+**Alpha behavior:** Automatic based on selected format. No manual toggle needed.
 
-**Input Row**
-- Colored preview square (36×36px) shows current color
-- Hex input field (read-only in modal mode; editable in inline mode)
-- Accepts 7-character hex codes (`#RRGGBB`)
-- Retains focus during typing in inline mode
+**Format selector:** Interactive dropdown when 2+ formats supplied. Disabled/hidden otherwise.
 
-**Swatches (optional)**
-- 10 default colors or custom array
-- Click to instantly select color
-- Active swatch shows highlighted border
+**Accessibility:** Full keyboard support, ARIA labels, click-outside detection (modal).
 
-### Keyboard & Mouse
+This component is indexed for AI agents, RAG pipelines, and documentation search.
 
-- **Spectrum & Hue:** Click and drag to adjust
-- **Swatches:** Click to select
-- **Hex Input (inline mode):** Type to edit; partial values allowed while typing
-- **Escape key (modal mode):** Close picker
-- **Click outside (modal mode):** Close picker
+### Usage Examples
 
----
+#### Backward Compatible (All Defaults)
+```tsx
+<ColorPicker value="#3b82f6" onChange={(color) => setColor(color)} />
+```
 
-## ColorPicker: Props & Customization
+#### Multiple Color Formats with Format Switching
+```tsx
+const [format, setFormat] = useState<'hex' | 'rgb' | 'rgba'>('hex');
+const [color, setColor] = useState('#3b82f6');
 
-### Props
+<ColorPicker 
+  value={color}
+  format={format}
+  onChange={setColor}
+/>
+```
 
-| Prop | Type | Default | Notes |
-|------|------|---------|-------|
-| `value` | string | `#3b82f6` | Hex color (`#RRGGBB`) |
-| `onChange` | (color: string) => void | — | Called when color changes |
-| `showSwatches` | boolean | `true` | Show/hide swatches |
-| `swatches` | string[] | Tailwind 10-color palette | Custom swatch colors |
-| `inline` | boolean | `false` | Display mode |
-| `className` | string | — | Root element classes |
-| `showAlpha` | boolean | `false` | ⚠️ **Future:** Alpha channel |
-| `format` | 'hex' \| 'rgb' \| 'hsl' | `'hex'` | ⚠️ **Future:** Only hex works now |
+#### With Alpha Support
+```tsx
+<ColorPicker 
+  value="rgba(59, 130, 246, 1)"
+  format="rgba"
+  showAlpha={true}
+  onChange={setColor}
+/>
+```
+
+#### With Custom Preset Colors
+```tsx
+<ColorPicker 
+  value="#3b82f6"
+  showSwatches={true}
+  swatches={['#000000', '#ffffff', '#ef4444', '#3b82f6', '#22c55e']}
+  onChange={setColor}
+/>
+```
+
+#### With Recent Colors (Consumer-Managed)
+```tsx
+const [color, setColor] = useState('#3b82f6');
+const [recent, setRecent] = useState<string[]>([]);
+
+<ColorPicker 
+  value={color}
+  recentColors={recent}
+  showRecentColors={true}
+  maxRecentColors={5}
+  onAddRecentColor={(newColor) => {
+    // App manages the list
+    setRecent([newColor, ...recent.filter(c => c !== newColor).slice(0, 4)]);
+  }}
+  onChange={setColor}
+/>
+```
+
+**Important:** Recent colors are **consumer-managed**. The component does not store colors locally. Your app:
+1. Provides `recentColors` array via prop
+2. Receives `onAddRecentColor(color)` callback
+3. Updates state/storage to maintain the list
+
+#### Full-Featured Example
+```tsx
+<ColorPicker 
+  value="hsla(217, 97%, 60%, 1)"
+  format="hsla"
+  inline={true}
+  showAlpha={true}
+  showSwatches={true}
+  swatches={['#ef4444', '#f97316', '#3b82f6', '#22c55e']}
+  recentColors={recentColors}
+  showRecentColors={true}
+  showEyedropper={true}
+  showCopyButton={true}
+  showClearButton={true}
+  onAddRecentColor={handleAddRecent}
+  onClear={() => setColor('#3b82f6')}
+  onChange={setColor}
+/>
+```
 
 ### CSS Token Customization
 
-The ColorPicker uses standard UI-Core tokens. Override in your app:
+The ColorPicker uses standard UI-Core CSS tokens for full customization. Override in your app:
 
 ```css
 :root {
@@ -144,36 +337,51 @@ The ColorPicker uses standard UI-Core tokens. Override in your app:
 }
 ```
 
-### Font Inheritance
+**Font:** ColorPicker uses `font-family: inherit`, adopting fonts from parent container or document.
 
-The ColorPicker uses `font-family: inherit`, so it adopts fonts from its parent container or document. No custom font family is hardcoded.
+### Implementation Details
 
----
+**Selector Circle Positioning:**
+- Size: 14px diameter (7px radius)
+- Bounds: Clamped to [3.5%, 96.5%] on both axes to stay fully visible within container
+- Rendering: White border with shadow; centered on color point
 
-## ColorPicker: Implementation Notes
+**Color Conversion:**
+- Input: Any supported format (hex, rgb, rgba, hsl, hsla, hsv, hsva)
+- Internal: HSL (hue 0–360°, saturation 0–100%, lightness 0–100%)
+- Output: Format specified via `format` prop
 
-### Modal Trigger
-- **Preview square:** 36×36px, clickable, toggles modal open/close
-- **Hex input:** Read-only in modal mode; shows current color as text
-- **Trigger layout:** Flex row; preview square left, hex input right
+**Spectrum Mapping:**
+- X-axis: Saturation (0–100%)
+- Y-axis: Lightness inverse (0–100%)
+- Hue: Independent slider (0–360°)
 
-### Inline Hex Input
-- **Fully editable:** Users can type hex values directly
-- **Focus retention:** Remains focused during typing; prevents DOM recreation
-- **Partial values:** Allows typing incomplete values (e.g., `#abc`); updates on completion
-- **Validation:** Updates color only when valid hex (`#RRGGBB`) is entered
-- **Max length:** 7 characters enforced
+**Focus Management (Inline Mode):**
+- Color input retains focus during typing
+- Partial values allowed (e.g., `#abc` while typing)
+- Updates color only when valid format entered
+- PickerUI extracted as stable component to prevent focus loss on re-render
 
-### Selector Circle Positioning
-- **Size:** 14px diameter (7px radius)
-- **Rendering:** White border with shadow; centered on color point
-- **Bounds:** Clamped to [3.5%, 96.5%] on both axes to stay fully visible
-- **Clipping:** `overflow: hidden` on spectrum/hue containers as failsafe
+**Modal Behavior:**
+- Click outside closes (except when dragging spectrum/hue/alpha)
+- Escape key closes
+- Click trigger toggles open/close
+- Auto-closes after swatch selection (inline mode stays open)
 
-### Color Conversion
-- **Input:** Hex format (`#RRGGBB`)
-- **Internal:** HSL (hue 0-360, saturation 0-100, lightness 0-100)
-- **Output:** Hex format via `onChange` callback
-- **Spectrum mapping:** Saturation (X-axis), Lightness inverse (Y-axis)
+### Backward Compatibility
+
+✅ **All new features are disabled by default.** Existing code requires no changes:
+
+```tsx
+// This works exactly as before
+<ColorPicker value="#3b82f6" onChange={handleChange} />
+```
+
+Default values ensure:
+- No breaking changes to existing consumers
+- All advanced features opt-in only
+- Modal mode (default) unchanged
+- Hex format output (default) unchanged
+- Preset swatches shown by default
 
 

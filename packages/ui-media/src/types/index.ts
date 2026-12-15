@@ -208,27 +208,40 @@ export interface AudioPlayerProps {
   className?: string;
 }
 
+export type ColorFormat = 'hex' | 'rgb' | 'rgba' | 'hsl' | 'hsla' | 'hsv' | 'hsva';
+
 /**
  * ColorPicker component props
  *
- * @property value - Current color as hex string (#RRGGBB). Default: #3b82f6
- * @property onChange - Callback fired when color changes; receives hex color string
- * @property showSwatches - Show/hide color swatch options. Default: true
- * @property swatches - Array of hex colors for swatches; default is 10-color Tailwind palette
- * @property inline - Display mode: true for always-visible inline picker, false for modal (default)
- * @property className - Additional CSS classes applied to root element
- * @property showAlpha - [FUTURE] Alpha channel support; not yet implemented. Default: false
- * @property format - [FUTURE] Output color format; only 'hex' currently supported. Default: 'hex'
+ * @property value - Current color. Can be hex, rgb, rgba, hsl, hsla, hsv, hsva. Default: '#3b82f6'
+ * @property onChange - Callback fired when color changes; receives formatted color string
+ * @property formats - Array of supported color formats. If provided, displays an interactive dropdown. Default: undefined (HEX only)
+ * @property defaultFormat - Initial format selection. Must be included in `formats` if specified. Default: first format in array or 'hex'
+ * @property presets - Array of preset color strings to display. If omitted or empty, section is hidden. Default: undefined
+ * @property recentColors - Array of recent colors (consumer-managed). If omitted or empty, section is hidden. Default: undefined
+ * @property inline - Display mode. true = always visible, false = modal (default). Default: false
+ * @property className - Additional CSS classes for root element. Default: ''
+ * @property disabled - Disable all interactions. Default: false
+ * @property ariaLabel - ARIA label for trigger button (modal mode only). Default: 'Open color picker'
  */
 export interface ColorPickerProps {
+  // Core
   value?: string;
   onChange?: (color: string) => void;
-  showAlpha?: boolean;
-  showSwatches?: boolean;
-  swatches?: string[];
-  format?: 'hex' | 'rgb' | 'hsl';
+  
+  // Format control
+  formats?: ColorFormat[];
+  defaultFormat?: ColorFormat;
+  
+  // Presets and recent colors (consumer-controlled)
+  presets?: string[];
+  recentColors?: string[];
+  
+  // Display modes
   inline?: boolean;
   className?: string;
+  disabled?: boolean;
+  ariaLabel?: string;
 }
 
 export interface CropperProps {

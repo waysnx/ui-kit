@@ -41,11 +41,25 @@ export function Example() {
     <>
       <QRCode value="https://uikit.waysnx.tech" />
       
-      {/* Inline color picker */}
-      <ColorPicker value="#3b82f6" inline={true} />
-      
       {/* Modal color picker (default) */}
-      <ColorPicker value="#ef4444" inline={false} />
+      <ColorPicker value="#3b82f6" onChange={setColor} />
+      
+      {/* Inline picker with multiple formats */}
+      <ColorPicker 
+        value="#ef4444"
+        formats={['hex', 'rgb', 'rgba']}
+        inline={true}
+        onChange={setColor}
+      />
+      
+      {/* With presets and recent colors */}
+      <ColorPicker
+        value={color}
+        formats={['hex', 'rgb', 'rgba']}
+        presets={['#FF0000', '#00FF00', '#0000FF']}
+        recentColors={recentColors}
+        onChange={setColor}
+      />
     </>
   );
 }
@@ -55,58 +69,170 @@ export function Example() {
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `value` | string | `#3b82f6` | Current color in hex format (`#RRGGBB`) |
-| `onChange` | function | — | Callback fired when color changes; receives hex color string |
-| `showSwatches` | boolean | `true` | Show preset color swatches below picker |
-| `swatches` | string[] | Tailwind palette (10 colors) | Array of hex color swatches: `['#ef4444', '#f97316', '#f59e0b', '#22c55e', '#14b8a6', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#64748b']` |
-| `inline` | boolean | `false` | Display mode: `true` for always-visible inline picker, `false` for modal picker with trigger button |
-| `className` | string | — | Additional CSS class names applied to root element |
-| `showAlpha` | boolean | `false` | ⚠️ **Not yet implemented** — Reserved for future alpha channel support |
-| `format` | 'hex' \| 'rgb' \| 'hsl' | `'hex'` | ⚠️ **Not yet implemented** — Currently only hex format is supported |
+| `value` | string | `#3b82f6` | Current color in any supported format (hex, rgb, rgba, hsl, hsla, hsv, hsva) |
+| `onChange` | (color: string) => void | — | Callback fired when color changes; receives formatted color based on current format |
+| `formats` | ColorFormat[] | undefined | Supported color formats. If 2+ provided, shows interactive dropdown. Single format: no dropdown. Undefined: HEX only (backward compatible) |
+| `defaultFormat` | ColorFormat | First in `formats` or 'hex' | Initial format selection. Must be in `formats` if specified. Falls back safely if invalid. |
+| `presets` | string[] | undefined | Array of preset color strings. Only shown if provided and non-empty. Consumer controls the palette. |
+| `recentColors` | string[] | undefined | Array of recent colors. Only shown if provided and non-empty. Application manages storage and state. |
+| `inline` | boolean | `false` | Display mode: `true` = always-visible inline picker, `false` = modal with trigger button |
+| `className` | string | `''` | Additional CSS classes for root element |
+| `disabled` | boolean | `false` | Disable all interactions |
+| `ariaLabel` | string | `'Open color picker'` | Accessibility label for trigger button (modal mode only) |
 
 #### Display Modes
 
-**Inline Mode** (`inline: true`):
+**Modal Mode** (`inline={false}` — default):
+- Picker is hidden by default and shown as a trigger button with colored preview and read-only color display
+- Click the trigger button to open the modal
+- Modal closes when user selects color, presses Escape, or clicks outside
+- Suitable for compact UIs, forms, toolbars
+
+**Inline Mode** (`inline={true}`):
 - Picker is always visible in the page flow
 - No modal overlay or trigger button
-- Color updates in real-time as user interacts with spectrum and hue sliders
-- Suitable for forms, settings panels, and inline color selection
+- Suitable for dedicated color selection forms, settings panels
 
-**Modal Mode** (`inline: false` — default):
-- Picker is hidden by default
-- Clicking the trigger button (preview square + read-only hex display) opens the modal
-- Modal closes when:
-  - User selects a color (or swatch)
-  - User presses the Escape key
-  - User clicks outside the picker
-- Compact, collapsed by default; expands only when needed
+#### Color Format Support
 
-#### Input & Interaction
+Supply supported formats via the `formats` array:
 
-- **Hex Input:** Accepts 7-character hex codes (`#RRGGBB`). Input retains focus during typing in inline mode.
-- **Spectrum Selector:** White circle shows current saturation and lightness; click and drag to adjust
-- **Hue Slider:** Red-to-red gradient; click and drag to adjust hue
-- **Color Swatches:** Click any swatch to select that color instantly
+```tsx
+// No formats (original behavior) — HEX only, no dropdown
+<ColorPicker value="#3b82f6" onChange={setColor} />
 
-#### Styling & Customization
+// Single format — HEX only, no dropdown shown
+<ColorPicker value="#3b82f6" formats={['hex']} onChange={setColor} />
 
-The ColorPicker uses standard UI-Core CSS tokens for full customization. All styling is applied via CSS variables with fallback values:
+// Multiple formats — Interactive dropdown
+<ColorPicker 
+  value="#3b82f6"
+  formats={['hex', 'rgb', 'rgba']}
+  defaultFormat="hex"
+  onChange={setColor}
+/>
 
-```css
-/* Override in your app's CSS: */
-:root {
-  --wx-color-surface: #ffffff;        /* Picker background */
-  --wx-color-border: #e2e8f0;         /* Borders */
-  --wx-color-text: #1e293b;           /* Text color */
-  --wx-color-primary: #f19924;        /* Focus state color */
-  --wx-shadow-focus: 0 0 0 3px rgba(241, 153, 36, 0.1); /* Focus shadow */
-  --wx-font-size-sm: 14px;            /* Hex input font size */
-  --wx-input-height: 40px;            /* Input height */
-  --wx-radius-md: 8px;                /* Border radius */
-}
+// All 7 formats
+<ColorPicker 
+  value="rgba(59, 130, 246, 1)"
+  formats={['hex', 'rgb', 'rgba', 'hsl', 'hsla', 'hsv', 'hsva']}
+  defaultFormat="rgba"
+  onChange={setColor}
+/>
 ```
 
-**Font:** Uses `font-family: inherit`, so the picker adopts your document or parent container's font family.
+**Dropdown Visibility Rules:**
+
+| Configuration | Result |
+|---|---|
+| `formats` omitted | No dropdown; HEX only |
+| `formats={['hex']}` | No dropdown; HEX only |
+| `formats={['hex', 'rgb']}` | Dropdown shown; user can switch |
+| `formats={['hex', 'rgb', 'rgba', ...]}` | Dropdown shown; user can switch to any |
+| `formats={[]}` | Safe fallback to HEX |
+
+**Supported Formats:**
+- `hex` - Hexadecimal (#RRGGBB)
+- `rgb` - RGB (r, g, b)
+- `rgba` - RGBA with opacity (r, g, b, a)
+- `hsl` - HSL (h, s, l)
+- `hsla` - HSLA with opacity (h, s, l, a)
+- `hsv` - HSV (h, s, v)
+- `hsva` - HSVA with opacity (h, s, v, a)
+
+Selecting a different format updates the displayed color representation while preserving the actual color.
+
+#### Automatic Alpha / Opacity Handling
+
+Alpha is automatically available when the selected format supports it:
+
+| Format | Opacity Slider |
+|---|---|
+| HEX | Hidden |
+| RGB | Hidden |
+| RGBA | Visible |
+| HSL | Hidden |
+| HSLA | Visible |
+| HSV | Hidden |
+| HSVA | Visible |
+
+When the user switches to an alpha-supporting format, the opacity slider appears automatically.
+When switching to a non-alpha format, the slider disappears.
+Alpha values are always preserved during format changes.
+
+```tsx
+<ColorPicker
+  value="rgba(59, 130, 246, 1)"
+  formats={['rgb', 'rgba']}
+  defaultFormat="rgba"
+  onChange={setColor}
+/>
+// Opacity slider is visible for RGBA
+// Switch to RGB to hide the slider (alpha preserved internally)
+```
+
+#### Preset Colors
+
+Consumer provides the preset palette. The component displays the array and allows selection:
+
+```tsx
+<ColorPicker
+  value={color}
+  presets={['#FF0000', '#00FF00', '#0000FF', '#FFFF00']}
+  onChange={setColor}
+/>
+```
+
+**Behavior:**
+- Only displayed if `presets` is provided and contains at least one color
+- If omitted or empty, the preset section is hidden
+- Clicking a preset updates the color
+- Changes are notified through the `onChange` callback
+- Application controls which colors to supply
+
+#### Recent Colors
+
+Consumer manages the recent-colors array in application state. Component displays it and allows selection:
+
+```tsx
+const [color, setColor] = useState('#3b82f6');
+const [recent, setRecent] = useState<string[]>(['#ef4444', '#22c55e']);
+
+const handleColorChange = (newColor: string) => {
+  setColor(newColor);
+  setRecent([newColor, ...recent.filter(c => c !== newColor).slice(0, 4)]);
+};
+
+<ColorPicker
+  value={color}
+  recentColors={recent}
+  onChange={handleColorChange}
+/>
+```
+
+**Behavior:**
+- Only displayed if `recentColors` is provided and contains at least one color
+- If omitted or empty, the recent-colors section is hidden
+- Clicking a recent color updates the color
+- Changes are notified through the `onChange` callback
+- Application manages storage, state, and persistence
+- Component does not store recent colors internally, in localStorage, or any other storage
+- Application is responsible for maintaining the list (adding, removing, ordering)
+
+#### Input Focus & Interaction
+
+- Input retains focus while typing color values
+- Color changes are reflected in real-time
+- Both manual input and picker interaction work smoothly
+- Modal and inline modes both support full interaction
+
+#### Accessibility
+
+- Full keyboard support in spectrum and hue sliders
+- ARIA labels on all interactive elements
+- Escape key closes modal
+- Click-outside detection closes modal
+- Focus management preserved during interaction
 
 ## Documentation
 
