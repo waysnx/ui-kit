@@ -41,7 +41,7 @@ Each exports the component + a `<Name>Props` interface.
 | `DateTimePicker` | `import { DateTimePicker } from '@waysnx/ui-core'` | Date + time |
 | `TimePicker` | `import { TimePicker } from '@waysnx/ui-core'` | Time only |
 | `FileUpload` | `import { FileUpload } from '@waysnx/ui-core'` | Drag-drop file upload with preview |
-| `HtmlEditor` | `import { HtmlEditor } from '@waysnx/ui-core'` | Rich text editor |
+| `HtmlEditor` | `import { HtmlEditor } from '@waysnx/ui-core'` | Enterprise-ready rich text editor with formatting, media, links, security (see detailed guide below) |
 | `HtmlContent` | `import { HtmlContent } from '@waysnx/ui-core'` | Sanitized HTML renderer |
 | `Hidden` | `import { Hidden } from '@waysnx/ui-core'` | Hidden field |
 | `Link` | `import { Link } from '@waysnx/ui-core'` | Styled link |
@@ -190,6 +190,367 @@ All visible FileUpload text is translatable via `@waysnx/ui-i18n`:
 | `fileUpload.upload` | `"Upload"` | Manual upload button |
 | `fileUpload.uploadedFiles` | `"Uploaded Files:"` | Section header for pre-existing server files |
 | `fileUpload.uploadedFilesRegion` | `"Uploaded files"` | `aria-label` on the uploaded files region |
+```
+
+---
+
+## HtmlEditor — Detailed Guide
+
+The `HtmlEditor` is an enterprise-ready rich text editor with comprehensive formatting, media integration, link management, and mandatory XSS protection. Features a modern compact **icon-based toolbar** with smart dropdown menus for block formatting and code language selection.
+
+### Basic Usage
+
+```tsx
+import { HtmlEditor } from '@waysnx/ui-core';
+
+export function ArticleEditor() {
+  const [html, setHtml] = useState('');
+
+  return (
+    <HtmlEditor
+      label="Article Content"
+      value={html}
+      onChange={setHtml}
+      placeholder="Start writing..."
+      minHeight={400}
+    />
+  );
+}
+```
+
+By default, HtmlEditor includes these toolbar actions: **bold**, **italic**, **underline**, **strikethrough**, **h1**, **h2**, **h3**, **p**, **ul**, **ol**, **blockquote**, **link**, **undo**, and **redo**.
+
+### Props Interface
+
+```ts
+interface HtmlEditorProps {
+  label?: string;                           // Accessibility label
+  value?: string;                           // Current HTML value
+  onChange?: (value: string) => void;       // Called when content changes
+  placeholder?: string;                     // Placeholder text
+  hint?: string;                            // Helper text below editor
+  error?: string;                           // Error message
+  disabled?: boolean;                       // Disable editing
+  readOnly?: boolean;                       // Read-only mode
+  minHeight?: number;                       // Minimum editor height (px)
+  toolbar?: ToolbarGroup[];                 // Toolbar configuration
+  customActions?: CustomToolbarAction[];    // Custom toolbar actions
+  codeBlockConfig?: CodeBlockConfig;        // Code block language config
+  supportedLinkSchemes?: string[];          // Safe URL schemes
+  onImageInsert?: (callback) => void;       // Custom media picker integration
+  onLinkInsert?: (selection, callback) => void; // Custom link dialog
+  sanitizationConfig?: DOMPurifyConfig;     // Sanitization settings
+  id?: string;
+  className?: string;
+  ariaLabel?: string;
+  ariaDescribedBy?: string;
+  testId?: string;
+}
+```
+
+### Toolbar Actions
+
+**Icon-Based Toolbar with Smart Dropdowns:**
+
+The toolbar uses modern icon buttons with tooltips. Block formatting (Paragraph, Heading 1–6) is presented as a **compact dropdown** instead of individual buttons, saving horizontal space while maintaining full functionality.
+
+**Default toolbar configuration includes:**
+- **Text formatting:** bold, italic, underline, strikethrough (icon buttons with tooltips)
+- **Block formatting dropdown:** Paragraph, Heading 1–6 (single dropdown button with icon)
+- **Lists:** bullet list, numbered list (icon buttons)
+- **Block elements:** blockquote (icon button)
+- **Links:** link (icon button)
+- **History:** undo, redo (icon buttons)
+
+All icon buttons show a tooltip on hover or when focused, ensuring discoverability without text clutter. The toolbar remains compact and responsive.
+
+**All formatting actions are optional and can be customized:**
+
+| Action | Type | Description | Presentation |
+|--------|------|-------------|--------------|
+| `'bold'` | Formatting | Bold text (`<strong>`) | Icon button with tooltip |
+| `'italic'` | Formatting | Italic text (`<em>`) | Icon button with tooltip |
+| `'underline'` | Formatting | Underlined text (`<u>`) | Icon button with tooltip |
+| `'strikethrough'` | Formatting | Strikethrough text (`<del>`) | Icon button with tooltip |
+| `'code'` | Formatting | Inline code (`<code>`) | Icon button with tooltip |
+| `'codeBlock'` | Formatting | Code block with language selection (`<pre><code>`) | Icon button with tooltip + language dropdown |
+| `'blockquote'` | Formatting | Blockquote (`<blockquote>`) | Icon button with tooltip |
+| `'p'` / `'h1'`–`'h6'` | Block | Paragraph and Heading levels 1–6 | Compact dropdown button (replaces 7 individual buttons) |
+| `'ul'` | List | Unordered list (`<ul>`) | Icon button with tooltip |
+| `'ol'` | List | Ordered list (`<ol>`) | Icon button with tooltip |
+| `'link'` | Media | Insert link (uses `onLinkInsert` callback or prompt) | Icon button with tooltip |
+| `'image'` | Media | Insert image (uses `onImageInsert` callback) | Icon button with tooltip |
+| `'undo'` | History | Undo last change | Icon button with tooltip |
+| `'redo'` | History | Redo last undone change | Icon button with tooltip |
+| `'clearFormat'` | Utility | Remove all formatting from selection | Icon button with tooltip |
+| `'divider'` | UI | Visual separator in toolbar (not an action) | Subtle vertical line |
+
+```tsx
+// Use default toolbar with icon-based design and smart dropdowns
+<HtmlEditor label="Content" />
+
+// Minimal toolbar
+<HtmlEditor toolbar={['bold', 'italic', 'link']} />
+
+// Full toolbar: individual heading buttons are automatically consolidated into a dropdown
+<HtmlEditor toolbar={[
+  'bold', 'italic', 'underline', 'strikethrough',
+  'divider',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p',  // Automatically becomes dropdown
+  'divider',
+  'ul', 'ol', 'blockquote',
+  'divider',
+  'code', 'codeBlock',
+  'divider',
+  'link', 'image',
+  'divider',
+  'undo', 'redo', 'clearFormat'
+]} />
+```
+
+### Code Block Configuration
+
+Configure supported programming languages for code blocks. When inserting or editing a code block, a **language-selection dropdown** automatically appears above the code block.
+
+```ts
+interface CodeBlockConfig {
+  languages?: string[];        // Supported languages
+  defaultLanguage?: string;    // Default language for new blocks
+}
+
+<HtmlEditor
+  codeBlockConfig={{
+    languages: ['javascript', 'python', 'html', 'css', 'json', 'bash'],
+    defaultLanguage: 'javascript'
+  }}
+/>
+```
+
+**Language selection:**
+- Language is stored in `data-language` attribute on `<code>` element
+- When editing a code block, the dropdown shows the currently selected language
+- Switching languages preserves code content, whitespace and indentation
+- Consumers can apply syntax highlighting via CSS or JS post-processing
+
+### Link Management
+
+**Configure safe URL schemes:**
+
+```ts
+supportedLinkSchemes?: ('http' | 'https' | 'mailto' | 'tel' | 'relative' | 'anchor')[]
+
+// Default: ['http', 'https', 'mailto', 'anchor']
+
+<HtmlEditor
+  supportedLinkSchemes={['http', 'https', 'mailto', 'tel', 'relative', 'anchor']}
+/>
+```
+
+**Dangerous schemes always rejected:** `javascript:`, `vbscript:`, `data:`, `blob:` are never allowed.
+
+**Custom link dialog:**
+
+```tsx
+onLinkInsert?: (
+  selection: { text: string; url?: string },
+  callback: (result: LinkResult) => void
+) => void
+
+interface LinkResult {
+  url: string;
+  text: string;
+  openInNewTab?: boolean;
+}
+
+<HtmlEditor
+  onLinkInsert={(selection, callback) => {
+    // Show your custom link dialog
+    openLinkDialog({
+      initialText: selection.text,
+      initialUrl: selection.url,
+      onConfirm: (url, text, openInNewTab) => {
+        callback({ url, text, openInNewTab });
+      },
+    });
+  }}
+/>
+```
+
+If `onLinkInsert` is not provided, falls back to `prompt()`.
+
+### Image & Media Integration
+
+**Custom media picker integration:**
+
+```tsx
+onImageInsert?: (callback: (result: MediaPickerResult) => void) => void
+
+interface MediaPickerResult {
+  src: string;              // Image URL or data-uri
+  alt?: string;             // Alternative text
+  caption?: string;         // Figure caption
+  width?: number;           // Image width
+  height?: number;          // Image height
+}
+
+<HtmlEditor
+  onImageInsert={(callback) => {
+    // Show your custom media picker UI
+    openMediaPicker((mediaItem) => {
+      callback({
+        src: mediaItem.url,
+        alt: mediaItem.altText,
+        caption: mediaItem.caption,
+        width: mediaItem.width,
+        height: mediaItem.height,
+      });
+    });
+  }}
+/>
+```
+
+**No hardcoded dependencies:** Editor works offline with data-uri images. Media picker integration is entirely consumer-controlled.
+
+### Custom Toolbar Actions
+
+Add application-specific toolbar buttons:
+
+```tsx
+interface CustomToolbarAction {
+  id: string;
+  label: string;
+  title: string;              // Tooltip/aria-label
+  icon?: React.ReactNode;     // Optional icon or use label
+  onClick: (editor: HtmlEditorRef) => void;
+  disabled?: (editorState: EditorState) => boolean;
+  hidden?: (editorState: EditorState) => boolean;
+}
+
+interface HtmlEditorRef {
+  focus: () => void;
+  getValue: () => string;
+  setValue: (html: string) => void;
+  insertHtml: (html: string) => void;
+  getSelection: () => Selection | null;
+  getSelectedText: () => string;
+  applyFormat: (command: string, value?: string) => void;
+  clear: () => void;
+}
+
+<HtmlEditor
+  customActions={[
+    {
+      id: 'insert-date',
+      label: '📅',
+      title: 'Insert Today\'s Date',
+      onClick: (editor) => {
+        const today = new Date().toLocaleDateString();
+        editor.insertHtml(`<p>${today}</p>`);
+      },
+    },
+    {
+      id: 'word-count',
+      label: '#',
+      title: 'Word Count',
+      onClick: (editor) => {
+        const count = editor.getValue().split(/\s+/).length;
+        alert(`${count} words`);
+      },
+    },
+  ]}
+/>
+```
+
+### Security & Sanitization
+
+**Mandatory XSS protection:**
+
+- Script tags (`<script>`, event handlers) always removed
+- Dangerous URL schemes always rejected: `javascript:`, `vbscript:`, `data:`, `blob:`
+- DOMPurify whitelist-based filtering
+- Safe attributes only: `href`, `src`, `alt`, `title`, `width`, `height`, `data-*`
+- Pasted content sanitized before insertion
+
+**Supported safe HTML tags:**
+
+`<p>`, `<br>`, `<strong>`, `<em>`, `<u>`, `<del>`, `<code>`, `<pre>`, `<a>`, `<ul>`, `<ol>`, `<li>`, `<blockquote>`, `<h1>`–`<h6>`, `<img>`, `<figure>`, `<figcaption>`
+
+**Code blocks are always treated as plain text** — whitespace is preserved, content is never executed.
+
+**Configurable sanitization (additional restrictions only):**
+
+```tsx
+import type { Config as DOMPurifyConfig } from 'dompurify';
+
+<HtmlEditor
+  sanitizationConfig={{
+    ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'a', 'ul', 'ol', 'li'],
+    ALLOWED_ATTR: ['href'],
+    // Dangerous schemes and XSS vectors always blocked regardless of config
+  }}
+/>
+```
+
+### Accessibility
+
+Full ARIA support:
+- `aria-label` from `label` prop
+- `aria-invalid` when error is present
+- `aria-describedby` linking error/hint messages
+- `aria-multiline="true"` for screen readers
+- `aria-disabled` when disabled or read-only
+- Full keyboard navigation
+
+**All toolbar text is translatable** via `@waysnx/ui-i18n`. Translation keys:
+- `htmlEditor.bold`, `htmlEditor.boldTitle`
+- `htmlEditor.italic`, `htmlEditor.italicTitle`
+- `htmlEditor.underline`, `htmlEditor.underlineTitle`
+- ... (50+ keys for all actions and dialogs)
+
+### Examples
+
+**With validation:**
+
+```tsx
+const [html, setHtml] = useState('');
+const [error, setError] = useState('');
+
+<HtmlEditor
+  label="Article"
+  value={html}
+  onChange={(v) => {
+    setHtml(v);
+    setError(!v || v === '<p><br></p>' ? 'Content required' : '');
+  }}
+  error={error}
+  hint="Minimum 10 characters"
+/>
+```
+
+**Read-only published content:**
+
+```tsx
+<HtmlEditor
+  label="Published Article"
+  value={publishedHTML}
+  readOnly={true}
+  toolbar={[]}
+/>
+```
+
+**Interactive with preview:**
+
+```tsx
+const [html, setHtml] = useState('<p>Content</p>');
+
+<div style={{ display: 'flex', gap: '20px' }}>
+  <div style={{ flex: 1 }}>
+    <HtmlEditor value={html} onChange={setHtml} label="Editor" />
+  </div>
+  <div style={{ flex: 1, border: '1px solid #ddd', padding: '12px' }}>
+    <div dangerouslySetInnerHTML={{ __html: html }} />
+  </div>
+</div>
 ```
 
 ---
