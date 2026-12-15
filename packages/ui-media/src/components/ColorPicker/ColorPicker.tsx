@@ -160,7 +160,7 @@ function formatSupportsAlpha(format: ColorFormat): boolean {
 /**
  * Ensure the given format is supported or return a safe fallback.
  */
-function getSafeFormat(format: ColorFormat | undefined, supportedFormats: ColorFormat[] | undefined): ColorFormat {
+function getSafeFormat(format: ColorFormat | undefined, supportedFormats: ColorFormat[]): ColorFormat {
   if (!supportedFormats || supportedFormats.length === 0) {
     return 'hex';
   }
@@ -171,6 +171,8 @@ function getSafeFormat(format: ColorFormat | undefined, supportedFormats: ColorF
 }
 
 // ─── Main ColorPicker Component ───────────────────────────────────────────
+
+const DEFAULT_FORMATS: ColorFormat[] = ['hex', 'rgb', 'rgba'];
 
 export function ColorPicker({
   value = '#3b82f6',
@@ -184,9 +186,12 @@ export function ColorPicker({
   disabled = false,
   ariaLabel = 'Open color picker',
 }: ColorPickerProps) {
+  // Use DEFAULT_FORMATS if not provided; allows easy override
+  const supportedFormats = formats || DEFAULT_FORMATS;
+  
   // Determine the actual format to use
-  const selectedFormat = getSafeFormat(defaultFormat, formats);
-  const showFormatDropdown = formats && formats.length > 1;
+  const selectedFormat = getSafeFormat(defaultFormat, supportedFormats);
+  const showFormatDropdown = supportedFormats.length > 1;
 
   // Parse initial values
   const initialHex = parseColorToHex(value) || '#3b82f6';
@@ -384,7 +389,11 @@ export function ColorPicker({
 
   const handleFormatChange = useCallback((newFormat: ColorFormat) => {
     setFormat(newFormat);
-  }, []);
+    // Reset alpha to 100 if switching to a non-alpha format
+    if (!formatSupportsAlpha(newFormat) && alpha !== 100) {
+      setAlpha(100);
+    }
+  }, [alpha]);
 
   // ── Render helpers ──────────────────────────────────────────────────────
 
@@ -548,7 +557,7 @@ export function ColorPicker({
               borderRadius: '4px',
             }}
           >
-            {formats!.map((fmt) => (
+            {supportedFormats.map((fmt) => (
               <option key={fmt} value={fmt}>
                 {fmt.toUpperCase()}
               </option>

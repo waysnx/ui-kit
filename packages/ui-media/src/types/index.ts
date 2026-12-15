@@ -215,8 +215,8 @@ export type ColorFormat = 'hex' | 'rgb' | 'rgba' | 'hsl' | 'hsla' | 'hsv' | 'hsv
  *
  * @property value - Current color. Can be hex, rgb, rgba, hsl, hsla, hsv, hsva. Default: '#3b82f6'
  * @property onChange - Callback fired when color changes; receives formatted color string
- * @property formats - Array of supported color formats. If provided, displays an interactive dropdown. Default: undefined (HEX only)
- * @property defaultFormat - Initial format selection. Must be included in `formats` if specified. Default: first format in array or 'hex'
+ * @property formats - Array of supported color formats. If omitted, defaults to ['hex', 'rgb', 'rgba']. If provided, overrides default. Supply ['hex'] for HEX only. Default: ['hex', 'rgb', 'rgba']
+ * @property defaultFormat - Initial format selection. Must be included in `formats` if specified. Default: first format in array ('hex')
  * @property presets - Array of preset color strings to display. If omitted or empty, section is hidden. Default: undefined
  * @property recentColors - Array of recent colors (consumer-managed). If omitted or empty, section is hidden. Default: undefined
  * @property inline - Display mode. true = always visible, false = modal (default). Default: false

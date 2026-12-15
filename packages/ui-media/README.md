@@ -71,8 +71,8 @@ export function Example() {
 |------|------|---------|-------------|
 | `value` | string | `#3b82f6` | Current color in any supported format (hex, rgb, rgba, hsl, hsla, hsv, hsva) |
 | `onChange` | (color: string) => void | — | Callback fired when color changes; receives formatted color based on current format |
-| `formats` | ColorFormat[] | undefined | Supported color formats. If 2+ provided, shows interactive dropdown. Single format: no dropdown. Undefined: HEX only (backward compatible) |
-| `defaultFormat` | ColorFormat | First in `formats` or 'hex' | Initial format selection. Must be in `formats` if specified. Falls back safely if invalid. |
+| `formats` | ColorFormat[] | `['hex', 'rgb', 'rgba']` | Supported color formats. Omit to use defaults; provide empty array or specific formats to override. 2+ formats show interactive dropdown. |
+| `defaultFormat` | ColorFormat | First in `formats` array ('hex') | Initial format selection. Must be in `formats` if specified. Falls back safely if invalid. |
 | `presets` | string[] | undefined | Array of preset color strings. Only shown if provided and non-empty. Consumer controls the palette. |
 | `recentColors` | string[] | undefined | Array of recent colors. Only shown if provided and non-empty. Application manages storage and state. |
 | `inline` | boolean | `false` | Display mode: `true` = always-visible inline picker, `false` = modal with trigger button |
@@ -98,13 +98,13 @@ export function Example() {
 Supply supported formats via the `formats` array:
 
 ```tsx
-// No formats (original behavior) — HEX only, no dropdown
+// No formats provided — Default to 3 formats (HEX, RGB, RGBA) with dropdown
 <ColorPicker value="#3b82f6" onChange={setColor} />
 
-// Single format — HEX only, no dropdown shown
+// HEX only — Override default with single format, no dropdown
 <ColorPicker value="#3b82f6" formats={['hex']} onChange={setColor} />
 
-// Multiple formats — Interactive dropdown
+// Multiple formats — Interactive dropdown with custom formats
 <ColorPicker 
   value="#3b82f6"
   formats={['hex', 'rgb', 'rgba']}
@@ -125,11 +125,11 @@ Supply supported formats via the `formats` array:
 
 | Configuration | Result |
 |---|---|
-| `formats` omitted | No dropdown; HEX only |
+| `formats` omitted | Dropdown shown with 3 default formats (HEX, RGB, RGBA) |
 | `formats={['hex']}` | No dropdown; HEX only |
-| `formats={['hex', 'rgb']}` | Dropdown shown; user can switch |
-| `formats={['hex', 'rgb', 'rgba', ...]}` | Dropdown shown; user can switch to any |
-| `formats={[]}` | Safe fallback to HEX |
+| `formats={['hex', 'rgb']}` | Dropdown shown; user can switch between 2 formats |
+| `formats={['hex', 'rgb', 'rgba', ...]}` | Dropdown shown; user can switch to any supplied format |
+| `formats={[]}` | Safe fallback to HEX only; no dropdown |
 
 **Supported Formats:**
 - `hex` - Hexadecimal (#RRGGBB)

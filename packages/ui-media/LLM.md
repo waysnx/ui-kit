@@ -98,7 +98,7 @@ The `ColorPicker` component provides color selection with support for multiple f
 | `hsv` | `hsv(217, 76%, 96%)` | HSV notation |
 | `hsva` | `hsva(217, 76%, 96%, 1)` | HSVA with alpha |
 
-**Note:** The `formats` prop supplies the available formats. The component automatically converts between them. The selected format affects the `onChange` output format only; the actual color remains unchanged when switching formats.
+**Note:** The `formats` prop supplies the available formats. If omitted, defaults to `['hex', 'rgb', 'rgba']` and shows the interactive dropdown. The component automatically converts between them. The selected format affects the `onChange` output format only; the actual color remains unchanged when switching formats.
 
 ### Automatic Alpha Handling
 
@@ -119,7 +119,7 @@ Switching between formats automatically shows/hides the alpha slider. Alpha valu
 
 | Configuration | Behavior |
 |---|---|
-| `formats` omitted | No dropdown; HEX only |
+| `formats` omitted | Interactive dropdown shown; default formats: ['hex', 'rgb', 'rgba'] |
 | `formats={['hex']}` | No dropdown; HEX only |
 | `formats={['hex', 'rgb']}` | Interactive dropdown shown |
 | `formats={['hex', 'rgb', 'rgba', ...]}` | Interactive dropdown shown |

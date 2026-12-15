@@ -30,7 +30,7 @@ import { ColorPicker } from '@waysnx/ui-media';
 |------|------|---------|-------------|
 | `value` | string | `#3b82f6` | Current color (any supported format) |
 | `onChange` | (color: string) => void | — | Callback when color changes |
-| `formats` | ColorFormat[] | undefined | Supported formats array. 2+ formats show interactive dropdown. Single or omitted: no dropdown. |
+| `formats` | ColorFormat[] | `['hex', 'rgb', 'rgba']` | Supported formats array. If omitted, defaults to 3 formats. If provided, overrides default. Supply ['hex'] for HEX only. |
 | `defaultFormat` | ColorFormat | First in `formats` or 'hex' | Initial format selection |
 | `presets` | string[] | undefined | Preset colors array (consumer-controlled) |
 | `recentColors` | string[] | undefined | Recent colors array (consumer-managed) |
