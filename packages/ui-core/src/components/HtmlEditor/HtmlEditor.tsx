@@ -117,6 +117,7 @@ export interface HtmlEditorProps {
   disabled?: boolean;
   readOnly?: boolean;
   minHeight?: number;
+  height?: number;
   toolbar?: ToolbarGroup[];
   customActions?: CustomToolbarAction[];
   codeBlockConfig?: CodeBlockConfig;
@@ -262,6 +263,7 @@ export function HtmlEditor({
   disabled = false,
   readOnly = false,
   minHeight = 150,
+  height,
   toolbar: toolbarProp = [
     'bold', 'italic', 'underline', 'strikethrough',
     'divider',
@@ -1672,9 +1674,59 @@ export function HtmlEditor({
               setFormatState(prev => prev + 1);
             }, 0);
           }}
+          onKeyDown={(e) => {
+            // Handle Enter key to exit lists on empty list items
+            if (e.key === 'Enter') {
+              const sel = window.getSelection();
+              if (sel && sel.rangeCount > 0) {
+                const range = sel.getRangeAt(0);
+                const parentLi = range.startContainer.parentElement?.closest('li');
+                
+                if (parentLi) {
+                  // Check if the list item is empty or only has whitespace
+                  const text = parentLi.textContent?.trim() || '';
+                  if (text === '') {
+                    // Exit the list by converting empty li to paragraph
+                    e.preventDefault();
+                    
+                    const ul = parentLi.closest('ul');
+                    const ol = parentLi.closest('ol');
+                    const list = ul || ol;
+                    
+                    if (list && list.parentElement) {
+                      // Create a new paragraph after the list
+                      const newPara = document.createElement('p');
+                      newPara.appendChild(document.createTextNode('\u200B'));
+                      
+                      // Insert after the list
+                      list.parentElement.insertBefore(newPara, list.nextSibling);
+                      
+                      // Remove the empty list item
+                      parentLi.remove();
+                      
+                      // If list is now empty, remove it
+                      if (list.children.length === 0) {
+                        list.remove();
+                      }
+                      
+                      // Focus and position cursor in the new paragraph
+                      const newRange = document.createRange();
+                      newRange.setStart(newPara, 0);
+                      newRange.collapse(true);
+                      sel.removeAllRanges();
+                      sel.addRange(newRange);
+                      
+                      // Trigger input event to update value
+                      handleInput({ currentTarget: editorRef.current } as any);
+                    }
+                  }
+                }
+              }
+            }
+          }}
           onPaste={handlePaste}
           className="wx-htmleditor-content"
-          style={{ minHeight: `${minHeight}px` }}
+          style={height ? { height: `${height}px`, overflowY: 'auto' } : { minHeight: `${minHeight}px` }}
           data-placeholder={placeholder}
           dir="ltr"
           suppressContentEditableWarning
@@ -1712,7 +1764,7 @@ export function HtmlEditor({
               backgroundColor: 'white',
               borderRadius: '8px',
               padding: '24px',
-              maxWidth: '90vw',
+              width: '60vw',
               maxHeight: '90vh',
               overflow: 'auto',
               boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
