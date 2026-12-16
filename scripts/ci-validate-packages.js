@@ -45,10 +45,12 @@ const PUBLISHABLE_PACKAGES = new Set([
 
 // Expected versions for packages (allows different versions per package)
 const EXPECTED_VERSIONS = {
-  '@waysnx/ui-core': '1.0.2',          // Focus color accessibility fix
+  '@waysnx/ui-core': '1.1.0',          // HtmlEditor enhancement with height configuration, HTML view, layout fixes
+  '@waysnx/ui-i18n': '1.0.2',          // Added HtmlEditor translation types
+  '@waysnx/ui-media': '1.1.0',         // ColorPicker enhancement
   '@waysnx/ui-navigation': '1.1.0',    // Keyboard accessibility + controlled Sidebar + SSR fixes
   '@waysnx/ui-form-builder': '1.0.2',  // Bug fix release
-  '@waysnx/ui-kit': '1.0.3',           // Aggregate updated to include ui-core 1.0.2 fix
+  '@waysnx/ui-kit': '1.0.4',           // Aggregate updated to include ui-core 1.1.0 and ui-media 1.1.0
   // All others default to 1.0.1
 };
 
