@@ -131,3 +131,12 @@ export const ClearFormatIcon = (props: IconProps) => (
     <path d="M16 6v12" />
   </SVG>
 );
+
+export const HtmlSourceIcon = (props: IconProps) => (
+  <SVG viewBox="0 0 24 24" {...props}>
+    <polyline points="16 18 22 12 16 6" />
+    <polyline points="8 6 2 12 8 18" />
+    <line x1="6" y1="6" x2="6" y2="18" />
+    <line x1="18" y1="6" x2="18" y2="18" />
+  </SVG>
+);

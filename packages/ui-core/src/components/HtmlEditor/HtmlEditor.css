@@ -102,6 +102,12 @@
   opacity: 0.5;
 }
 
+.wx-htmleditor-toolbar-btn-active {
+  background-color: var(--wx-color-primary, #f19924);
+  border-color: var(--wx-color-primary, #f19924);
+  color: var(--wx-color-surface, #fff);
+}
+
 .wx-htmleditor-content {
   padding: 12px;
   outline: none;
