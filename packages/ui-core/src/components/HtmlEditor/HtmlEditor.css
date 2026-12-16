@@ -115,7 +115,9 @@
   line-height: 1.6;
   color: var(--wx-color-text, #333);
   overflow-y: auto;
-  flex: 1;
+  flex: 0 0 auto;
+  min-height: 0;
+  box-sizing: border-box;
   font-family: inherit;
 }
 

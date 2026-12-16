@@ -263,7 +263,7 @@ export function HtmlEditor({
   disabled = false,
   readOnly = false,
   minHeight = 150,
-  height,
+  height = 300,
   toolbar: toolbarProp = [
     'bold', 'italic', 'underline', 'strikethrough',
     'divider',
@@ -1726,7 +1726,7 @@ export function HtmlEditor({
           }}
           onPaste={handlePaste}
           className="wx-htmleditor-content"
-          style={height ? { height: `${height}px`, overflowY: 'auto' } : { minHeight: `${minHeight}px` }}
+          style={{ height: `${height}px`, overflowY: 'auto' }}
           data-placeholder={placeholder}
           dir="ltr"
           suppressContentEditableWarning
