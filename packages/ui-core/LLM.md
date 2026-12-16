@@ -232,7 +232,8 @@ interface HtmlEditorProps {
   error?: string;                           // Error message
   disabled?: boolean;                       // Disable editing
   readOnly?: boolean;                       // Read-only mode
-  minHeight?: number;                       // Minimum editor height (px)
+  minHeight?: number;                       // Minimum editor height (px) [deprecated; use height]
+  height?: number;                          // Fixed editor height (px) [default: 300px]
   toolbar?: ToolbarGroup[];                 // Toolbar configuration
   customActions?: CustomToolbarAction[];    // Custom toolbar actions
   codeBlockConfig?: CodeBlockConfig;        // Code block language config
@@ -247,6 +248,12 @@ interface HtmlEditorProps {
   testId?: string;
 }
 ```
+
+**Height behavior:**
+- `height` prop sets a fixed editor height with vertical scrolling (default: 300px)
+- Content scrolls inside the editor when exceeding the configured height
+- Toolbar remains visible and stationary while content scrolls
+- `minHeight` is deprecated but preserved for backward compatibility (not applied by default)
 
 ### Toolbar Actions
 
@@ -278,11 +285,12 @@ All icon buttons show a tooltip on hover or when focused, ensuring discoverabili
 | `'p'` / `'h1'`–`'h6'` | Block | Paragraph and Heading levels 1–6 | Compact dropdown button (replaces 7 individual buttons) |
 | `'ul'` | List | Unordered list (`<ul>`) | Icon button with tooltip |
 | `'ol'` | List | Ordered list (`<ol>`) | Icon button with tooltip |
-| `'link'` | Media | Insert link (uses `onLinkInsert` callback or prompt) | Icon button with tooltip |
-| `'image'` | Media | Insert image (uses `onImageInsert` callback) | Icon button with tooltip |
+| `'link'` | Media | Insert link (uses `onLinkInsert` callback or built-in dialog) | Icon button with tooltip |
+| `'image'` | Media | Insert image (uses `onImageInsert` callback or built-in dialog) | Icon button with tooltip |
 | `'undo'` | History | Undo last change | Icon button with tooltip |
 | `'redo'` | History | Redo last undone change | Icon button with tooltip |
 | `'clearFormat'` | Utility | Remove all formatting from selection | Icon button with tooltip |
+| `'htmlView'` | Utility | View HTML source in a modal dialog (60% viewport width) | Icon button with tooltip |
 | `'divider'` | UI | Visual separator in toolbar (not an action) | Subtle vertical line |
 
 ```tsx
@@ -304,9 +312,17 @@ All icon buttons show a tooltip on hover or when focused, ensuring discoverabili
   'divider',
   'link', 'image',
   'divider',
-  'undo', 'redo', 'clearFormat'
+  'undo', 'redo', 'clearFormat', 'htmlView'
 ]} />
 ```
+
+**Default toolbar** includes all standard actions plus HTML source view:
+- **Text formatting:** bold, italic, underline, strikethrough (icon buttons with tooltips)
+- **Block formatting dropdown:** Paragraph, Heading 1–3 (single dropdown button)
+- **Lists & blockquote:** unordered list, ordered list, blockquote (icon buttons)
+- **Code:** inline code, code block with language selection (icon buttons)
+- **Media:** link, image (icon buttons with built-in dialogs)
+- **History & utilities:** undo, redo, clear formatting, HTML source view (icon buttons)
 
 ### Code Block Configuration
 
@@ -339,7 +355,7 @@ interface CodeBlockConfig {
 ```ts
 supportedLinkSchemes?: ('http' | 'https' | 'mailto' | 'tel' | 'relative' | 'anchor')[]
 
-// Default: ['http', 'https', 'mailto', 'anchor']
+// Default: ['http', 'https', 'mailto', 'anchor', 'relative']
 
 <HtmlEditor
   supportedLinkSchemes={['http', 'https', 'mailto', 'tel', 'relative', 'anchor']}

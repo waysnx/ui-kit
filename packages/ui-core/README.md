@@ -66,6 +66,7 @@ The `HtmlEditor` component is an enterprise-ready rich text editor with a modern
 
 ```tsx
 import { HtmlEditor } from "@waysnx/ui-core";
+import { useState } from "react";
 
 export function ArticleEditor() {
   const [html, setHtml] = useState("");
@@ -76,13 +77,12 @@ export function ArticleEditor() {
       value={html}
       onChange={setHtml}
       placeholder="Start writing..."
-      minHeight={400}
     />
   );
 }
 ```
 
-By default, HtmlEditor includes an icon-based toolbar with text formatting (bold, italic, underline, strikethrough), a block format dropdown (Paragraph, Heading 1–6), lists, blockquotes, links, and undo/redo actions. All toolbar buttons have tooltips. You can customize or disable the toolbar by passing a `toolbar` prop.
+By default, HtmlEditor includes an icon-based toolbar with 16+ formatting actions: text formatting (bold, italic, underline, strikethrough), a block format dropdown (Paragraph, Heading 1–3), lists, blockquotes, inline and block code, links, images, undo/redo, and HTML source view. All toolbar buttons have tooltips. The editor has a fixed default height of 300px with vertical scrolling. You can customize the toolbar by passing a `toolbar` prop or adjust the height using the `height` prop.
 
 ### Image Integration
 

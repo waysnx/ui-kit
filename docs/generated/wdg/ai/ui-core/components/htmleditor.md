@@ -4,7 +4,7 @@ Enable users to create, format, and edit rich HTML content with a comprehensive,
 
 ## Purpose
 
-Provide an enterprise-ready rich text editor supporting 15 standard formatting capabilities, built-in dialogs for links and images, code block language selection, mandatory XSS protection through DOMPurify sanitization, and extension points for custom actions and media pickers. Designed for website authoring, documentation, content management, and enterprise applications.
+Provide an enterprise-ready rich text editor supporting 16+ standard formatting capabilities, built-in dialogs for links and images, code block language selection, HTML source viewing, mandatory XSS protection through DOMPurify sanitization, and extension points for custom actions and media pickers. Designed for website authoring, documentation, content management, and enterprise applications.
 
 ## Installation
 
@@ -20,7 +20,7 @@ import { HtmlEditor, type HtmlEditorProps, type HtmlEditorRef } from '@waysnx/ui
 
 ## Default Capabilities
 
-The HtmlEditor includes **15 standard formatting actions** in its default toolbar, available immediately without custom configuration:
+The HtmlEditor includes **16+ standard formatting actions** in its default toolbar, available immediately without custom configuration:
 
 ### Text Formatting
 - **Bold** – Apply bold weight to selected text
@@ -30,7 +30,7 @@ The HtmlEditor includes **15 standard formatting actions** in its default toolba
 
 ### Block Formatting
 - **Paragraph** – Convert to paragraph (`<p>`)
-- **Heading 1–6** – Convert to H1–H6 heading levels
+- **Heading 1–3** – Convert to H1–H3 heading levels (all 6 levels available via toolbar customization)
 - **Blockquote** – Wrap content in blockquote (`<blockquote>`)
 
 All block formats are accessed through a single **block-format dropdown** that reflects the current cursor position.
@@ -51,6 +51,7 @@ All block formats are accessed through a single **block-format dropdown** that r
 - **Undo** – Revert last action
 - **Redo** – Reapply last undone action
 - **Clear Formatting** – Remove formatting from selection
+- **HTML Source View** – View editor HTML content in a read-only modal dialog
 
 ## Basic Usage
 
@@ -74,7 +75,7 @@ export function ArticleEditor() {
 }
 ```
 
-This renders the editor with the complete default toolbar including all 15 formatting actions.
+This renders the editor with the complete default toolbar including all 16+ formatting actions. The editor has a fixed default height of 300px with vertical scrolling. Content scrolls inside the editor while the toolbar remains visible and stationary.
 
 ### With Initial Content
 
@@ -135,11 +136,12 @@ export function ValidatedEditor() {
 | `error` | `string` | — | No | Error message (displays red border) |
 | `disabled` | `boolean` | `false` | No | Disable all editing |
 | `readOnly` | `boolean` | `false` | No | Allow viewing but not editing |
-| `minHeight` | `number` | `150` | No | Minimum editor height in pixels |
+| `height` | `number` | `300` | No | Fixed editor height in pixels with vertical scrolling. Content scrolls inside the editor when it exceeds this height. Toolbar remains stationary. |
+| `minHeight` | `number` | `150` | No | ⚠️ **Deprecated** — use `height` instead. Preserved for backward compatibility but not applied by default. |
 | `toolbar` | `ToolbarGroup[]` | See [Default Toolbar](#default-toolbar) | No | Custom toolbar configuration |
 | `customActions` | `CustomToolbarAction[]` | `[]` | No | Custom toolbar actions |
 | `codeBlockConfig` | `CodeBlockConfig` | `{ languages: ['javascript', 'python', 'html', 'css', 'json', 'bash'] }` | No | Available languages for code blocks and default language |
-| `supportedLinkSchemes` | `('http' \| 'https' \| 'mailto' \| 'tel' \| 'relative' \| 'anchor')[]` | `['http', 'https', 'mailto', 'anchor']` | No | URL schemes allowed in links |
+| `supportedLinkSchemes` | `('http' \| 'https' \| 'mailto' \| 'tel' \| 'relative' \| 'anchor')[]` | `['http', 'https', 'mailto', 'anchor', 'relative']` | No | URL schemes allowed in links |
 | `onImageInsert` | `(callback: (result: MediaPickerResult) => void) => void` | — | No | Optional callback for custom image selection (defaults to built-in dialog) |
 | `onLinkInsert` | `(selection: { text: string; url?: string }, callback: (result: LinkResult) => void) => void` | — | No | Optional callback for custom link workflows (defaults to built-in dialog) |
 | `sanitizationConfig` | `DOMPurifyConfig` | Built-in whitelist | No | Custom DOMPurify sanitization configuration |
@@ -151,7 +153,7 @@ export function ValidatedEditor() {
 
 ## Default Toolbar
 
-The default toolbar includes all 15 standard actions organized with visual separators:
+The default toolbar includes all 16+ standard actions organized with visual separators:
 
 ```typescript
 [
@@ -165,7 +167,7 @@ The default toolbar includes all 15 standard actions organized with visual separ
   'divider',
   'link', 'image',
   'divider',
-  'undo', 'redo', 'clearFormat'
+  'undo', 'redo', 'clearFormat', 'htmlView'
 ]
 ```
 
@@ -258,6 +260,52 @@ Opens automatically when "Code Block" button is clicked.
 />
 ```
 
+### HTML Source View
+
+Opens automatically when "HTML View" button is clicked.
+
+**Features:**
+- Read-only modal dialog displaying the editor's current HTML content
+- Modal width: 60% of viewport (responsive on smaller screens)
+- Dark-themed code display with monospace font
+- Close button to dismiss the modal
+- Background overlay prevents interaction with editor while open
+
+```typescript
+<HtmlEditor
+  label="Content"
+  value={html}
+  onChange={setHtml}
+  toolbar={['bold', 'italic', 'htmlView']}  // Include 'htmlView' action
+/>
+```
+
+The HTML View button is included by default in the standard toolbar.
+
+## Height Configuration
+
+The editor has a **fixed height of 300px by default**, with content scrolling vertically inside when it exceeds the available space.
+
+**Configure custom heights:**
+
+```typescript
+<HtmlEditor
+  label="Content"
+  value={html}
+  onChange={setHtml}
+  height={400}  // Custom height in pixels
+/>
+```
+
+**Behavior:**
+- Content scrolls vertically inside the editable area
+- Toolbar remains visible and stationary at the top
+- Editor never grows beyond the configured height
+- The entire editor container does not scroll—only the content area
+
+**Deprecated prop:**
+- `minHeight` is preserved for backward compatibility but not applied by default. Use `height` instead.
+
 ## Custom Toolbar Configuration
 
 Replace the default toolbar with a custom selection:
@@ -272,7 +320,7 @@ Replace the default toolbar with a custom selection:
 ```
 
 **Available actions:**
-`'bold'`, `'italic'`, `'underline'`, `'strikethrough'`, `'code'`, `'codeBlock'`, `'blockquote'`, `'p'`, `'h1'`, `'h2'`, `'h3'`, `'h4'`, `'h5'`, `'h6'`, `'ul'`, `'ol'`, `'link'`, `'image'`, `'undo'`, `'redo'`, `'clearFormat'`
+`'bold'`, `'italic'`, `'underline'`, `'strikethrough'`, `'code'`, `'codeBlock'`, `'blockquote'`, `'p'`, `'h1'`, `'h2'`, `'h3'`, `'h4'`, `'h5'`, `'h6'`, `'ul'`, `'ol'`, `'link'`, `'image'`, `'undo'`, `'redo'`, `'clearFormat'`, `'htmlView'`
 
 **Use `'divider'`** to add visual spacing between groups.
 
@@ -577,17 +625,16 @@ export function ArticleEditor() {
 [View Interactive Storybook](https://uikit.waysnx.tech/?path=/docs/components-htmleditor)
 
 **Key stories:**
-- **Default** – Complete default toolbar with all 15 actions
-- **WithInitialContent** – Pre-populated editor
-- **CustomToolbar** – Custom toolbar configuration
-- **HeadingsAndFormatting** – Block format demonstration
-- **CodeBlocksAndInlineCode** – Code features with language selection
-- **LinksAndImages** – Link and image dialogs
-- **ReadOnlyMode** – View-only content
-- **WithValidation** – Error handling
-- **BuiltInLinkAndImageDialogs** – Dialog showcase
-- **InteractivePreview** – Live side-by-side preview
-- **SecurityDemo** – XSS prevention
+- **Default** – Complete default toolbar with all formatting actions and HTML source view
+- **WithInitialContent** – Pre-populated editor demonstrating content loading
+- **CustomToolbar** – Custom toolbar configuration example
+- **HeadingsAndFormatting** – Block format demonstration including code blocks and formatting utilities
+- **LinksAndImages** – Link and image dialog showcase
+- **ReadOnlyMode** – View-only content display
+- **DisabledState** – Disabled editor appearance and behavior
+- **WithValidation** – Error handling and validation examples
+- **CustomToolbarActions** – Custom action implementation
+- **SecurityDemo** – XSS prevention and HTML sanitization
 
 ## Browser Support
 
