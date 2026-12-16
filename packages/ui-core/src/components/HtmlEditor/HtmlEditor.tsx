@@ -306,7 +306,7 @@ export function HtmlEditor({
 
   // Refs
   const editorRef = useRef<HTMLDivElement>(null);
-  const selectionRef = useRef<{ selection: Selection; range: Range }>({ selection: null as any, range: null as any });
+  const selectionRef = useRef<{ selection?: Selection; range?: Range; startContainer?: Node; endContainer?: Node }>({});
 
   // Build aria-describedby
   const descriptionIds = [];
@@ -364,30 +364,35 @@ export function HtmlEditor({
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0);
-      selectionRef.current = { selection: sel, range };
+      // Save a cloned range and container references for validation
+      selectionRef.current = {
+        range: range.cloneRange(),
+        startContainer: range.startContainer,
+        endContainer: range.endContainer,
+      };
       return { selection: sel, range };
     }
     return null;
   }, []);
 
   const restoreSelection = useCallback(() => {
-    const { selection, range } = selectionRef.current;
-    if (selection && range) {
+    const { range, startContainer, endContainer } = selectionRef.current;
+    if (range && startContainer && endContainer) {
       try {
-        // Check if the range's container is still in the document/editor
-        const startContainer = range.startContainer;
-        if (!startContainer || !editorRef.current?.contains(startContainer)) {
+        // Validate that both range endpoints still belong to the editor
+        if (!editorRef.current?.contains(startContainer) || !editorRef.current?.contains(endContainer)) {
           // Range is stale (outside editor), don't restore it
           return;
         }
         
-        // Try to clone the range first (safest approach for cross-DOM operations)
-        const clonedRange = range.cloneRange();
-        selection.removeAllRanges();
-        selection.addRange(clonedRange);
+        // Get the current selection (always use window.getSelection())
+        const currentSel = window.getSelection();
+        if (!currentSel) return;
+        
+        currentSel.removeAllRanges();
+        currentSel.addRange(range);
       } catch (e) {
-        // Range is invalid, use current selection instead
-        // Don't attempt fallback - just let the current selection stand
+        // Selection restoration failed, that's ok
       }
     }
   }, []);
@@ -534,19 +539,29 @@ export function HtmlEditor({
             if (isInsideFormat) {
               // We're inside the formatting element, remove it
               const formatEl = currentNode as HTMLElement;
-              // Move cursor outside the element before removing
               const parentEl = formatEl.parentNode;
               if (parentEl) {
+                // Save cursor position relative to the formatting element
+                const cursorOffset = range.startOffset;
+                const cursorContainer = range.startContainer;
+                
+                // Extract all children from formatting element
                 while (formatEl.firstChild) {
                   parentEl.insertBefore(formatEl.firstChild, formatEl);
                 }
                 parentEl.removeChild(formatEl);
                 
-                // Restore cursor position
-                const newRange = document.createRange();
-                newRange.collapse(true);
-                sel.removeAllRanges();
-                sel.addRange(newRange);
+                // Restore cursor at the same position
+                try {
+                  const newRange = document.createRange();
+                  newRange.setStart(cursorContainer, cursorOffset);
+                  newRange.collapse(true);
+                  sel.removeAllRanges();
+                  sel.addRange(newRange);
+                } catch (e) {
+                  // If cursor restoration fails, just focus the editor
+                  editorRef.current?.focus();
+                }
               }
             } else {
               // Not inside formatting element, wrap cursor with formatting tag
@@ -1549,8 +1564,13 @@ export function HtmlEditor({
                 ['bold', 'italic', 'underline', 'strikethrough'].includes(item) &&
                 document.queryCommandState(item) ? 'wx-htmleditor-toolbar-btn-active' : ''
               }`}
-              onClick={() => {
+              onMouseDown={(e) => {
+                e.preventDefault();
                 saveSelection();
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                editorRef.current?.focus();
                 config.onClick();
               }}
               title={config.title}
