@@ -371,3 +371,284 @@ describe("HtmlEditor - Image dialog", () => {
     expect(within(dialog).getByLabelText("Caption (Optional)")).toHaveValue("Cap");
   });
 });
+
+describe("HtmlEditor - URL scheme validation", () => {
+  afterEach(() => {
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+    window.getSelection()?.removeAllRanges();
+    vi.restoreAllMocks();
+  });
+
+  async function openLinkDialogAndTryInsert(url: string, supportedSchemes?: string[]) {
+    const utils = renderEditor(supportedSchemes ? { supportedLinkSchemes: supportedSchemes as any } : {});
+    placeCaret(firstText(utils.editor), 5);
+    fireEvent.mouseDown(screen.getByRole("button", { name: LINK }));
+    fireEvent.click(screen.getByRole("button", { name: LINK }));
+    const dialog = screen.getByRole("dialog", { name: "Insert Link" });
+    const urlInput = within(dialog).getByLabelText("URL");
+
+    await utils.user.type(urlInput, url);
+    await utils.user.click(within(dialog).getByRole("button", { name: "Insert" }));
+
+    return { ...utils, dialog };
+  }
+
+  it("only 'mailto' configured: accepts mailto:, rejects tel:", async () => {
+    const { editor: editor1 } = await openLinkDialogAndTryInsert("mailto:test@example.com", ["mailto"]);
+    expect(editor1.querySelector("a")).toHaveAttribute("href", "mailto:test@example.com");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog2 } = await openLinkDialogAndTryInsert("tel:+1234567890", ["mailto"]);
+    expect(within(dialog2).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it("only 'tel' configured: accepts tel:, rejects mailto:", async () => {
+    const { editor: editor1 } = await openLinkDialogAndTryInsert("tel:+1234567890", ["tel"]);
+    expect(editor1.querySelector("a")).toHaveAttribute("href", "tel:+1234567890");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog2 } = await openLinkDialogAndTryInsert("mailto:test@example.com", ["tel"]);
+    expect(within(dialog2).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it("only 'https' configured: accepts HTTPS, rejects HTTP", async () => {
+    const { editor: editor1 } = await openLinkDialogAndTryInsert("https://example.com", ["https"]);
+    expect(editor1.querySelector("a")).toHaveAttribute("href", "https://example.com");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog2 } = await openLinkDialogAndTryInsert("http://example.com", ["https"]);
+    expect(within(dialog2).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it("only 'http' configured: accepts HTTP, rejects HTTPS", async () => {
+    const { editor: editor1 } = await openLinkDialogAndTryInsert("http://example.com", ["http"]);
+    expect(editor1.querySelector("a")).toHaveAttribute("href", "http://example.com");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog2 } = await openLinkDialogAndTryInsert("https://example.com", ["http"]);
+    expect(within(dialog2).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it("relative URLs: accepts when configured, rejects when not", async () => {
+    const { editor: editor1 } = await openLinkDialogAndTryInsert("../relative/path", ["relative"]);
+    expect(editor1.querySelector("a")).toHaveAttribute("href", "../relative/path");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog2 } = await openLinkDialogAndTryInsert("../relative/path", ["https"]);
+    expect(within(dialog2).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it("anchor links: accepts when configured, rejects when not", async () => {
+    const { editor: editor1 } = await openLinkDialogAndTryInsert("#section", ["anchor"]);
+    expect(editor1.querySelector("a")).toHaveAttribute("href", "#section");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog2 } = await openLinkDialogAndTryInsert("#section", ["https"]);
+    expect(within(dialog2).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it("dangerous schemes are always rejected, even when explicitly configured", async () => {
+    const { dialog: dialog1 } = await openLinkDialogAndTryInsert("javascript:alert(1)", ["javascript" as any]);
+    expect(within(dialog1).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog2 } = await openLinkDialogAndTryInsert("vbscript:msgbox(1)", ["vbscript" as any]);
+    expect(within(dialog2).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog3 } = await openLinkDialogAndTryInsert("data:text/html,<script>alert(1)</script>", ["data" as any]);
+    expect(within(dialog3).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog4 } = await openLinkDialogAndTryInsert("blob:https://example.com/uuid", ["blob" as any]);
+    expect(within(dialog4).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it("uppercase schemes are handled correctly", async () => {
+    const { editor: editor1 } = await openLinkDialogAndTryInsert("HTTPS://example.com", ["https"]);
+    expect(editor1.querySelector("a")).toHaveAttribute("href", "HTTPS://example.com");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { editor: editor2 } = await openLinkDialogAndTryInsert("MAILTO:test@example.com", ["mailto"]);
+    expect(editor2.querySelector("a")).toHaveAttribute("href", "MAILTO:test@example.com");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    const { dialog: dialog3 } = await openLinkDialogAndTryInsert("HTTP://example.com", ["https"]);
+    expect(within(dialog3).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it("whitespace is trimmed before validation", async () => {
+    const { editor } = await openLinkDialogAndTryInsert("  https://example.com  ", ["https"]);
+    expect(editor.querySelector("a")).toHaveAttribute("href", "https://example.com");
+  });
+
+  it("default configuration supports http, https, relative, and anchor", async () => {
+    const utils = renderEditor();
+    placeCaret(firstText(utils.editor), 5);
+    fireEvent.mouseDown(screen.getByRole("button", { name: LINK }));
+    fireEvent.click(screen.getByRole("button", { name: LINK }));
+    const dialog = screen.getByRole("dialog", { name: "Insert Link" });
+
+    // Test https
+    let urlInput = within(dialog).getByLabelText("URL");
+    await utils.user.type(urlInput, "https://example.com");
+    await utils.user.click(within(dialog).getByRole("button", { name: "Insert" }));
+    expect(utils.editor.querySelector("a")).toHaveAttribute("href", "https://example.com");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    // Test http
+    const utils2 = renderEditor();
+    placeCaret(firstText(utils2.editor), 5);
+    fireEvent.mouseDown(screen.getByRole("button", { name: LINK }));
+    fireEvent.click(screen.getByRole("button", { name: LINK }));
+    const dialog2 = screen.getByRole("dialog", { name: "Insert Link" });
+    urlInput = within(dialog2).getByLabelText("URL");
+    await utils2.user.type(urlInput, "http://example.com");
+    await utils2.user.click(within(dialog2).getByRole("button", { name: "Insert" }));
+    expect(utils2.editor.querySelector("a")).toHaveAttribute("href", "http://example.com");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    // Test relative
+    const utils3 = renderEditor();
+    placeCaret(firstText(utils3.editor), 5);
+    fireEvent.mouseDown(screen.getByRole("button", { name: LINK }));
+    fireEvent.click(screen.getByRole("button", { name: LINK }));
+    const dialog3 = screen.getByRole("dialog", { name: "Insert Link" });
+    urlInput = within(dialog3).getByLabelText("URL");
+    await utils3.user.type(urlInput, "./relative");
+    await utils3.user.click(within(dialog3).getByRole("button", { name: "Insert" }));
+    expect(utils3.editor.querySelector("a")).toHaveAttribute("href", "./relative");
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+
+    // Test anchor
+    const utils4 = renderEditor();
+    placeCaret(firstText(utils4.editor), 5);
+    fireEvent.mouseDown(screen.getByRole("button", { name: LINK }));
+    fireEvent.click(screen.getByRole("button", { name: LINK }));
+    const dialog4 = screen.getByRole("dialog", { name: "Insert Link" });
+    urlInput = within(dialog4).getByLabelText("URL");
+    await utils4.user.type(urlInput, "#anchor");
+    await utils4.user.click(within(dialog4).getByRole("button", { name: "Insert" }));
+    expect(utils4.editor.querySelector("a")).toHaveAttribute("href", "#anchor");
+
+    // Verify mailto is supported by default
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+    const utils5 = renderEditor();
+    placeCaret(firstText(utils5.editor), 5);
+    fireEvent.mouseDown(screen.getByRole("button", { name: LINK }));
+    fireEvent.click(screen.getByRole("button", { name: LINK }));
+    const dialog5 = screen.getByRole("dialog", { name: "Insert Link" });
+    urlInput = within(dialog5).getByLabelText("URL");
+    await utils5.user.type(urlInput, "mailto:test@example.com");
+    await utils5.user.click(within(dialog5).getByRole("button", { name: "Insert" }));
+    expect(utils5.editor.querySelector("a")).toHaveAttribute("href", "mailto:test@example.com");
+
+    // Verify tel is NOT supported by default
+    cleanup();
+    document.querySelectorAll(".wx-htmleditor-dialog, .wx-htmleditor-dialog-backdrop").forEach((n) => n.remove());
+    const utils6 = renderEditor();
+    placeCaret(firstText(utils6.editor), 5);
+    fireEvent.mouseDown(screen.getByRole("button", { name: LINK }));
+    fireEvent.click(screen.getByRole("button", { name: LINK }));
+    const dialog6 = screen.getByRole("dialog", { name: "Insert Link" });
+    urlInput = within(dialog6).getByLabelText("URL");
+    await utils6.user.type(urlInput, "tel:+1234567890");
+    await utils6.user.click(within(dialog6).getByRole("button", { name: "Insert" }));
+    expect(within(dialog6).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+  });
+
+  it.each([
+    "https:",
+    "https://",
+    "https:invalid",
+    "https:/example.com",
+    "https:///example.com",
+    "https://?query=value",
+    "https://#section",
+    "https://exa mple.com",
+    "http:",
+    "http://",
+    "http:invalid",
+    "http:/example.com",
+  ])("rejects malformed HTTP/HTTPS URL: %s", async (url) => {
+    const { editor, dialog } = await openLinkDialogAndTryInsert(url, ["http", "https", "relative"]);
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+    expect(editor.querySelector("a")).toBeNull();
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "JAVASCRIPT:alert(1)",
+    "vbscript:msgbox(1)",
+    "data:text/html,test",
+    "blob:https://example.com/uuid",
+    "ftp://example.com",
+    "javascript :alert(1)",
+    "java script:alert(1)",
+    "1invalid:example",
+    "//example.com",
+  ])("rejects unsafe or unsupported URL: %s", async (url) => {
+    const { editor, dialog } = await openLinkDialogAndTryInsert(url, ["http", "https", "relative", "anchor"]);
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+    expect(editor.querySelector("a")).toBeNull();
+  });
+
+  it.each([
+    "../relative/path",
+    "./relative",
+    "/path/to/page",
+    "relative-url.html",
+    "folder/page.html",
+    "folder/page:section",
+    "page.html?time=10:30",
+    "page.html#section:1",
+  ])("accepts valid relative URL: %s", async (url) => {
+    const { editor } = await openLinkDialogAndTryInsert(url, ["relative"]);
+
+    expect(editor.querySelector("a")).toHaveAttribute("href", url);
+  });
+
+  it.each([
+    "#section",
+    "#section:1",
+  ])("accepts valid anchor link: %s", async (url) => {
+    const { editor } = await openLinkDialogAndTryInsert(url, ["anchor"]);
+
+    expect(editor.querySelector("a")).toHaveAttribute("href", url);
+  });
+
+  it.each([
+    "javascript:alert(1)\t",
+    "javascript:alert(1)\n",
+    "javascript:alert(1)\r",
+    "data:text/html,test\t",
+    "vbscript:msgbox(1)\n",
+    "blob:https://example.com/uuid\r",
+    "javascript:\talert(1)",
+    "data:\ntext/html,test",
+    "vbscript:\rmsgbox(1)",
+  ])("rejects dangerous scheme with embedded control character: %s", async (url) => {
+    const { editor, dialog } = await openLinkDialogAndTryInsert(url, ["http", "https", "relative", "anchor"]);
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("URL scheme not supported");
+    expect(editor.querySelector("a")).toBeNull();
+  });
+});

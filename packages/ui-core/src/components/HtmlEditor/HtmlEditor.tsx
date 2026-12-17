@@ -193,45 +193,96 @@ function sanitizeHtml(html: string, customConfig?: DOMPurifyConfig): string {
   return typeof result === 'string' ? result : '';
 }
 
-function validateUrl(url: string, supportedSchemes: string[]): boolean {
+function validateUrl(
+  url: string,
+  supportedSchemes: string[]
+): boolean {
   if (!url) return false;
 
   const trimmed = url.trim();
 
-  // Check for javascript: and other dangerous schemes
-  if (/^(javascript|vbscript|data|blob):/i.test(trimmed)) {
+  if (!trimmed) return false;
+
+  // Reject embedded control characters and backslashes.
+  // Browsers may normalize these when interpreting URLs.
+  if (/[\u0000-\u001F\u007F-\u009F\\]/.test(trimmed)) {
     return false;
   }
 
-  // mailto: and tel:
-  if (/^(mailto|tel):/i.test(trimmed)) {
-    return supportedSchemes.includes('mailto') || supportedSchemes.includes('tel');
+  // Extract and normalize the actual URL scheme.
+  const schemeMatch = trimmed.match(/^([a-z][a-z0-9+.-]*):/i);
+
+  if (schemeMatch) {
+    const scheme = schemeMatch[1].toLowerCase();
+
+    // Dangerous schemes must never be allowed,
+    // regardless of the consumer configuration.
+    if (
+      scheme === 'javascript' ||
+      scheme === 'vbscript' ||
+      scheme === 'data' ||
+      scheme === 'blob'
+    ) {
+      return false;
+    }
+
+    // Validate HTTP and HTTPS independently.
+    if (scheme === 'http' || scheme === 'https') {
+      if (!supportedSchemes.includes(scheme)) {
+        return false;
+      }
+
+      // Require an explicit HTTP/HTTPS URL with a non-empty authority.
+      if (!/^https?:\/\/[^/?#\s]+/i.test(trimmed)) {
+        return false;
+      }
+
+      try {
+        const parsedUrl = new URL(trimmed);
+
+        return (
+          parsedUrl.protocol === `${scheme}:` &&
+          parsedUrl.hostname.length > 0
+        );
+      } catch {
+        return false;
+      }
+    }
+
+    // Validate mailto and tel independently.
+    if (scheme === 'mailto' || scheme === 'tel') {
+      return supportedSchemes.includes(scheme);
+    }
+
+    // Reject all unsupported explicit schemes.
+    return false;
   }
 
-  // http/https
-  if (/^https?:\/\//i.test(trimmed)) {
-    return supportedSchemes.includes('http') || supportedSchemes.includes('https');
-  }
-
-  // Relative URLs (start with ../ or ./)
-  if (/^\.\.?\//i.test(trimmed)) {
-    return supportedSchemes.includes('relative');
-  }
-
-  // Root-relative URLs (start with /)
-  if (/^\//.test(trimmed)) {
-    return supportedSchemes.includes('relative');
-  }
-
-  // Simple relative URLs (alphanumeric start, no scheme indicator)
-  // Must not contain : followed by // or / to avoid matching schemes
-  if (/^[a-z0-9]/i.test(trimmed) && !/^[a-z0-9]*:/.test(trimmed)) {
-    return supportedSchemes.includes('relative');
-  }
-
-  // Anchor links (start with #)
-  if (/^#/.test(trimmed)) {
+  // Anchor links follow their own configuration.
+  if (trimmed.startsWith('#')) {
     return supportedSchemes.includes('anchor');
+  }
+
+  // Protocol-relative URLs reference external hosts and
+  // must not bypass the explicit HTTP/HTTPS configuration.
+  if (trimmed.startsWith('//')) {
+    return false;
+  }
+
+  // Reject malformed scheme-like prefixes.
+  // Colons after a path separator, query or fragment
+  // remain valid within relative URLs.
+  if (/^[^/?#]*:/.test(trimmed)) {
+    return false;
+  }
+
+  // Preserve supported relative URL forms.
+  if (
+    /^\.\.?\//.test(trimmed) ||
+    trimmed.startsWith('/') ||
+    /^[a-z0-9]/i.test(trimmed)
+  ) {
+    return supportedSchemes.includes('relative');
   }
 
   return false;
@@ -736,11 +787,11 @@ export function HtmlEditor({
           // Range is stale (outside editor), don't restore it
           return;
         }
-        
+
         // Get the current selection (always use window.getSelection())
         const currentSel = window.getSelection();
         if (!currentSel) return;
-        
+
         currentSel.removeAllRanges();
         currentSel.addRange(range);
       } catch (e) {
@@ -755,16 +806,16 @@ export function HtmlEditor({
 
   useEffect(() => {
     if (!editorRef.current) return;
-    
+
     // If this change came from user input, don't update innerHTML
     if (isUserInputRef.current) {
       isUserInputRef.current = false;
       return;
     }
-    
+
     const currentHTML = editorRef.current.innerHTML;
     const sanitized = sanitizeHtml(value, sanitizationConfig);
-    
+
     // Only update if content actually changed and is not empty
     if (currentHTML !== sanitized && value !== '') {
       editorRef.current.innerHTML = sanitized;
@@ -844,34 +895,34 @@ export function HtmlEditor({
 
   const applyFormat = useCallback((command: string, valueArg?: string) => {
     if (disabled || readOnly) return;
-    
+
     // Special handling for removeFormat to preserve links
     if (command === 'removeFormat') {
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return;
-      
+
       editorRef.current?.focus();
-      
+
       // Get the selection range
       const range = sel.getRangeAt(0);
       const contents = range.extractContents();
-      
+
       // Create a temporary container to strip formatting while preserving links
       const temp = document.createElement('div');
       temp.appendChild(contents.cloneNode(true));
-      
+
       // Remove all formatting tags except links
       const stripFormatting = (node: Node): DocumentFragment => {
         const fragment = document.createDocumentFragment();
-        
+
         for (let i = 0; i < node.childNodes.length; i++) {
           const child = node.childNodes[i];
-          
+
           if (child.nodeType === Node.TEXT_NODE) {
             fragment.appendChild(child.cloneNode(true));
           } else if (child.nodeType === Node.ELEMENT_NODE) {
             const el = child as HTMLElement;
-            
+
             // Keep links
             if (el.tagName.toLowerCase() === 'a') {
               fragment.appendChild(el.cloneNode(true));
@@ -882,27 +933,27 @@ export function HtmlEditor({
             }
           }
         }
-        
+
         return fragment;
       };
-      
+
       const stripped = stripFormatting(temp);
       range.insertNode(stripped);
       handleInput({ currentTarget: editorRef.current } as any);
       updateActiveFormats();
       return;
     }
-    
+
     const sel = window.getSelection();
     editorRef.current?.focus();
-    
+
     // For inline formatting (bold, italic, underline, strikethrough)
     const inlineCommands = ['bold', 'italic', 'underline', 'strikethrough'];
     if (inlineCommands.includes(command)) {
       restoreSelection();
-      
+
       const hasSelection = sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed;
-      
+
       if (hasSelection) {
         // Selection exists: apply format directly (which will toggle on/off)
         document.execCommand(command, false);
@@ -916,13 +967,13 @@ export function HtmlEditor({
             'underline': 'u',
             'strikethrough': 'del',
           };
-          
+
           const tagName = tagMap[command];
           if (tagName) {
             // Check if cursor is inside a formatting element of this type
             let currentNode: Node | null = range.startContainer;
             let isInsideFormat = false;
-            
+
             while (currentNode && currentNode !== editorRef.current) {
               if (currentNode.nodeType === Node.ELEMENT_NODE && (currentNode as Element).tagName.toLowerCase() === tagName) {
                 isInsideFormat = true;
@@ -930,7 +981,7 @@ export function HtmlEditor({
               }
               currentNode = currentNode.parentNode;
             }
-            
+
             if (isInsideFormat) {
               // We're inside the formatting element, remove it
               const formatEl = currentNode as HTMLElement;
@@ -944,13 +995,13 @@ export function HtmlEditor({
                 // the caret can be placed at the same spot in the parent instead.
                 const caretInFormatEl = cursorContainer === formatEl;
                 const formatElIndex = Array.prototype.indexOf.call(parentEl.childNodes, formatEl);
-                
+
                 // Extract all children from formatting element
                 while (formatEl.firstChild) {
                   parentEl.insertBefore(formatEl.firstChild, formatEl);
                 }
                 parentEl.removeChild(formatEl);
-                
+
                 // Restore cursor at the same position
                 try {
                   const newRange = document.createRange();
@@ -971,10 +1022,10 @@ export function HtmlEditor({
               // Not inside formatting element, wrap cursor with formatting tag
               const formatEl = document.createElement(tagName);
               formatEl.appendChild(document.createTextNode('\u200B')); // Zero-width space as placeholder
-              
+
               // Insert the formatting element at cursor
               range.insertNode(formatEl);
-              
+
               // Move cursor inside the formatting element
               const newRange = document.createRange();
               newRange.setStart(formatEl, 0);
@@ -989,10 +1040,10 @@ export function HtmlEditor({
       // For block-level and other commands, use standard execCommand
       document.execCommand(command, false, valueArg);
     }
-    
+
     // Sync toolbar pressed state with the result of the command
     updateActiveFormats();
-    
+
     // Update formatting state
     detectCurrentBlockFormat();
   }, [disabled, readOnly, detectCurrentBlockFormat, handleInput, updateActiveFormats, restoreSelection]);
@@ -1014,10 +1065,10 @@ export function HtmlEditor({
   const handleCodeBlock = useCallback(() => {
     if (disabled || readOnly) return;
     saveSelection();
-    
+
     const availableLanguages = codeBlockConfig?.languages || ['javascript', 'python', 'html', 'css', 'json', 'bash'];
     const defaultLanguage = codeBlockConfig?.defaultLanguage || availableLanguages[0] || 'javascript';
-    
+
     // Show language selection dialog
     const container = document.createElement('div');
     container.style.cssText = `
@@ -1035,15 +1086,15 @@ export function HtmlEditor({
       width: 90%;
       font-family: system-ui, -apple-system, sans-serif;
     `;
-    
+
     const title = document.createElement('h3');
     title.textContent = 'Code Block Language';
     title.style.cssText = 'margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: var(--wx-color-text, #333);';
     container.appendChild(title);
-    
+
     const selectContainer = document.createElement('div');
     selectContainer.style.cssText = 'margin-bottom: 16px;';
-    
+
     const select = document.createElement('select');
     select.style.cssText = `
       width: 100%;
@@ -1055,7 +1106,7 @@ export function HtmlEditor({
       background-color: var(--wx-color-surface, #fff);
       color: var(--wx-color-text, #333);
     `;
-    
+
     availableLanguages.forEach((lang) => {
       const option = document.createElement('option');
       option.value = lang;
@@ -1065,10 +1116,10 @@ export function HtmlEditor({
     });
     selectContainer.appendChild(select);
     container.appendChild(selectContainer);
-    
+
     const buttonGroup = document.createElement('div');
     buttonGroup.style.cssText = 'display: flex; gap: 8px; justify-content: flex-end;';
-    
+
     const cancelBtn = document.createElement('button');
     cancelBtn.textContent = 'Cancel';
     cancelBtn.style.cssText = `
@@ -1083,7 +1134,7 @@ export function HtmlEditor({
     `;
     cancelBtn.onmouseover = () => { cancelBtn.style.backgroundColor = 'var(--wx-color-surface-hover, #f3f4f6)'; };
     cancelBtn.onmouseout = () => { cancelBtn.style.backgroundColor = 'var(--wx-color-surface, #fff)'; };
-    
+
     const insertBtn = document.createElement('button');
     insertBtn.textContent = 'Insert';
     insertBtn.style.cssText = `
@@ -1099,7 +1150,7 @@ export function HtmlEditor({
     `;
     insertBtn.onmouseover = () => { insertBtn.style.opacity = '0.9'; };
     insertBtn.onmouseout = () => { insertBtn.style.opacity = '1'; };
-    
+
     const backdrop = document.createElement('div');
     backdrop.style.cssText = `
       position: fixed;
@@ -1110,16 +1161,16 @@ export function HtmlEditor({
       background-color: rgba(0, 0, 0, 0.5);
       z-index: 9999;
     `;
-    
+
     const closeDialog = () => {
       document.body.removeChild(backdrop);
       document.body.removeChild(container);
       restoreSelection();
     };
-    
+
     cancelBtn.onclick = closeDialog;
     backdrop.onclick = closeDialog;
-    
+
     insertBtn.onclick = () => {
       const language = select.value;
       const sel = window.getSelection();
@@ -1140,11 +1191,11 @@ export function HtmlEditor({
       }
       closeDialog();
     };
-    
+
     buttonGroup.appendChild(cancelBtn);
     buttonGroup.appendChild(insertBtn);
     container.appendChild(buttonGroup);
-    
+
     document.body.appendChild(backdrop);
     document.body.appendChild(container);
     select.focus();
@@ -1152,22 +1203,22 @@ export function HtmlEditor({
 
   const handleImage = useCallback(() => {
     if (disabled || readOnly) return;
-    
+
     // Toolbar button that opened the dialog (falls back to the focused element)
     const openingButton = dialogTriggerRef.current ?? (document.activeElement as HTMLElement | null);
     const dialogId = nextDialogId('image-dialog');
-    
+
     // Check if cursor is on an existing image
     const sel = window.getSelection();
     let selectedImg: HTMLImageElement | null = null;
     let editingMode = false;
-    
+
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0);
       // Check if selection contains or is an image
       const container = range.commonAncestorContainer;
       selectedImg = (container.nodeType === Node.ELEMENT_NODE ? container as Element : container.parentElement)?.querySelector('img') as HTMLImageElement | null;
-      
+
       // Also check if the selection is directly on an image
       if (!selectedImg && range.toString() === '') {
         const startNode = range.startContainer;
@@ -1178,25 +1229,25 @@ export function HtmlEditor({
         }
       }
     }
-    
+
     if (selectedImg) {
       editingMode = true;
     }
-    
+
     // Save selection before opening dialog
     saveSelection();
-    
+
     // Build form
     const form = document.createElement('form');
     form.style.cssText = 'display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;';
-    
+
     // Image URL label and input
     const srcLabel = document.createElement('label');
     srcLabel.htmlFor = `${dialogId}-src`;
     srcLabel.textContent = 'Image URL';
     srcLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(srcLabel);
-    
+
     const srcInput = document.createElement('input');
     srcInput.id = `${dialogId}-src`;
     srcInput.type = 'text';
@@ -1211,7 +1262,7 @@ export function HtmlEditor({
       color: var(--wx-color-text, #333);
     `;
     form.appendChild(srcInput);
-    
+
     // Image preview
     const previewContainer = document.createElement('div');
     previewContainer.style.cssText = `
@@ -1226,7 +1277,7 @@ export function HtmlEditor({
       justify-content: center;
       min-height: 50px;
     `;
-    
+
     const preview = document.createElement('img');
     preview.style.cssText = `
       max-width: 100%;
@@ -1236,7 +1287,7 @@ export function HtmlEditor({
     `;
     previewContainer.appendChild(preview);
     form.appendChild(previewContainer);
-    
+
     // Update preview on URL change
     srcInput.oninput = () => {
       if (srcInput.value) {
@@ -1249,14 +1300,14 @@ export function HtmlEditor({
         preview.style.display = 'none';
       }
     };
-    
+
     // Alt text label and input
     const altLabel = document.createElement('label');
     altLabel.htmlFor = `${dialogId}-alt`;
     altLabel.textContent = 'Alt Text (Accessibility)';
     altLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(altLabel);
-    
+
     const altInput = document.createElement('input');
     altInput.id = `${dialogId}-alt`;
     altInput.type = 'text';
@@ -1271,14 +1322,14 @@ export function HtmlEditor({
       color: var(--wx-color-text, #333);
     `;
     form.appendChild(altInput);
-    
+
     // Caption label and input
     const captionLabel = document.createElement('label');
     captionLabel.htmlFor = `${dialogId}-caption`;
     captionLabel.textContent = 'Caption (Optional)';
     captionLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(captionLabel);
-    
+
     const captionInput = document.createElement('input');
     captionInput.id = `${dialogId}-caption`;
     captionInput.type = 'text';
@@ -1299,7 +1350,7 @@ export function HtmlEditor({
       color: var(--wx-color-text, #333);
     `;
     form.appendChild(captionInput);
-    
+
     // Error message (announced to assistive technology)
     const errorDiv = document.createElement('div');
     errorDiv.id = `${dialogId}-error`;
@@ -1314,11 +1365,11 @@ export function HtmlEditor({
       display: none;
       margin-bottom: 16px;
     `;
-    
+
     // Buttons
     const buttonGroup = document.createElement('div');
     buttonGroup.style.cssText = 'display: flex; gap: 8px; justify-content: flex-end;';
-    
+
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.textContent = 'Cancel';
@@ -1334,7 +1385,7 @@ export function HtmlEditor({
     `;
     cancelBtn.onmouseover = () => { cancelBtn.style.backgroundColor = 'var(--wx-color-surface-hover, #f3f4f6)'; };
     cancelBtn.onmouseout = () => { cancelBtn.style.backgroundColor = 'var(--wx-color-surface, #fff)'; };
-    
+
     const insertBtn = document.createElement('button');
     insertBtn.type = 'button';
     insertBtn.textContent = editingMode ? 'Update' : 'Insert';
@@ -1351,16 +1402,16 @@ export function HtmlEditor({
     `;
     insertBtn.onmouseover = () => { insertBtn.style.opacity = '0.9'; };
     insertBtn.onmouseout = () => { insertBtn.style.opacity = '1'; };
-    
+
     buttonGroup.appendChild(cancelBtn);
     buttonGroup.appendChild(insertBtn);
-    
+
     // Build content wrapper
     const content = document.createElement('div');
     content.appendChild(form);
     content.appendChild(errorDiv);
     content.appendChild(buttonGroup);
-    
+
     // Create accessible dialog with focus restoration
     const { close } = createAccessibleDialog({
       id: dialogId,
@@ -1377,10 +1428,10 @@ export function HtmlEditor({
     });
     closeActiveDialogRef.current = close;
     srcInput.addEventListener('input', () => clearDialogFieldError(srcInput, errorDiv));
-    
+
     // Button handlers - just call close, don't call onClose again
     cancelBtn.onclick = close;
-    
+
     insertBtn.onclick = () => {
       const src = srcInput.value.trim();
       if (!src) {
@@ -1389,16 +1440,16 @@ export function HtmlEditor({
         showDialogFieldError(srcInput, errorDiv, err);
         return;
       }
-      
+
       // Handle editing mode
       if (editingMode && selectedImg) {
         // Update existing image
         selectedImg.src = src;
         selectedImg.alt = altInput.value || '';
-        
+
         // Update or create caption
         const figure = selectedImg.parentElement?.tagName === 'FIGURE' ? selectedImg.parentElement : null;
-        
+
         if (captionInput.value) {
           if (figure) {
             let figcaption = figure.querySelector('figcaption');
@@ -1424,31 +1475,31 @@ export function HtmlEditor({
           const figcaption = figure.querySelector('figcaption');
           if (figcaption) figcaption.remove();
         }
-        
+
         editorRef.current?.focus();
         handleInput({ currentTarget: editorRef.current } as any);
         close();
         setImageValidationError('');
         return;
       }
-      
+
       // Handle insert mode
       restoreSelection();
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0) {
         const range = sel.getRangeAt(0);
-        
+
         if (captionInput.value) {
           const figure = document.createElement('figure');
           const img = document.createElement('img');
           img.src = src;
           img.alt = altInput.value || '';
-          
+
           figure.appendChild(img);
           const figcaption = document.createElement('figcaption');
           figcaption.textContent = captionInput.value;
           figure.appendChild(figcaption);
-          
+
           range.insertNode(figure);
         } else {
           const img = document.createElement('img');
@@ -1456,7 +1507,7 @@ export function HtmlEditor({
           img.alt = altInput.value || '';
           range.insertNode(img);
         }
-        
+
         editorRef.current?.focus();
         handleInput({ currentTarget: editorRef.current } as any);
       }
@@ -1479,26 +1530,26 @@ export function HtmlEditor({
 
   const handleLink = useCallback(() => {
     if (disabled || readOnly) return;
-    
+
     // Toolbar button that opened the dialog (falls back to the focused element)
     const openingButton = dialogTriggerRef.current ?? (document.activeElement as HTMLElement | null);
     const dialogId = nextDialogId('link-dialog');
-    
+
     saveSelection();
 
     const sel = window.getSelection();
     const selectedText = sel ? sel.toString() : '';
-    
+
     // Detect if cursor is inside an existing link
     let selectedLink: HTMLAnchorElement | null = null;
     let editingMode = false;
-    
+
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0);
       const container = range.commonAncestorContainer;
       selectedLink = (container.nodeType === Node.ELEMENT_NODE ? container as Element : container.parentElement)?.closest('a') as HTMLAnchorElement;
     }
-    
+
     if (selectedLink) {
       editingMode = true;
     }
@@ -1506,14 +1557,14 @@ export function HtmlEditor({
     // Build form content
     const form = document.createElement('form');
     form.style.cssText = 'display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;';
-    
+
     // URL label and input
     const urlLabel = document.createElement('label');
     urlLabel.textContent = 'URL';
     urlLabel.htmlFor = `${dialogId}-url`;
     urlLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(urlLabel);
-    
+
     const urlInput = document.createElement('input');
     urlInput.id = `${dialogId}-url`;
     urlInput.type = 'text';
@@ -1528,14 +1579,14 @@ export function HtmlEditor({
       color: var(--wx-color-text, #333);
     `;
     form.appendChild(urlInput);
-    
+
     // Link text label and input
     const textLabel = document.createElement('label');
     textLabel.textContent = 'Link Text';
     textLabel.htmlFor = `${dialogId}-text`;
     textLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(textLabel);
-    
+
     const textInput = document.createElement('input');
     textInput.id = `${dialogId}-text`;
     textInput.type = 'text';
@@ -1550,24 +1601,24 @@ export function HtmlEditor({
       color: var(--wx-color-text, #333);
     `;
     form.appendChild(textInput);
-    
+
     // Checkbox for new tab
     const checkboxContainer = document.createElement('label');
     checkboxContainer.style.cssText = 'display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px;';
-    
+
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = selectedLink ? selectedLink.target === '_blank' : false;
     checkbox.style.cssText = 'cursor: pointer;';
     checkboxContainer.appendChild(checkbox);
-    
+
     const checkboxLabel = document.createElement('span');
     checkboxLabel.textContent = 'Open in new tab';
     checkboxLabel.style.cssText = 'color: var(--wx-color-text, #333);';
     checkboxContainer.appendChild(checkboxLabel);
-    
+
     form.appendChild(checkboxContainer);
-    
+
     // Error message (announced to assistive technology)
     const errorDiv = document.createElement('div');
     errorDiv.id = `${dialogId}-error`;
@@ -1582,11 +1633,11 @@ export function HtmlEditor({
       display: none;
       margin-bottom: 16px;
     `;
-    
+
     // Buttons
     const buttonGroup = document.createElement('div');
     buttonGroup.style.cssText = 'display: flex; gap: 8px; justify-content: flex-end;';
-    
+
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.textContent = 'Cancel';
@@ -1602,7 +1653,7 @@ export function HtmlEditor({
     `;
     cancelBtn.onmouseover = () => { cancelBtn.style.backgroundColor = 'var(--wx-color-surface-hover, #f3f4f6)'; };
     cancelBtn.onmouseout = () => { cancelBtn.style.backgroundColor = 'var(--wx-color-surface, #fff)'; };
-    
+
     const insertBtn = document.createElement('button');
     insertBtn.type = 'button';
     insertBtn.textContent = editingMode ? 'Update' : 'Insert';
@@ -1619,7 +1670,7 @@ export function HtmlEditor({
     `;
     insertBtn.onmouseover = () => { insertBtn.style.opacity = '0.9'; };
     insertBtn.onmouseout = () => { insertBtn.style.opacity = '1'; };
-    
+
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.textContent = 'Remove Link';
@@ -1637,17 +1688,17 @@ export function HtmlEditor({
     `;
     removeBtn.onmouseover = () => { removeBtn.style.backgroundColor = '#fee2e2'; };
     removeBtn.onmouseout = () => { removeBtn.style.backgroundColor = 'white'; };
-    
+
     buttonGroup.appendChild(cancelBtn);
     buttonGroup.appendChild(removeBtn);
     buttonGroup.appendChild(insertBtn);
-    
+
     // Build content wrapper
     const content = document.createElement('div');
     content.appendChild(form);
     content.appendChild(errorDiv);
     content.appendChild(buttonGroup);
-    
+
     // Create accessible dialog with focus restoration
     const { close } = createAccessibleDialog({
       id: dialogId,
@@ -1664,10 +1715,10 @@ export function HtmlEditor({
     });
     closeActiveDialogRef.current = close;
     urlInput.addEventListener('input', () => clearDialogFieldError(urlInput, errorDiv));
-    
+
     // Button handlers - just call close, don't call onClose again
     cancelBtn.onclick = close;
-    
+
     removeBtn.onclick = () => {
       if (selectedLink) {
         // Remove the link but keep its text
@@ -1679,7 +1730,7 @@ export function HtmlEditor({
       close();
       setLinkValidationError('');
     };
-    
+
     insertBtn.onclick = () => {
       const url = urlInput.value.trim();
       if (!url) {
@@ -1694,7 +1745,7 @@ export function HtmlEditor({
         showDialogFieldError(urlInput, errorDiv, err);
         return;
       }
-      
+
       // Handle editing mode
       if (editingMode && selectedLink) {
         // Update existing link
@@ -1707,14 +1758,14 @@ export function HtmlEditor({
           selectedLink.removeAttribute('target');
           selectedLink.removeAttribute('rel');
         }
-        
+
         editorRef.current?.focus();
         handleInput({ currentTarget: editorRef.current } as any);
         close();
         setLinkValidationError('');
         return;
       }
-      
+
       // Restore selection before inserting
       restoreSelection();
       const sel = window.getSelection();
@@ -2110,7 +2161,7 @@ export function HtmlEditor({
                     ? (container as Element)
                     : container.parentElement;
                 const parentLi = element?.closest('li');
-                
+
                 if (parentLi && editorRef.current?.contains(parentLi)) {
                   // Check if the list item is empty or only has whitespace. Zero-width
                   // spaces are formatting placeholders (see applyFormat), not content.
@@ -2123,32 +2174,32 @@ export function HtmlEditor({
                   ) {
                     // Exit the list by converting empty li to paragraph
                     e.preventDefault();
-                    
+
                     const list = parentLi.closest('ul, ol');
-                    
+
                     if (list && list.parentElement) {
                       // Create a new paragraph after the list
                       const newPara = document.createElement('p');
                       newPara.appendChild(document.createTextNode('\u200B'));
-                      
+
                       // Insert after the list
                       list.parentElement.insertBefore(newPara, list.nextSibling);
-                      
+
                       // Remove the empty list item
                       parentLi.remove();
-                      
+
                       // If list is now empty, remove it
                       if (list.children.length === 0) {
                         list.remove();
                       }
-                      
+
                       // Focus and position cursor in the new paragraph
                       const newRange = document.createRange();
                       newRange.setStart(newPara, 0);
                       newRange.collapse(true);
                       sel.removeAllRanges();
                       sel.addRange(newRange);
-                      
+
                       // Trigger input event to update value
                       handleInput({ currentTarget: editorRef.current } as any);
                       saveSelection();
