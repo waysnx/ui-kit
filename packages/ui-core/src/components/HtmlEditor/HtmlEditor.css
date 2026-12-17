@@ -17,6 +17,8 @@
   overflow: hidden;
   background-color: var(--wx-color-surface, #fff);
   transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
 }
 
 .wx-htmleditor-container-focused {
@@ -37,41 +39,73 @@
 .wx-htmleditor-toolbar {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px;
+  gap: 2px;
+  padding: 6px;
   background-color: var(--wx-color-surface-alt, #f9fafb);
   border-bottom: 1px solid var(--wx-color-border, #e5e7eb);
   flex-wrap: wrap;
+  min-height: 44px;
+}
+
+.wx-htmleditor-toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--wx-color-border, #e5e7eb);
+  margin: 0 2px;
+  flex-shrink: 0;
 }
 
 .wx-htmleditor-toolbar-btn {
-  padding: 6px 10px;
+  padding: 6px 8px;
   border: 1px solid var(--wx-color-border, #e5e7eb);
   background-color: var(--wx-color-surface, #fff);
   border-radius: 4px;
-  font-size: 13px;
   color: var(--wx-color-text, #333);
   cursor: pointer;
   transition: all 0.2s ease;
-  min-width: 32px;
+  width: 32px;
   height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: inherit;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.wx-htmleditor-toolbar-btn svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  fill: none;
 }
 
 .wx-htmleditor-toolbar-btn:hover:not(:disabled) {
   background-color: var(--wx-color-surface-hover, #f3f4f6);
-  border-color: var(--wx-color-primary);
+  border-color: var(--wx-color-primary, #f19924);
+  color: var(--wx-color-primary, #f19924);
 }
 
 .wx-htmleditor-toolbar-btn:active:not(:disabled) {
-  background-color: var(--wx-color-border, #e5e7eb);
+  background-color: var(--wx-color-primary, #f19924);
+  border-color: var(--wx-color-primary, #f19924);
+  color: var(--wx-color-surface, #fff);
+}
+
+.wx-htmleditor-toolbar-btn:focus {
+  outline: 2px solid var(--wx-color-primary, #f19924);
+  outline-offset: 2px;
 }
 
 .wx-htmleditor-toolbar-btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+.wx-htmleditor-toolbar-btn-active {
+  background-color: var(--wx-color-primary, #f19924);
+  border-color: var(--wx-color-primary, #f19924);
+  color: var(--wx-color-surface, #fff);
 }
 
 .wx-htmleditor-content {
@@ -81,6 +115,10 @@
   line-height: 1.6;
   color: var(--wx-color-text, #333);
   overflow-y: auto;
+  flex: 0 0 auto;
+  min-height: 0;
+  box-sizing: border-box;
+  font-family: inherit;
 }
 
 .wx-htmleditor-content:empty:before {
@@ -89,18 +127,55 @@
   pointer-events: none;
 }
 
+/* Heading styles */
 .wx-htmleditor-content h1 {
-  font-size: 24px;
-  font-weight: 600;
-  margin: 12px 0;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 16px 0 8px 0;
+  line-height: 1.2;
 }
 
 .wx-htmleditor-content h2 {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 10px 0;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 14px 0 8px 0;
+  line-height: 1.2;
 }
 
+.wx-htmleditor-content h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 12px 0 6px 0;
+  line-height: 1.2;
+}
+
+.wx-htmleditor-content h4 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 10px 0 6px 0;
+  line-height: 1.3;
+}
+
+.wx-htmleditor-content h5 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 8px 0 4px 0;
+  line-height: 1.3;
+}
+
+.wx-htmleditor-content h6 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 8px 0 4px 0;
+  line-height: 1.4;
+}
+
+/* Paragraph styles */
+.wx-htmleditor-content p {
+  margin: 8px 0;
+}
+
+/* List styles */
 .wx-htmleditor-content ul,
 .wx-htmleditor-content ol {
   margin: 8px 0;
@@ -111,15 +186,105 @@
   margin: 4px 0;
 }
 
-.wx-htmleditor-content a {
-  color: var(--wx-color-primary);
-  text-decoration: underline;
+/* Blockquote styles */
+.wx-htmleditor-content blockquote {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--wx-color-primary, #f19924);
+  background-color: var(--wx-color-surface-alt, #f9fafb);
+  color: var(--wx-color-text-muted, #6b7280);
+  font-style: italic;
 }
 
-.wx-htmleditor-content p {
+/* Code styles */
+.wx-htmleditor-content code {
+  background-color: var(--wx-color-surface-alt, #f0f1f3);
+  border: 1px solid var(--wx-color-border, #e5e7eb);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  color: var(--wx-color-text, #333);
+}
+
+.wx-htmleditor-content pre {
+  background-color: var(--wx-color-surface-alt, #1e1e1e);
+  color: #d4d4d4;
+  border: 1px solid var(--wx-color-border, #333);
+  border-radius: 4px;
+  padding: 12px;
+  margin: 8px 0;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.wx-htmleditor-content pre code {
+  background-color: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* Image and figure styles */
+.wx-htmleditor-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
   margin: 8px 0;
 }
 
+.wx-htmleditor-content figure {
+  margin: 8px 0;
+  text-align: center;
+}
+
+.wx-htmleditor-content figcaption {
+  font-size: 12px;
+  color: var(--wx-color-text-muted, #6b7280);
+  margin-top: 4px;
+  font-style: italic;
+}
+
+/* Link styles */
+.wx-htmleditor-content a {
+  color: var(--wx-color-primary, #f19924);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wx-htmleditor-content a:hover {
+  color: var(--wx-color-primary-hover, #e08916);
+}
+
+/* Formatting preservation */
+.wx-htmleditor-content strong,
+.wx-htmleditor-content b {
+  font-weight: 700;
+}
+
+.wx-htmleditor-content em,
+.wx-htmleditor-content i {
+  font-style: italic;
+}
+
+.wx-htmleditor-content u {
+  text-decoration: underline;
+}
+
+.wx-htmleditor-content del {
+  text-decoration: line-through;
+  color: var(--wx-color-text-muted, #6b7280);
+}
+
+.wx-htmleditor-content br {
+  display: block;
+  content: '';
+}
+
+/* Hint and error text */
 .wx-htmleditor-hint {
   font-size: 12px;
   color: var(--wx-color-text-muted, #6b7280);
@@ -130,4 +295,5 @@
   font-size: 12px;
   color: var(--wx-color-error, #ef4444);
   margin-top: 4px;
+  role: alert;
 }

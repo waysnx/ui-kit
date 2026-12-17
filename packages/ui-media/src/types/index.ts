@@ -208,14 +208,40 @@ export interface AudioPlayerProps {
   className?: string;
 }
 
+export type ColorFormat = 'hex' | 'rgb' | 'rgba' | 'hsl' | 'hsla' | 'hsv' | 'hsva';
+
+/**
+ * ColorPicker component props
+ *
+ * @property value - Current color. Can be hex, rgb, rgba, hsl, hsla, hsv, hsva. Default: '#3b82f6'
+ * @property onChange - Callback fired when color changes; receives formatted color string
+ * @property formats - Array of supported color formats. If omitted, defaults to ['hex', 'rgb', 'rgba']. If provided, overrides default. Supply ['hex'] for HEX only. Default: ['hex', 'rgb', 'rgba']
+ * @property defaultFormat - Initial format selection. Must be included in `formats` if specified. Default: first format in array ('hex')
+ * @property presets - Array of preset color strings to display. If omitted or empty, section is hidden. Default: undefined
+ * @property recentColors - Array of recent colors (consumer-managed). If omitted or empty, section is hidden. Default: undefined
+ * @property inline - Display mode. true = always visible, false = modal (default). Default: false
+ * @property className - Additional CSS classes for root element. Default: ''
+ * @property disabled - Disable all interactions. Default: false
+ * @property ariaLabel - ARIA label for trigger button (modal mode only). Default: 'Open color picker'
+ */
 export interface ColorPickerProps {
+  // Core
   value?: string;
   onChange?: (color: string) => void;
-  showAlpha?: boolean;
-  showSwatches?: boolean;
-  swatches?: string[];
-  format?: 'hex' | 'rgb' | 'hsl';
+  
+  // Format control
+  formats?: ColorFormat[];
+  defaultFormat?: ColorFormat;
+  
+  // Presets and recent colors (consumer-controlled)
+  presets?: string[];
+  recentColors?: string[];
+  
+  // Display modes
+  inline?: boolean;
   className?: string;
+  disabled?: boolean;
+  ariaLabel?: string;
 }
 
 export interface CropperProps {

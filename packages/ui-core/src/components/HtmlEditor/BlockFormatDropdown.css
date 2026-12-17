@@ -1,0 +1,107 @@
+.wx-htmleditor-block-format-dropdown {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.wx-htmleditor-block-format-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--wx-color-border, #e5e7eb);
+  background-color: var(--wx-color-surface, #fff);
+  border-radius: 4px;
+  height: 32px;
+  min-width: 100px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--wx-color-text, #333);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.wx-htmleditor-block-format-trigger:hover:not(:disabled) {
+  background-color: var(--wx-color-surface-hover, #f3f4f6);
+  border-color: var(--wx-color-primary, #f19924);
+  color: var(--wx-color-primary, #f19924);
+}
+
+.wx-htmleditor-block-format-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.wx-htmleditor-block-format-trigger:focus {
+  outline: 2px solid var(--wx-color-primary, #f19924);
+  outline-offset: 2px;
+}
+
+.wx-htmleditor-block-format-trigger[aria-expanded="true"] {
+  background-color: var(--wx-color-surface-hover, #f3f4f6);
+  border-color: var(--wx-color-primary, #f19924);
+}
+
+.wx-htmleditor-block-format-trigger[aria-expanded="true"] .wx-htmleditor-block-format-chevron {
+  transform: rotate(180deg);
+}
+
+.wx-htmleditor-block-format-label {
+  flex: 1;
+  text-align: left;
+}
+
+.wx-htmleditor-block-format-chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+  stroke: currentColor;
+}
+
+.wx-htmleditor-block-format-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 160px;
+  background-color: var(--wx-color-surface, #fff);
+  border: 1px solid var(--wx-color-border, #e5e7eb);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.wx-htmleditor-block-format-option {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+  color: var(--wx-color-text, #333);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.wx-htmleditor-block-format-option:hover {
+  background-color: var(--wx-color-surface-hover, #f3f4f6);
+  border-color: var(--wx-color-primary, #f19924);
+}
+
+.wx-htmleditor-block-format-option.active {
+  background-color: var(--wx-color-primary, #f19924);
+  color: white;
+  border-color: var(--wx-color-primary, #f19924);
+  font-weight: 600;
+}
+
+.wx-htmleditor-block-format-option:focus {
+  outline: 2px solid var(--wx-color-primary, #f19924);
+  outline-offset: -2px;
+}

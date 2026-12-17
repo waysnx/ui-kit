@@ -405,10 +405,106 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  background: var(--wx-adv-card-bg);
-  border: 1px solid var(--wx-adv-card-border);
-  border-radius: var(--wx-adv-colorpicker-radius);
+  background: var(--wx-color-surface, #ffffff);
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  border-radius: var(--wx-radius-md, 8px);
   width: 260px;
+}
+
+.wx-adv-color-picker--modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1001;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.wx-adv-color-picker-wrapper {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.wx-adv-color-picker__trigger-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+}
+
+.wx-adv-color-picker__trigger-preview {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--wx-radius-md, 8px);
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform var(--wx-adv-transition), box-shadow var(--wx-adv-transition);
+}
+
+.wx-adv-color-picker__trigger-preview:hover {
+  transform: scale(1.05);
+  border-color: var(--wx-color-primary, #f19924);
+}
+
+.wx-adv-color-picker__trigger-preview:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.wx-adv-color-picker__trigger-preview:focus-visible {
+  outline: none;
+  box-shadow: var(--wx-shadow-focus, 0 0 0 3px rgba(241, 153, 36, 0.1));
+}
+
+.wx-adv-color-picker__trigger-input {
+  height: var(--wx-input-height, 40px);
+  padding: 0 10px;
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  border-radius: var(--wx-radius-md, 8px);
+  font-family: inherit;
+  font-size: var(--wx-font-size-sm, 14px);
+  background: var(--wx-color-surface, #ffffff);
+  color: var(--wx-color-text, #1e293b);
+  outline: none;
+  cursor: pointer;
+  min-width: var(--wx-input-min-width, 120px);
+  transition: background-color var(--wx-adv-transition), border-color var(--wx-adv-transition), box-shadow var(--wx-adv-transition);
+}
+
+.wx-adv-color-picker__trigger-input:hover {
+  background-color: var(--wx-color-surface-hover, #f1f5f9);
+  border-color: var(--wx-color-border, #e2e8f0);
+}
+
+.wx-adv-color-picker__trigger-input:disabled {
+  background-color: var(--wx-color-surface-alt, #f8fafc);
+  color: var(--wx-color-text-muted, #64748b);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.wx-adv-color-picker__trigger-input:focus-visible {
+  border-color: var(--wx-color-primary, #f19924);
+  box-shadow: var(--wx-shadow-focus, 0 0 0 3px rgba(241, 153, 36, 0.1));
+  outline: none;
+}
+
+.wx-adv-color-picker__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+}
+
+.wx-adv-color-picker__modal-wrapper {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1001;
 }
 
 .wx-adv-color-picker__spectrum {
@@ -417,6 +513,7 @@
   border-radius: var(--wx-radius-md, 8px);
   cursor: crosshair;
   position: relative;
+  overflow: hidden;
 }
 
 .wx-adv-color-picker__hue {
@@ -425,6 +522,8 @@
   border-radius: 6px;
   cursor: pointer;
   background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  position: relative;
+  overflow: hidden;
 }
 
 .wx-adv-color-picker__alpha {
@@ -432,6 +531,15 @@
   height: 12px;
   border-radius: 6px;
   cursor: pointer;
+}
+
+.wx-adv-color-picker__alpha {
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
 }
 
 .wx-adv-color-picker__input-row {
@@ -444,19 +552,39 @@
   width: 36px;
   height: 36px;
   border-radius: var(--wx-radius-md, 8px);
-  border: 1px solid var(--wx-adv-card-border);
+  border: 1px solid var(--wx-color-border, #e2e8f0);
   flex-shrink: 0;
 }
 
 .wx-adv-color-picker__hex-input {
   flex: 1;
-  padding: 8px 10px;
-  border: 1px solid var(--wx-adv-card-border);
-  border-radius: var(--wx-radius-sm, 4px);
-  font-family: 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
-  font-size: 13px;
-  background: var(--wx-adv-card-bg);
-  color: var(--wx-color-text, #1a1a1a);
+  height: var(--wx-input-height, 40px);
+  padding: 0 10px;
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  border-radius: var(--wx-radius-md, 8px);
+  font-family: inherit;
+  font-size: var(--wx-font-size-sm, 14px);
+  background: var(--wx-color-surface, #ffffff);
+  color: var(--wx-color-text, #1e293b);
+  outline: none;
+  transition: background-color var(--wx-adv-transition), border-color var(--wx-adv-transition), box-shadow var(--wx-adv-transition);
+}
+
+.wx-adv-color-picker__hex-input:hover {
+  background-color: var(--wx-color-surface-hover, #f1f5f9);
+  border-color: var(--wx-color-border, #e2e8f0);
+}
+
+.wx-adv-color-picker__hex-input:disabled {
+  background-color: var(--wx-color-surface-alt, #f8fafc);
+  color: var(--wx-color-text-muted, #64748b);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.wx-adv-color-picker__hex-input:focus-visible {
+  border-color: var(--wx-color-primary, #f19924);
+  box-shadow: var(--wx-shadow-focus, 0 0 0 3px rgba(241, 153, 36, 0.1));
   outline: none;
 }
 
@@ -470,18 +598,160 @@
   width: 24px;
   height: 24px;
   border-radius: 4px;
-  border: 1px solid var(--wx-adv-card-border);
+  border: 1px solid var(--wx-color-border, #e2e8f0);
   cursor: pointer;
-  transition: transform var(--wx-adv-transition);
+  transition: transform var(--wx-adv-transition), box-shadow var(--wx-adv-transition);
 }
 
 .wx-adv-color-picker__swatch:hover {
   transform: scale(1.2);
+  border-color: var(--wx-color-primary, #f19924);
+}
+
+.wx-adv-color-picker__swatch:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .wx-adv-color-picker__swatch--active {
-  border-color: var(--wx-color-primary, #2563eb);
-  box-shadow: 0 0 0 2px var(--wx-color-primary, #2563eb);
+  border-color: var(--wx-color-primary, #f19924);
+  box-shadow: 0 0 0 2px var(--wx-color-primary, #f19924);
+}
+
+/* ─── NEW: Color input, buttons, format selector, and swatches sections ─ */
+
+.wx-adv-color-picker__color-input {
+  flex: 1;
+  height: var(--wx-input-height, 40px);
+  padding: 0 10px;
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  border-radius: var(--wx-radius-md, 8px);
+  font-family: inherit;
+  font-size: var(--wx-font-size-sm, 14px);
+  background: var(--wx-color-surface, #ffffff);
+  color: var(--wx-color-text, #1e293b);
+  outline: none;
+  transition: background-color var(--wx-adv-transition), border-color var(--wx-adv-transition), box-shadow var(--wx-adv-transition);
+}
+
+.wx-adv-color-picker__color-input:hover {
+  background-color: var(--wx-color-surface-hover, #f1f5f9);
+  border-color: var(--wx-color-border, #e2e8f0);
+}
+
+.wx-adv-color-picker__color-input:disabled {
+  background-color: var(--wx-color-surface-alt, #f8fafc);
+  color: var(--wx-color-text-muted, #64748b);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.wx-adv-color-picker__color-input:focus-visible {
+  border-color: var(--wx-color-primary, #f19924);
+  box-shadow: var(--wx-shadow-focus, 0 0 0 3px rgba(241, 153, 36, 0.1));
+  outline: none;
+}
+
+.wx-adv-color-picker__btn {
+  height: var(--wx-input-height, 40px);
+  padding: 0 12px;
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  background: var(--wx-color-surface, #ffffff);
+  border-radius: var(--wx-radius-md, 8px);
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--wx-adv-transition);
+}
+
+.wx-adv-color-picker__btn:hover:not(:disabled) {
+  background-color: var(--wx-color-surface-hover, #f1f5f9);
+  border-color: var(--wx-color-primary, #f19924);
+  transform: scale(1.05);
+}
+
+.wx-adv-color-picker__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wx-adv-color-picker__btn:focus-visible {
+  outline: none;
+  box-shadow: var(--wx-shadow-focus, 0 0 0 3px rgba(241, 153, 36, 0.1));
+}
+
+.wx-adv-color-picker__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-adv-color-picker__format-select {
+  height: var(--wx-input-height, 40px);
+  padding: 0 10px;
+  border: 1px solid var(--wx-color-border, #e2e8f0);
+  border-radius: var(--wx-radius-md, 8px);
+  background: var(--wx-color-surface, #ffffff);
+  color: var(--wx-color-text, #1e293b);
+  font-family: inherit;
+  font-size: var(--wx-font-size-sm, 14px);
+  cursor: not-allowed;
+  opacity: 0.7;
+  flex: 1;
+}
+
+.wx-adv-color-picker__swatches-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wx-adv-color-picker__swatches-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--wx-color-text-muted, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Keyboard focus indicators for the ColorPicker sliders (spectrum, hue, alpha) */
+.wx-color-picker__spectrum:has(:focus-visible),
+.wx-color-picker__hue:focus-visible,
+.wx-color-picker__alpha:focus-visible {
+  outline: 2px solid var(--wx-color-primary, #f19924);
+  outline-offset: 2px;
+}
+
+/* Which spectrum dimension has keyboard focus: a horizontal guide through the
+   cursor for Saturation (x axis), a vertical guide for Brightness (y axis).
+   The guides carry the `hidden` attribute and are only shown here. */
+.wx-color-picker__spectrum-guide {
+  position: absolute;
+  pointer-events: none;
+}
+
+.wx-color-picker__spectrum-guide--saturation {
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px dashed var(--wx-color-primary, #f19924);
+  transform: translateY(-50%);
+}
+
+.wx-color-picker__spectrum-guide--brightness {
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed var(--wx-color-primary, #f19924);
+  transform: translateX(-50%);
+}
+
+.wx-color-picker__spectrum:has(.wx-color-picker__spectrum-saturation:focus-visible) .wx-color-picker__spectrum-guide--saturation,
+.wx-color-picker__spectrum:has(.wx-color-picker__spectrum-brightness:focus-visible) .wx-color-picker__spectrum-guide--brightness {
+  display: block;
 }
 
 /* ─── Cropper ─────────────────────────────────────────────────────────── */

@@ -1,47 +1,73 @@
 export default {
-  purpose: "Enable users to create and format HTML content with a visual text editor toolbar.",
+  purpose: "Enable users to create, format, and edit rich HTML content with a comprehensive, extensible toolbar and security-focused architecture.",
 
-  description: "A content-editable text editor with formatting toolbar for bold, italic, links, lists, and heading styles. Provides real-time content preview as users type and sanitizes content on input to prevent injection attacks. Supports configurable minimum height and toolbar button selection for flexible formatting options.",
+  description: "An enterprise-ready rich text editor supporting bold, italic, underline, strikethrough, inline code, code blocks with language selection, blockquotes, 6 heading levels, ordered/unordered lists, links with URL validation, images with custom media picker integration, undo/redo, and customizable formatting toolbar. Provides mandatory XSS protection through DOMPurify sanitization, paste content handling, secure link management with configurable URL schemes, and extension points for custom toolbar actions and media selection workflows.",
 
   functionalAreas: [
     "Data Entry",
     "Forms",
-    "Communication"
+    "Communication",
+    "Content Authoring",
+    "Documentation",
+    "Rich Media"
   ],
 
   userIntents: [
     "Write formatted content",
-    "Create documents with styling",
-    "Add rich text to forms",
-    "Format email or message content"
+    "Create documents with rich styling",
+    "Add images and media",
+    "Format code blocks",
+    "Create organized content with headings and lists",
+    "Insert and manage links safely",
+    "Extend editor with custom actions"
   ],
 
   exampleUseCases: [
     "Email Composer",
     "Blog Post Editor",
-    "Description Editor",
+    "Website Content Editor",
+    "Knowledge Base Article Creator",
+    "Documentation Authoring",
+    "Rich Text Form Field",
     "Comment with Formatting",
     "News Article Entry",
-    "Help Article Creator"
+    "CMS Content Editor"
   ],
 
   useWhen: [
-    "Use this component when users need to format text content.",
-    "Use this component when rich text improves content quality.",
-    "Use this component when a visual editor simplifies formatting.",
-    "Use this component when HTML output is required from user input."
+    "Users need to format text content with multiple formatting options.",
+    "Rich text improves content quality and presentation.",
+    "Visual editing simplifies document creation.",
+    "HTML output is required from user input.",
+    "Support for code blocks or media insertion is needed.",
+    "Link management with security validation is required.",
+    "Integrating custom toolbar actions or media pickers is needed."
   ],
 
   avoidWhen: [
-    "Avoid this component when plain text input is sufficient.",
-    "Avoid this component for highly structured or complex HTML.",
-    "Avoid this component when real-time collaboration is needed.",
-    "Avoid this component for content requiring CSS or style customization."
+    "Plain text input is sufficient.",
+    "Real-time collaboration is a critical requirement.",
+    "WYSIWYG editing is not necessary.",
+    "Security and XSS prevention cannot be prioritized."
   ],
 
   relatedComponents: [
     "Textarea",
     "HtmlContent",
-    "Input"
+    "Input",
+    "FileUpload",
+    "Modal",
+    "ConfirmDialog"
+  ],
+
+  security: [
+    "Mandatory XSS protection via DOMPurify sanitization",
+    "Configurable but secure URL validation for links and images",
+    "Safe handling of pasted content from external sources",
+    "Whitelist-based HTML tag and attribute filtering",
+    "Dangerous schemes (javascript:, vbscript:, data:) always rejected",
+    "Custom actions and integrations must respect sanitization boundaries",
+    "Code blocks treated as plain text; never executed",
+    "Safe link opening with noopener and noreferrer attributes"
   ]
 };

@@ -13,7 +13,7 @@
 - **Styling:** CSS custom properties with the `--wx-` prefix. CSS is **side-effect based** — you must import each package's compiled CSS once.
 - **Registry:** Public npm — `https://registry.npmjs.org/`
 - **License:** Apache-2.0
-- **Version:** 1.0.2
+- **Version:** 1.0.4
 
 > The scope `@waysnx` resolves to the public npm registry by default. No auth/token is required to install published versions.
 
@@ -27,11 +27,11 @@
 npm install @waysnx/ui-kit react-datepicker @tanstack/react-table
 ```
 
-`@waysnx/ui-kit@1.0.2` bundles:
+`@waysnx/ui-kit@1.0.4` bundles:
 
 | Bundled package | Version | npm name |
 |---|---|---|
-| Core components | ^1.0.0 | `@waysnx/ui-core` |
+| Core components | ^1.1.0 | `@waysnx/ui-core` |
 | Form builder | ^1.0.0 | `@waysnx/ui-form-builder` |
 | Layout | ^1.0.0 | `@waysnx/ui-layout` |
 | Feedback | ^1.0.0 | `@waysnx/ui-feedback` |
@@ -48,7 +48,8 @@ npm install @waysnx/ui-navigation      # v1.0.1  menus, sidebar, breadcrumbs, co
 npm install @waysnx/ui-dashboard       # v1.0.1  chart-agnostic dashboard framework
 npm install @waysnx/ui-security        # v1.0.1  auth, MFA, sessions, authorization gates
 npm install @waysnx/ui-accessibility   # v1.0.1  accessibility control center
-npm install @waysnx/ui-i18n            # v1.0.1  translations (no CSS)
+npm install @waysnx/ui-i18n            # v1.0.2  translations (no CSS)
+npm install @waysnx/ui-media            # v1.1.0  QR, media, color picker
 ```
 
 ---
@@ -113,7 +114,7 @@ import { Grid as DataGrid } from '@waysnx/ui-grid-builder';
 
 ## 5. Package export reference
 
-### 5.1 `@waysnx/ui-core` (v1.0.1)
+### 5.1 `@waysnx/ui-core` (v1.1.0)
 **Peer:** `react`, `react-dom`, `react-datepicker ^8`. **CSS:** `@waysnx/ui-core/dist/index.css`.
 
 Each component ships alongside a `<Name>Props` type. Some also export option types.
