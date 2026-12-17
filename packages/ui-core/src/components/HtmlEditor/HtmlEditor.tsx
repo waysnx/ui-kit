@@ -241,12 +241,265 @@ function validateUrl(url: string, supportedSchemes: string[]): boolean {
 // Formatting Utilities
 // ─────────────────────────────────────────────────────────────────────────────
 
+let dialogIdCounter = 0;
+
+/** Returns an id that is unique per dialog instance, so multiple editors never share ids. */
+function nextDialogId(prefix: string): string {
+  dialogIdCounter += 1;
+  return `wx-htmleditor-${prefix}-${dialogIdCounter}`;
+}
+
+const DIALOG_FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]';
+
+/** Focusable elements inside `container` that are enabled and visible, in DOM order. */
+function getDialogFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(DIALOG_FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.tabIndex < 0) return false;
+    if ((el as HTMLButtonElement | HTMLInputElement).disabled) return false;
+    if (el instanceof HTMLInputElement && el.type === 'hidden') return false;
+    if (el.closest('[hidden], [inert]')) return false;
+    for (let node: HTMLElement | null = el; node && node !== container.parentElement; node = node.parentElement) {
+      const style = window.getComputedStyle(node);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+    }
+    return true;
+  });
+}
+
 /**
- * Applies inline formatting to contentEditable. 
- * Simply delegates to execCommand, which handles both selection and no-selection cases.
+ * Creates an accessible modal dialog (role="dialog", aria-modal, aria-labelledby),
+ * appends it and its backdrop to document.body, moves focus into it, traps
+ * Tab/Shift+Tab, and closes on Escape or backdrop click.
+ *
+ * `close()` runs at most once: it removes listeners and DOM nodes, calls
+ * `onClose`, then restores focus to `restoreFocusTo` (if still in the document).
+ * Callers must not append the returned elements again.
  */
-function applyInlineFormat(command: string): boolean {
-  return document.execCommand(command, false);
+function createAccessibleDialog(options: {
+  id: string;
+  title: string;
+  content: HTMLElement;
+  onClose: () => void;
+  restoreFocusTo?: HTMLElement | null;
+  initialFocusElement?: HTMLElement;
+  trapFocus?: boolean;
+}): { container: HTMLElement; backdrop: HTMLElement; close: () => void } {
+  const titleId = `${options.id}-title`;
+  let isClosed = false;
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'wx-htmleditor-dialog-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  backdrop.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+  `;
+
+  const container = document.createElement('div');
+  container.id = options.id;
+  container.className = 'wx-htmleditor-dialog';
+  container.style.cssText = `
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border: 1px solid var(--wx-color-border, #e5e7eb);
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    z-index: 10000;
+    max-width: 600px;
+    width: 90%;
+    font-family: system-ui, -apple-system, sans-serif;
+  `;
+
+  container.setAttribute('role', 'dialog');
+  container.setAttribute('aria-modal', 'true');
+  container.setAttribute('aria-labelledby', titleId);
+  // Allows focusing the dialog itself when it has no focusable content.
+  container.tabIndex = -1;
+
+  const title = document.createElement('h3');
+  title.id = titleId;
+  title.textContent = options.title;
+  title.style.cssText = 'margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: var(--wx-color-text, #333);';
+  container.appendChild(title);
+
+  container.appendChild(options.content);
+
+  // Registered on the document so Escape and the Tab trap also work if focus
+  // somehow ends up outside the dialog while it is open.
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      return;
+    }
+
+    if (options.trapFocus && e.key === 'Tab') {
+      const focusable = getDialogFocusableElements(container);
+      if (focusable.length === 0) {
+        e.preventDefault();
+        container.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const focusInside = !!active && container.contains(active);
+
+      if (e.shiftKey) {
+        if (!focusInside || active === first || active === container) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!focusInside || active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+
+  const handleBackdropClick = (e: MouseEvent) => {
+    if (e.target === backdrop) close();
+  };
+
+  function close() {
+    if (isClosed) return;
+    isClosed = true;
+
+    document.removeEventListener('keydown', handleKeyDown);
+    backdrop.removeEventListener('click', handleBackdropClick);
+    backdrop.remove();
+    container.remove();
+
+    options.onClose();
+
+    const target = options.restoreFocusTo;
+    if (target && target.isConnected) {
+      target.focus();
+    }
+  }
+
+  document.addEventListener('keydown', handleKeyDown);
+  backdrop.addEventListener('click', handleBackdropClick);
+
+  document.body.appendChild(backdrop);
+  document.body.appendChild(container);
+
+  const initial =
+    options.initialFocusElement && container.contains(options.initialFocusElement)
+      ? options.initialFocusElement
+      : getDialogFocusableElements(container)[0] ?? container;
+  initial.focus();
+
+  return { container, backdrop, close };
+}
+
+/**
+ * Shows an accessible validation error for a dialog field: the message is
+ * announced (role="alert") and the field is marked invalid and described by it.
+ */
+function showDialogFieldError(field: HTMLInputElement, errorEl: HTMLElement, message: string) {
+  errorEl.textContent = message;
+  errorEl.style.display = 'block';
+  field.setAttribute('aria-invalid', 'true');
+  field.setAttribute('aria-describedby', errorEl.id);
+  field.focus();
+}
+
+function clearDialogFieldError(field: HTMLInputElement, errorEl: HTMLElement) {
+  errorEl.textContent = '';
+  errorEl.style.display = 'none';
+  field.removeAttribute('aria-invalid');
+  field.removeAttribute('aria-describedby');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Inline Formatting State
+// ─────────────────────────────────────────────────────────────────────────────
+
+type InlineFormat = 'bold' | 'italic' | 'underline' | 'strikethrough';
+type ActiveFormats = Record<InlineFormat, boolean>;
+
+const INLINE_FORMATS: InlineFormat[] = ['bold', 'italic', 'underline', 'strikethrough'];
+const NO_ACTIVE_FORMATS: ActiveFormats = { bold: false, italic: false, underline: false, strikethrough: false };
+
+function elementHasFormat(el: HTMLElement, format: InlineFormat): boolean {
+  const tag = el.tagName.toLowerCase();
+  const style = el.style;
+  const decoration = `${style.textDecoration} ${style.textDecorationLine}`;
+  switch (format) {
+    case 'bold':
+      return tag === 'strong' || tag === 'b' || style.fontWeight === 'bold' || Number(style.fontWeight) >= 600;
+    case 'italic':
+      return tag === 'em' || tag === 'i' || style.fontStyle === 'italic';
+    case 'underline':
+      return tag === 'u' || decoration.includes('underline');
+    case 'strikethrough':
+      return tag === 'del' || tag === 's' || tag === 'strike' || decoration.includes('line-through');
+  }
+}
+
+function nodeHasFormat(node: Node, root: HTMLElement, format: InlineFormat): boolean {
+  let el: HTMLElement | null = node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node.parentElement;
+  while (el && el !== root && root.contains(el)) {
+    if (elementHasFormat(el, format)) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+
+/**
+ * Reads bold/italic/underline/strikethrough state from the DOM around the current
+ * selection. A format is active for a collapsed caret when the caret is inside a
+ * formatting element, and for a range when every selected text node is formatted.
+ * Returns null when the selection is not inside `root` (state is then left unchanged).
+ */
+function getActiveFormats(root: HTMLElement): ActiveFormats | null {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  const range = sel.getRangeAt(0);
+  if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) return null;
+
+  const nodes: Node[] = [];
+  if (!range.collapsed) {
+    const common = range.commonAncestorContainer;
+    if (common.nodeType === Node.TEXT_NODE) {
+      nodes.push(common);
+    } else {
+      const walker = document.createTreeWalker(common, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!range.intersectsNode(n)) continue;
+        if (n === range.startContainer && range.startOffset >= (n.textContent?.length ?? 0)) continue;
+        if (n === range.endContainer && range.endOffset === 0) continue;
+        if ((n.textContent ?? '').replace(/\u200B/g, '').trim() === '') continue;
+        nodes.push(n);
+      }
+    }
+  }
+  if (nodes.length === 0) {
+    const { startContainer, startOffset } = range;
+    if (startContainer.nodeType === Node.ELEMENT_NODE) {
+      const children = startContainer.childNodes;
+      nodes.push(children[startOffset] ?? children[startOffset - 1] ?? startContainer);
+    } else {
+      nodes.push(startContainer);
+    }
+  }
+
+  const result = { ...NO_ACTIVE_FORMATS };
+  for (const format of INLINE_FORMATS) {
+    result[format] = nodes.every((n) => nodeHasFormat(n, root, format));
+  }
+  return result;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -300,7 +553,7 @@ export function HtmlEditor({
   const [showHtmlView, setShowHtmlView] = useState(false);
   const [linkValidationError, setLinkValidationError] = useState('');
   const [imageValidationError, setImageValidationError] = useState('');
-  const [formatState, setFormatState] = useState(0); // Incremented to trigger re-renders
+  const [activeFormats, setActiveFormats] = useState<ActiveFormats>(NO_ACTIVE_FORMATS);
   const [editorState, setEditorState] = useState<EditorState>({
     isEmpty: !value,
     isEditing: false,
@@ -309,6 +562,41 @@ export function HtmlEditor({
   // Refs
   const editorRef = useRef<HTMLDivElement>(null);
   const selectionRef = useRef<{ selection?: Selection; range?: Range; startContainer?: Node; endContainer?: Node }>({});
+  // Toolbar button that opened the Link/Image dialog (focus returns here on close).
+  const dialogTriggerRef = useRef<HTMLElement | null>(null);
+  // Closes the currently open Link/Image dialog; used to clean up on unmount.
+  const closeActiveDialogRef = useRef<(() => void) | null>(null);
+
+  /**
+   * Sync bold/italic/underline/strikethrough toolbar state with the selection.
+   * Only updates state when a value actually changes, so it is safe to call from
+   * frequent events such as selectionchange.
+   */
+  const updateActiveFormats = useCallback(() => {
+    const root = editorRef.current;
+    if (!root) return;
+    const next = getActiveFormats(root);
+    if (!next) return;
+    setActiveFormats((prev) =>
+      INLINE_FORMATS.every((format) => prev[format] === next[format]) ? prev : next
+    );
+  }, []);
+
+  // Track caret and selection changes (keyboard, mouse, programmatic) for toolbar state.
+  // getActiveFormats ignores selections outside this editor, so instances stay independent.
+  useEffect(() => {
+    document.addEventListener('selectionchange', updateActiveFormats);
+    return () => {
+      document.removeEventListener('selectionchange', updateActiveFormats);
+    };
+  }, [updateActiveFormats]);
+
+  // Close an open Link/Image dialog if the editor unmounts.
+  useEffect(() => {
+    return () => {
+      closeActiveDialogRef.current?.();
+    };
+  }, []);
 
   // Build aria-describedby
   const descriptionIds = [];
@@ -496,7 +784,7 @@ export function HtmlEditor({
       const stripped = stripFormatting(temp);
       range.insertNode(stripped);
       handleInput({ currentTarget: editorRef.current } as any);
-      setFormatState(prev => prev + 1);
+      updateActiveFormats();
       return;
     }
     
@@ -546,6 +834,11 @@ export function HtmlEditor({
                 // Save cursor position relative to the formatting element
                 const cursorOffset = range.startOffset;
                 const cursorContainer = range.startContainer;
+                // If the caret sits directly in the formatting element (e.g. right after
+                // toggling it on), that element is removed below; remember its index so
+                // the caret can be placed at the same spot in the parent instead.
+                const caretInFormatEl = cursorContainer === formatEl;
+                const formatElIndex = Array.prototype.indexOf.call(parentEl.childNodes, formatEl);
                 
                 // Extract all children from formatting element
                 while (formatEl.firstChild) {
@@ -556,7 +849,11 @@ export function HtmlEditor({
                 // Restore cursor at the same position
                 try {
                   const newRange = document.createRange();
-                  newRange.setStart(cursorContainer, cursorOffset);
+                  if (caretInFormatEl) {
+                    newRange.setStart(parentEl, formatElIndex + cursorOffset);
+                  } else {
+                    newRange.setStart(cursorContainer, cursorOffset);
+                  }
                   newRange.collapse(true);
                   sel.removeAllRanges();
                   sel.addRange(newRange);
@@ -588,12 +885,12 @@ export function HtmlEditor({
       document.execCommand(command, false, valueArg);
     }
     
-    // Trigger re-render to update button states
-    setFormatState(prev => prev + 1);
+    // Sync toolbar pressed state with the result of the command
+    updateActiveFormats();
     
     // Update formatting state
     detectCurrentBlockFormat();
-  }, [disabled, readOnly, detectCurrentBlockFormat, handleInput, setFormatState]);
+  }, [disabled, readOnly, detectCurrentBlockFormat, handleInput, updateActiveFormats, restoreSelection]);
 
   const handleHeading = useCallback(
     (level: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p') => {
@@ -751,6 +1048,10 @@ export function HtmlEditor({
   const handleImage = useCallback(() => {
     if (disabled || readOnly) return;
     
+    // Toolbar button that opened the dialog (falls back to the focused element)
+    const openingButton = dialogTriggerRef.current ?? (document.activeElement as HTMLElement | null);
+    const dialogId = nextDialogId('image-dialog');
+    
     // Check if cursor is on an existing image
     const sel = window.getSelection();
     let selectedImg: HTMLImageElement | null = null;
@@ -780,40 +1081,19 @@ export function HtmlEditor({
     // Save selection before opening dialog
     saveSelection();
     
-    // Built-in image insertion dialog (always shown)
-    const container = document.createElement('div');
-    container.style.cssText = `
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: white;
-      border: 1px solid var(--wx-color-border, #e5e7eb);
-      border-radius: 8px;
-      padding: 24px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-      z-index: 10000;
-      max-width: 600px;
-      width: 90%;
-      font-family: system-ui, -apple-system, sans-serif;
-    `;
-    
-    const title = document.createElement('h3');
-    title.textContent = editingMode ? 'Edit Image' : 'Insert Image';
-    title.style.cssText = 'margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: var(--wx-color-text, #333);';
-    container.appendChild(title);
-    
-    
+    // Build form
     const form = document.createElement('form');
     form.style.cssText = 'display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;';
     
-    // Image URL
+    // Image URL label and input
     const srcLabel = document.createElement('label');
+    srcLabel.htmlFor = `${dialogId}-src`;
     srcLabel.textContent = 'Image URL';
     srcLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(srcLabel);
     
     const srcInput = document.createElement('input');
+    srcInput.id = `${dialogId}-src`;
     srcInput.type = 'text';
     srcInput.value = selectedImg ? selectedImg.src : '';
     srcInput.placeholder = 'https://example.com/image.jpg';
@@ -865,13 +1145,15 @@ export function HtmlEditor({
       }
     };
     
-    // Alt text
+    // Alt text label and input
     const altLabel = document.createElement('label');
+    altLabel.htmlFor = `${dialogId}-alt`;
     altLabel.textContent = 'Alt Text (Accessibility)';
     altLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(altLabel);
     
     const altInput = document.createElement('input');
+    altInput.id = `${dialogId}-alt`;
     altInput.type = 'text';
     altInput.value = selectedImg ? selectedImg.alt : '';
     altInput.placeholder = 'Describe the image for accessibility';
@@ -885,13 +1167,15 @@ export function HtmlEditor({
     `;
     form.appendChild(altInput);
     
-    // Caption
+    // Caption label and input
     const captionLabel = document.createElement('label');
+    captionLabel.htmlFor = `${dialogId}-caption`;
     captionLabel.textContent = 'Caption (Optional)';
     captionLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(captionLabel);
     
     const captionInput = document.createElement('input');
+    captionInput.id = `${dialogId}-caption`;
     captionInput.type = 'text';
     // Check if image is in a figure with figcaption
     let existingCaption = '';
@@ -911,10 +1195,10 @@ export function HtmlEditor({
     `;
     form.appendChild(captionInput);
     
-    container.appendChild(form);
-    
-    // Error message display
+    // Error message (announced to assistive technology)
     const errorDiv = document.createElement('div');
+    errorDiv.id = `${dialogId}-error`;
+    errorDiv.setAttribute('role', 'alert');
     errorDiv.style.cssText = `
       padding: 8px 12px;
       background-color: #fee2e2;
@@ -922,12 +1206,11 @@ export function HtmlEditor({
       border-radius: 4px;
       color: #991b1b;
       font-size: 13px;
-      display: ${imageValidationError ? 'block' : 'none'};
+      display: none;
       margin-bottom: 16px;
     `;
-    errorDiv.textContent = imageValidationError;
-    container.appendChild(errorDiv);
     
+    // Buttons
     const buttonGroup = document.createElement('div');
     buttonGroup.style.cssText = 'display: flex; gap: 8px; justify-content: flex-end;';
     
@@ -964,32 +1247,41 @@ export function HtmlEditor({
     insertBtn.onmouseover = () => { insertBtn.style.opacity = '0.9'; };
     insertBtn.onmouseout = () => { insertBtn.style.opacity = '1'; };
     
-    const backdrop = document.createElement('div');
-    backdrop.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: rgba(0, 0, 0, 0.5);
-      z-index: 9999;
-    `;
+    buttonGroup.appendChild(cancelBtn);
+    buttonGroup.appendChild(insertBtn);
     
-    const closeDialog = () => {
-      if (document.body.contains(backdrop)) document.body.removeChild(backdrop);
-      if (document.body.contains(container)) document.body.removeChild(container);
-    };
+    // Build content wrapper
+    const content = document.createElement('div');
+    content.appendChild(form);
+    content.appendChild(errorDiv);
+    content.appendChild(buttonGroup);
     
-    cancelBtn.onclick = closeDialog;
-    backdrop.onclick = closeDialog;
+    // Create accessible dialog with focus restoration
+    const { close } = createAccessibleDialog({
+      id: dialogId,
+      title: editingMode ? 'Edit Image' : 'Insert Image',
+      content,
+      onClose: () => {
+        setImageValidationError('');
+        closeActiveDialogRef.current = null;
+        dialogTriggerRef.current = null;
+      },
+      restoreFocusTo: openingButton,
+      initialFocusElement: srcInput,
+      trapFocus: true,
+    });
+    closeActiveDialogRef.current = close;
+    srcInput.addEventListener('input', () => clearDialogFieldError(srcInput, errorDiv));
+    
+    // Button handlers - just call close, don't call onClose again
+    cancelBtn.onclick = close;
     
     insertBtn.onclick = () => {
       const src = srcInput.value.trim();
       if (!src) {
         const err = 'Image URL is required';
         setImageValidationError(err);
-        errorDiv.textContent = err;
-        errorDiv.style.display = 'block';
+        showDialogFieldError(srcInput, errorDiv, err);
         return;
       }
       
@@ -1030,12 +1322,12 @@ export function HtmlEditor({
         
         editorRef.current?.focus();
         handleInput({ currentTarget: editorRef.current } as any);
-        closeDialog();
+        close();
         setImageValidationError('');
         return;
       }
       
-      // Handle insert mode (existing logic)
+      // Handle insert mode
       restoreSelection();
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0) {
@@ -1063,17 +1355,9 @@ export function HtmlEditor({
         editorRef.current?.focus();
         handleInput({ currentTarget: editorRef.current } as any);
       }
-      closeDialog();
+      close();
       setImageValidationError('');
     };
-    
-    buttonGroup.appendChild(cancelBtn);
-    buttonGroup.appendChild(insertBtn);
-    container.appendChild(buttonGroup);
-    
-    document.body.appendChild(backdrop);
-    document.body.appendChild(container);
-    srcInput.focus();
 
     // Call optional onImageInsert callback if provided (for custom workflows)
     if (onImageInsert) {
@@ -1090,6 +1374,11 @@ export function HtmlEditor({
 
   const handleLink = useCallback(() => {
     if (disabled || readOnly) return;
+    
+    // Toolbar button that opened the dialog (falls back to the focused element)
+    const openingButton = dialogTriggerRef.current ?? (document.activeElement as HTMLElement | null);
+    const dialogId = nextDialogId('link-dialog');
+    
     saveSelection();
 
     const sel = window.getSelection();
@@ -1109,39 +1398,19 @@ export function HtmlEditor({
       editingMode = true;
     }
 
-    // Built-in link dialog (always shown)
-    const container = document.createElement('div');
-    container.style.cssText = `
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: white;
-      border: 1px solid var(--wx-color-border, #e5e7eb);
-      border-radius: 8px;
-      padding: 24px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-      z-index: 10000;
-      max-width: 600px;
-      width: 90%;
-      font-family: system-ui, -apple-system, sans-serif;
-    `;
-    
-    const title = document.createElement('h3');
-    title.textContent = editingMode ? 'Edit Link' : 'Insert Link';
-    title.style.cssText = 'margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: var(--wx-color-text, #333);';
-    container.appendChild(title);
-    
+    // Build form content
     const form = document.createElement('form');
     form.style.cssText = 'display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;';
     
-    // URL
+    // URL label and input
     const urlLabel = document.createElement('label');
     urlLabel.textContent = 'URL';
+    urlLabel.htmlFor = `${dialogId}-url`;
     urlLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(urlLabel);
     
     const urlInput = document.createElement('input');
+    urlInput.id = `${dialogId}-url`;
     urlInput.type = 'text';
     urlInput.value = selectedLink ? selectedLink.href : '';
     urlInput.placeholder = 'https://example.com';
@@ -1155,13 +1424,15 @@ export function HtmlEditor({
     `;
     form.appendChild(urlInput);
     
-    // Link text
+    // Link text label and input
     const textLabel = document.createElement('label');
     textLabel.textContent = 'Link Text';
+    textLabel.htmlFor = `${dialogId}-text`;
     textLabel.style.cssText = 'font-size: 13px; font-weight: 500; color: var(--wx-color-text, #333);';
     form.appendChild(textLabel);
     
     const textInput = document.createElement('input');
+    textInput.id = `${dialogId}-text`;
     textInput.type = 'text';
     textInput.value = selectedLink ? selectedLink.textContent || '' : (selectedText || '');
     textInput.placeholder = 'Link text';
@@ -1175,7 +1446,7 @@ export function HtmlEditor({
     `;
     form.appendChild(textInput);
     
-    // Open in new tab checkbox
+    // Checkbox for new tab
     const checkboxContainer = document.createElement('label');
     checkboxContainer.style.cssText = 'display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px;';
     
@@ -1191,10 +1462,11 @@ export function HtmlEditor({
     checkboxContainer.appendChild(checkboxLabel);
     
     form.appendChild(checkboxContainer);
-    container.appendChild(form);
     
-    // Error message display
+    // Error message (announced to assistive technology)
     const errorDiv = document.createElement('div');
+    errorDiv.id = `${dialogId}-error`;
+    errorDiv.setAttribute('role', 'alert');
     errorDiv.style.cssText = `
       padding: 8px 12px;
       background-color: #fee2e2;
@@ -1202,12 +1474,11 @@ export function HtmlEditor({
       border-radius: 4px;
       color: #991b1b;
       font-size: 13px;
-      display: ${linkValidationError ? 'block' : 'none'};
+      display: none;
       margin-bottom: 16px;
     `;
-    errorDiv.textContent = linkValidationError;
-    container.appendChild(errorDiv);
     
+    // Buttons
     const buttonGroup = document.createElement('div');
     buttonGroup.style.cssText = 'display: flex; gap: 8px; justify-content: flex-end;';
     
@@ -1262,24 +1533,35 @@ export function HtmlEditor({
     removeBtn.onmouseover = () => { removeBtn.style.backgroundColor = '#fee2e2'; };
     removeBtn.onmouseout = () => { removeBtn.style.backgroundColor = 'white'; };
     
-    const backdrop = document.createElement('div');
-    backdrop.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: rgba(0, 0, 0, 0.5);
-      z-index: 9999;
-    `;
+    buttonGroup.appendChild(cancelBtn);
+    buttonGroup.appendChild(removeBtn);
+    buttonGroup.appendChild(insertBtn);
     
-    const closeDialog = () => {
-      if (document.body.contains(backdrop)) document.body.removeChild(backdrop);
-      if (document.body.contains(container)) document.body.removeChild(container);
-    };
+    // Build content wrapper
+    const content = document.createElement('div');
+    content.appendChild(form);
+    content.appendChild(errorDiv);
+    content.appendChild(buttonGroup);
     
-    cancelBtn.onclick = closeDialog;
-    backdrop.onclick = closeDialog;
+    // Create accessible dialog with focus restoration
+    const { close } = createAccessibleDialog({
+      id: dialogId,
+      title: editingMode ? 'Edit Link' : 'Insert Link',
+      content,
+      onClose: () => {
+        setLinkValidationError('');
+        closeActiveDialogRef.current = null;
+        dialogTriggerRef.current = null;
+      },
+      restoreFocusTo: openingButton,
+      initialFocusElement: urlInput,
+      trapFocus: true,
+    });
+    closeActiveDialogRef.current = close;
+    urlInput.addEventListener('input', () => clearDialogFieldError(urlInput, errorDiv));
+    
+    // Button handlers - just call close, don't call onClose again
+    cancelBtn.onclick = close;
     
     removeBtn.onclick = () => {
       if (selectedLink) {
@@ -1289,7 +1571,7 @@ export function HtmlEditor({
         editorRef.current?.focus();
         handleInput({ currentTarget: editorRef.current } as any);
       }
-      closeDialog();
+      close();
       setLinkValidationError('');
     };
     
@@ -1298,15 +1580,13 @@ export function HtmlEditor({
       if (!url) {
         const err = 'URL is required';
         setLinkValidationError(err);
-        errorDiv.textContent = err;
-        errorDiv.style.display = 'block';
+        showDialogFieldError(urlInput, errorDiv, err);
         return;
       }
       if (!validateUrl(url, supportedLinkSchemes)) {
         const err = `URL scheme not supported: ${url}`;
         setLinkValidationError(err);
-        errorDiv.textContent = err;
-        errorDiv.style.display = 'block';
+        showDialogFieldError(urlInput, errorDiv, err);
         return;
       }
       
@@ -1325,7 +1605,7 @@ export function HtmlEditor({
         
         editorRef.current?.focus();
         handleInput({ currentTarget: editorRef.current } as any);
-        closeDialog();
+        close();
         setLinkValidationError('');
         return;
       }
@@ -1348,18 +1628,9 @@ export function HtmlEditor({
         editorRef.current?.focus();
         handleInput({ currentTarget: editorRef.current } as any);
       }
-      closeDialog();
+      close();
       setLinkValidationError('');
     };
-    
-    buttonGroup.appendChild(cancelBtn);
-    buttonGroup.appendChild(removeBtn);
-    buttonGroup.appendChild(insertBtn);
-    container.appendChild(buttonGroup);
-    
-    document.body.appendChild(backdrop);
-    document.body.appendChild(container);
-    urlInput.focus();
 
     // Call optional onLinkInsert callback if provided (for custom workflows)
     if (onLinkInsert) {
@@ -1524,6 +1795,11 @@ export function HtmlEditor({
     const headingFormats = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
     let blockFormatDropdownRendered = false;
 
+    // Pressed state for toggle buttons comes from activeFormats, which is kept in sync
+    // with the caret/selection (selectionchange, key/mouse events, and after commands).
+    const isInlineFormat = (item: string): item is InlineFormat =>
+      (INLINE_FORMATS as string[]).includes(item);
+
     return (
       <div className="wx-htmleditor-toolbar">
         {toolbarProp.map((item, idx) => {
@@ -1558,13 +1834,15 @@ export function HtmlEditor({
           const config = toolbarConfig[item as Exclude<HtmlEditorToolbarAction, 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'>];
           if (!config || !config.icon) return null;
 
+          const isToggleButton = isInlineFormat(item);
+          const isPressed = isToggleButton ? activeFormats[item] : false;
+
           return (
             <button
               key={item}
               type="button"
               className={`wx-htmleditor-toolbar-btn ${
-                ['bold', 'italic', 'underline', 'strikethrough'].includes(item) &&
-                document.queryCommandState(item) ? 'wx-htmleditor-toolbar-btn-active' : ''
+                isPressed ? 'wx-htmleditor-toolbar-btn-active' : ''
               }`}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -1572,13 +1850,25 @@ export function HtmlEditor({
               }}
               onClick={(e) => {
                 e.preventDefault();
+                // Remember the trigger so Link/Image dialogs can return focus to it
+                dialogTriggerRef.current = e.currentTarget;
+                // Keep the caret/selection across editor.focus(): capture it while it is
+                // still inside the editor (mouse or keyboard activation), then restore it.
+                const sel = window.getSelection();
+                if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.getRangeAt(0).startContainer)) {
+                  saveSelection();
+                }
                 editorRef.current?.focus();
+                restoreSelection();
                 config.onClick();
+                if (item !== 'link' && item !== 'image') dialogTriggerRef.current = null;
+                // Sync aria-pressed / active styling with the new selection state
+                updateActiveFormats();
               }}
               title={config.title}
               disabled={disabled || readOnly}
               aria-label={config.title}
-              data-format-state={formatState}
+              aria-pressed={isToggleButton ? isPressed : undefined}
             >
               {config.icon}
             </button>
@@ -1664,14 +1954,23 @@ export function HtmlEditor({
             // Detect block format when cursor moves via click
             setTimeout(() => {
               detectCurrentBlockFormat();
-              setFormatState(prev => prev + 1);
+              updateActiveFormats();
             }, 0);
           }}
           onKeyUp={() => {
             // Detect block format when cursor moves via keyboard
             setTimeout(() => {
               detectCurrentBlockFormat();
-              setFormatState(prev => prev + 1);
+              // Sync toolbar aria-pressed state
+              updateActiveFormats();
+            }, 0);
+          }}
+          onMouseUp={() => {
+            // Detect block format and update formatting state when cursor moves via mouse
+            setTimeout(() => {
+              detectCurrentBlockFormat();
+              // Sync toolbar aria-pressed state
+              updateActiveFormats();
             }, 0);
           }}
           onKeyDown={(e) => {

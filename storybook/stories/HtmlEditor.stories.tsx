@@ -125,6 +125,8 @@ export const HeadingsAndFormatting: Story = {
       <div>
         <p style={{ fontSize: '12px', color: '#666', marginBottom: '12px' }}>
           <strong>Instructions:</strong> Use the block-format dropdown to change paragraph and heading levels. Try inline and block code formatting. Select formatted text and click "Clear Formatting" to remove all formatting.
+          <br />
+          <strong>Toggle state:</strong> Move the caret into the <strong>bold</strong> or <em>italic</em> words (with the mouse or arrow keys) or select them. The Bold / Italic / Underline / Strikethrough buttons show as active and expose <code>aria-pressed="true"</code>; elsewhere they show <code>aria-pressed="false"</code>. Other toolbar buttons have no <code>aria-pressed</code>.
         </p>
         <div style={{ display: 'flex', gap: '20px' }}>
           <div style={{ flex: 1 }}>
@@ -154,12 +156,14 @@ export const HeadingsAndFormatting: Story = {
 export const LinksAndImages: Story = {
   render: () => {
     const [html, setHtml] = useState(
-      '<h3>Links and Images</h3><p>Use the Link and Image buttons to insert content with built-in dialogs for URL/alt text and image preview.</p>'
+      '<h3>Links and Images</h3><p>Use the Link and Image buttons to insert content with built-in dialogs for URL/alt text and image preview.</p><p>Place the caret in <a href="https://example.com">this existing link</a> and click Link to edit or remove it.</p>'
     );
     return (
       <div>
         <p style={{ fontSize: '12px', color: '#666', marginBottom: '12px' }}>
           <strong>Instructions:</strong> Click the Link button to insert a link. Click the Image button to insert an image with preview, alt text, and caption.
+          <br />
+          <strong>Keyboard:</strong> Each dialog is a modal (<code>role="dialog"</code>, <code>aria-modal="true"</code>, named by its title). Focus starts in the URL field, Tab / Shift+Tab stay inside the dialog, and Escape, Cancel, a backdrop click or a successful Insert/Update closes it and returns focus to the toolbar button that opened it. Submitting an empty or unsupported URL shows an announced error on the field.
         </p>
         <HtmlEditor
           label="Links and Media"

@@ -517,6 +517,21 @@ Full ARIA support:
 - `aria-disabled` when disabled or read-only
 - Full keyboard navigation
 
+**Formatting toggle state:**
+- Bold, Italic, Underline and Strikethrough buttons expose `aria-pressed="true"`/`"false"`; the `wx-htmleditor-toolbar-btn-active` class is driven by the same state.
+- State reflects the caret position or selected text (pressed only when the whole selection has the format: `strong`/`b`, `em`/`i`, `u`, `del`/`s`/`strike`, or equivalent inline styles).
+- It updates on `selectionchange`, key/mouse events in the editor and after formatting commands. Selections outside the editor are ignored, so each editor instance tracks its own state. The listener is removed on unmount.
+- Ordinary action buttons (lists, code, link, image, undo/redo, clear formatting, HTML view) have no `aria-pressed`.
+
+**Link and Image dialogs:**
+- `role="dialog"`, `aria-modal="true"`, named by the dialog title ("Insert Link"/"Edit Link", "Insert Image"/"Edit Image").
+- All inputs have associated labels (URL, Link Text, Open in new tab; Image URL, Alt Text, Caption). Ids are unique per dialog instance, so multiple editors never share ids.
+- Initial focus goes to the URL field; Tab / Shift+Tab are trapped inside the dialog and skip hidden/disabled controls (e.g. the hidden "Remove Link" button when inserting).
+- Escape, Cancel, backdrop click, Remove Link and successful Insert/Update close the dialog exactly once and return focus to the toolbar button that opened it.
+- Validation errors ("URL is required", "URL scheme not supported", "Image URL is required") use `role="alert"`; the field gets `aria-invalid="true"` and `aria-describedby` until the user edits it.
+- `onLinkInsert` / `onImageInsert` still receive a callback that pre-fills the built-in dialog.
+- If the editor unmounts while a dialog is open, the dialog and its listeners are removed.
+
 **All toolbar text is translatable** via `@waysnx/ui-i18n`. Translation keys:
 - `htmlEditor.bold`, `htmlEditor.boldTitle`
 - `htmlEditor.italic`, `htmlEditor.italicTitle`

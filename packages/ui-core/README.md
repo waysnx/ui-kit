@@ -61,6 +61,8 @@ The `HtmlEditor` component is an enterprise-ready rich text editor with a modern
 - **Security:** Mandatory XSS protection via DOMPurify sanitization, safe link opening with `noopener` and `noreferrer`
 
 - **Accessibility:** Full ARIA support, keyboard navigation, tooltips, screen reader optimization
+  - Bold / Italic / Underline / Strikethrough buttons expose `aria-pressed`, kept in sync with the caret or selection (including `selectionchange`) and with the active button styling
+  - Link and Image dialogs are modal dialogs (`role="dialog"`, `aria-modal="true"`, titled) with labelled inputs, initial focus in the URL field, a Tab / Shift+Tab focus trap, Escape and backdrop dismissal, announced validation errors, and focus returned to the toolbar button that opened them
 
 ### Basic Usage
 

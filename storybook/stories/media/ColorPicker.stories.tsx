@@ -1,7 +1,56 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState, useCallback } from 'react';
 import { ColorPicker } from '@waysnx/ui-media';
+import type { ColorPickerProps, ColorFormat } from '@waysnx/ui-media';
 import { TestBadge } from '../TestBadge';
+
+const ALL_FORMATS: ColorFormat[] = ['hex', 'rgb', 'rgba', 'hsl', 'hsla', 'hsv', 'hsva'];
+
+const KEYBOARD_HELP =
+  'Keyboard: Tab moves between Saturation, Lightness, Hue and Opacity sliders. ' +
+  'Arrow keys change the focused value by 1 (Shift+Arrow or PageUp/PageDown by 10); Home/End jump to the minimum/maximum.';
+
+/**
+ * Renders the real ColorPicker with story args and shows the emitted value.
+ *
+ * `value` and `defaultFormat` are initial values in the component, so the picker is
+ * remounted (via `key`) when those controls change. `formats`, `presets`, `inline`,
+ * `disabled`, etc. are passed straight through.
+ */
+function PickerWithOutput({
+  children,
+  ...args
+}: ColorPickerProps & { children?: React.ReactNode }) {
+  const [color, setColor] = useState(args.value ?? '#3b82f6');
+  const { onChange } = args;
+  const handleChange = useCallback(
+    (next: string) => {
+      setColor(next);
+      onChange?.(next);
+    },
+    [onChange]
+  );
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <ColorPicker {...args} onChange={handleChange} />
+      <div style={{ fontSize: '12px', color: '#666' }}>
+        {children}
+        <strong>Emitted value:</strong> <code>{color}</code>
+      </div>
+    </div>
+  );
+}
+
+const renderWithOutput =
+  (children?: React.ReactNode) =>
+  (args: ColorPickerProps) => (
+    <PickerWithOutput
+      key={`${args.value ?? ''}|${args.defaultFormat ?? ''}|${args.inline ? 'inline' : 'modal'}`}
+      {...args}
+    >
+      {children}
+    </PickerWithOutput>
+  );
 
 const meta = {
   title: 'Media/ColorPicker',
@@ -9,14 +58,27 @@ const meta = {
   parameters: { layout: 'centered' },
   tags: ['autodocs'],
   argTypes: {
-    value: { control: 'color', description: 'Current color (hex, rgb, rgba, hsl, hsla, hsv, hsva)' },
-    formats: { description: 'Supported color formats array. If provided, displays interactive dropdown.' },
-    defaultFormat: { description: 'Initial format selection. Must be in formats array.' },
-    presets: { description: 'Array of preset color strings' },
-    recentColors: { description: 'Array of recent colors (consumer-managed)' },
-    inline: { control: 'boolean', description: 'true=inline picker, false=modal (default)' },
+    value: {
+      control: 'text',
+      description: 'Initial color in any supported format (hex, rgb, rgba, hsl, hsla, hsv, hsva)',
+    },
+    formats: {
+      control: 'check',
+      options: ALL_FORMATS,
+      description:
+        'Formats offered in the format dropdown. Defaults to ["hex", "rgb", "rgba"]. The dropdown is shown when more than one format is supported.',
+    },
+    defaultFormat: {
+      control: 'select',
+      options: ALL_FORMATS,
+      description: 'Initially selected format. Falls back to the first entry of `formats` if not supported.',
+    },
+    presets: { control: 'object', description: 'Array of preset color strings' },
+    recentColors: { control: 'object', description: 'Array of recent colors (consumer-managed)' },
+    inline: { control: 'boolean', description: 'true = inline picker, false = modal (default)' },
     disabled: { control: 'boolean', description: 'Disable all interactions' },
-    onChange: { action: 'color-changed', description: 'Callback when color changes' },
+    ariaLabel: { control: 'text', description: 'Accessible name of the modal trigger button' },
+    onChange: { action: 'color-changed', description: 'Called with the color in the selected format' },
   },
   decorators: [(Story) => (<div><TestBadge componentName="Media" /><Story /></div>)],
 } satisfies Meta<typeof ColorPicker>;
@@ -25,134 +87,110 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Default ColorPicker: Original HEX-only behavior. Backward-compatible.
- * No format dropdown, no presets, no recent colors.
+ * Default ColorPicker: modal mode with the default formats (HEX, RGB, RGBA).
  */
 export const Default: Story = {
   args: {
     value: '#3b82f6',
   },
+  render: renderWithOutput(),
   parameters: {
     docs: {
       description: {
-        story: 'Default behavior: Modal mode, HEX format only. No dropdown, presets, or recent colors.',
+        story:
+          'Default behavior: modal mode. When `formats` is omitted the dropdown offers HEX, RGB and RGBA and starts on HEX. ' +
+          'Use the `formats` and `defaultFormat` controls to change what is offered.',
       },
     },
   },
 };
 
 /**
- * Multiple Formats: Interactive format dropdown allows switching between all supported formats.
- * User can select HEX, RGB, RGBA, HSL, HSLA, HSV, or HSVA.
- * Color value remains unchanged when switching formats; only the representation changes.
+ * Multiple Formats: the format dropdown lists every entry of `formats`.
+ * Selecting a format changes the input value and the emitted value.
  */
 export const MultipleFormats: Story = {
   args: {
     value: '#3b82f6',
-    formats: ['hex', 'rgb', 'rgba', 'hsl', 'hsla', 'hsv', 'hsva'],
+    formats: ALL_FORMATS,
     defaultFormat: 'hex',
     inline: true,
   },
-  render: (args) => {
-    const [color, setColor] = useState('#3b82f6');
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <ColorPicker {...args} value={color} onChange={setColor} />
-        <div style={{ fontSize: '12px', color: '#666' }}>
-          <strong>Current color:</strong> <code>{color}</code>
-        </div>
-      </div>
-    );
-  },
+  render: renderWithOutput(
+    <p style={{ margin: '0 0 8px' }}>
+      Pick a format from the dropdown, or use the <code>formats</code> / <code>defaultFormat</code> controls.
+    </p>
+  ),
   parameters: {
     docs: {
       description: {
-        story: 'Interactive format dropdown. Click to select HEX, RGB, RGBA, HSL, HSLA, HSV, or HSVA. Color output updates accordingly.',
+        story:
+          'The dropdown shows every format in the `formats` array (HEX, RGB, RGBA, HSL, HSLA, HSV, HSVA here). ' +
+          'Changing it updates the color input and the value passed to `onChange`.',
       },
     },
   },
 };
 
 /**
- * RGBA / Alpha: Format supports transparency.
- * Opacity slider appears when RGBA is selected, disappears when switching to RGB.
- * Alpha value is preserved during format changes.
+ * Alpha transitions between RGB/RGBA and HSL/HSLA.
  */
 export const RGBAAlpha: Story = {
   args: {
-    value: 'rgba(59, 130, 246, 1)',
-    formats: ['rgb', 'rgba'],
+    value: 'rgba(59, 130, 246, 0.5)',
+    formats: ['rgb', 'rgba', 'hsl', 'hsla'],
     defaultFormat: 'rgba',
     inline: true,
   },
-  render: (args) => {
-    const [color, setColor] = useState('rgba(59, 130, 246, 1)');
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <ColorPicker {...args} value={color} onChange={setColor} />
-        <div style={{ fontSize: '12px', color: '#666' }}>
-          <strong>Instructions:</strong>
-          <ul>
-            <li>Notice the opacity slider below the hue slider (RGBA only)</li>
-            <li>Adjust opacity by dragging the alpha slider</li>
-            <li>Switch to RGB format in the dropdown to hide the opacity slider</li>
-            <li>Switch back to RGBA to verify alpha is preserved</li>
-          </ul>
-          <strong>Current color:</strong> <code>{color}</code>
-        </div>
-      </div>
-    );
-  },
+  render: renderWithOutput(
+    <div>
+      <strong>Alpha rules when changing format:</strong>
+      <ul style={{ margin: '4px 0 8px', paddingLeft: '18px' }}>
+        <li>RGBA → RGB: alpha resets to 100% (opacity slider hidden)</li>
+        <li>HSLA → HSL: alpha resets to 100%</li>
+        <li>RGBA → HSLA: alpha is preserved (starts here at 50%)</li>
+        <li>RGB → RGBA: alpha starts at 100%</li>
+      </ul>
+    </div>
+  ),
   parameters: {
     docs: {
       description: {
-        story: 'Opacity slider appears only when RGBA format is selected. Switch between RGB and RGBA to verify automatic slider visibility.',
+        story:
+          'Starts as RGBA at 50% opacity. Switch to HSLA to see the alpha preserved; switch to RGB (or HSL) and back to see it reset to 100%.',
       },
     },
   },
 };
 
 /**
- * HSLA / HSVA: Formats with alpha support.
- * Opacity slider appears automatically for both HSLA and HSVA formats.
+ * HSLA / HSVA: alpha-capable HSL and HSV formats.
  */
 export const HSLAHSVAAlpha: Story = {
   args: {
-    value: 'hsla(217, 97%, 60%, 1)',
+    value: 'hsla(217, 91%, 60%, 0.4)',
     formats: ['hsl', 'hsla', 'hsv', 'hsva'],
     defaultFormat: 'hsla',
     inline: true,
   },
-  render: (args) => {
-    const [color, setColor] = useState('hsla(217, 97%, 60%, 1)');
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <ColorPicker {...args} value={color} onChange={setColor} />
-        <div style={{ fontSize: '12px', color: '#666' }}>
-          <strong>Instructions:</strong>
-          <ul>
-            <li>Select HSLA or HSVA to show the opacity slider</li>
-            <li>Adjust opacity by dragging the alpha slider</li>
-            <li>Switch to HSL or HSV to hide the opacity slider</li>
-            <li>Switch back to verify alpha is preserved</li>
-          </ul>
-          <strong>Current color:</strong> <code>{color}</code>
-        </div>
-      </div>
-    );
-  },
+  render: renderWithOutput(
+    <ul style={{ margin: '0 0 8px', paddingLeft: '18px' }}>
+      <li>HSLA ↔ HSVA keeps the current alpha</li>
+      <li>HSLA → HSL or HSVA → HSV resets alpha to 100%</li>
+      <li>HSL → HSLA or HSV → HSVA starts at 100%</li>
+    </ul>
+  ),
   parameters: {
     docs: {
       description: {
-        story: 'HSLA and HSVA formats automatically show the opacity slider. HSL and HSV hide it.',
+        story: 'HSLA and HSVA show the opacity slider; HSL and HSV hide it and emit opaque values.',
       },
     },
   },
 };
 
 /**
- * Preset Colors: Supplier-defined color palette.
- * Consumer provides array of preset colors. Clicking a preset updates the color.
+ * Preset Colors: consumer-defined palette.
  */
 export const PresetColors: Story = {
   args: {
@@ -160,19 +198,7 @@ export const PresetColors: Story = {
     presets: ['#ef4444', '#f97316', '#f59e0b', '#22c55e', '#14b8a6', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#64748b'],
     inline: true,
   },
-  render: (args) => {
-    const [color, setColor] = useState('#3b82f6');
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <ColorPicker {...args} value={color} onChange={setColor} />
-        <div style={{ fontSize: '12px', color: '#666' }}>
-          <strong>Click any preset color to select it.</strong>
-          <br />
-          <strong>Current color:</strong> <code>{color}</code>
-        </div>
-      </div>
-    );
-  },
+  render: renderWithOutput(<p style={{ margin: '0 0 8px' }}>Click any preset color to select it.</p>),
   parameters: {
     docs: {
       description: {
@@ -193,19 +219,20 @@ export const RecentColors: Story = {
     inline: true,
   },
   render: (args) => {
-    const [color, setColor] = useState('#3b82f6');
+    const [color, setColor] = useState(args.value ?? '#3b82f6');
     const [recent, setRecent] = useState<string[]>(['#ef4444', '#22c55e', '#f97316']);
+    const { onChange } = args;
 
     const handleColorChange = useCallback((newColor: string) => {
       setColor(newColor);
       setRecent((prev) => [newColor, ...prev.filter((c) => c !== newColor).slice(0, 4)]);
-    }, []);
+      onChange?.(newColor);
+    }, [onChange]);
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <ColorPicker
           {...args}
-          value={color}
           recentColors={recent}
           onChange={handleColorChange}
         />
@@ -230,30 +257,31 @@ export const RecentColors: Story = {
 
 /**
  * Full Configuration: Multiple formats, presets, and recent colors together.
- * Demonstrates all features working in concert.
  */
 export const FullConfiguration: Story = {
   args: {
     value: '#3b82f6',
-    formats: ['hex', 'rgb', 'rgba', 'hsl', 'hsla', 'hsv', 'hsva'],
+    formats: ALL_FORMATS,
     defaultFormat: 'hex',
     presets: ['#ef4444', '#f97316', '#f59e0b', '#22c55e', '#14b8a6', '#3b82f6', '#6366f1', '#8b5cf6'],
     inline: true,
   },
   render: (args) => {
-    const [color, setColor] = useState('#3b82f6');
+    const [color, setColor] = useState(args.value ?? '#3b82f6');
     const [recent, setRecent] = useState<string[]>(['#ef4444', '#22c55e']);
+    const { onChange } = args;
 
     const handleColorChange = useCallback((newColor: string) => {
       setColor(newColor);
       setRecent((prev) => [newColor, ...prev.filter((c) => c !== newColor).slice(0, 4)]);
-    }, []);
+      onChange?.(newColor);
+    }, [onChange]);
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <ColorPicker
+          key={args.defaultFormat}
           {...args}
-          value={color}
           recentColors={recent}
           onChange={handleColorChange}
         />
@@ -261,7 +289,7 @@ export const FullConfiguration: Story = {
           <strong>Format:</strong> Interactive dropdown<br />
           <strong>Presets:</strong> Tailwind color palette<br />
           <strong>Recent:</strong> Consumer-managed list<br />
-          <strong>Alpha:</strong> Automatic for RGBA, HSLA, HSVA<br />
+          <strong>Alpha:</strong> Shown for RGBA, HSLA, HSVA<br />
           <strong>Current color:</strong> <code>{color}</code>
         </div>
       </div>
@@ -278,7 +306,6 @@ export const FullConfiguration: Story = {
 
 /**
  * Modal Mode: Default display mode.
- * Picker is hidden by default. Click the trigger to open the modal.
  */
 export const ModalMode: Story = {
   args: {
@@ -286,24 +313,22 @@ export const ModalMode: Story = {
     formats: ['hex', 'rgb', 'rgba'],
     defaultFormat: 'hex',
     inline: false,
+    ariaLabel: 'Open color picker',
   },
-  render: (args) => {
-    const [color, setColor] = useState('#ef4444');
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <ColorPicker {...args} value={color} onChange={setColor} />
-        <div style={{ fontSize: '12px', color: '#666' }}>
-          <strong>Click the trigger button to open the modal picker.</strong>
-          <br />
-          Current color: <code>{color}</code>
-        </div>
-      </div>
-    );
-  },
+  render: renderWithOutput(
+    <p style={{ margin: '0 0 8px' }}>
+      Click the swatch or focus it and press Enter/Space. Focus moves into the dialog and stays there
+      (Tab / Shift+Tab wrap). Escape or a backdrop click closes it and returns focus to the swatch.
+      <br />
+      {KEYBOARD_HELP}
+    </p>
+  ),
   parameters: {
     docs: {
       description: {
-        story: 'Modal mode (inline=false): Picker hidden by default. Click the colored square or color input to open the modal.',
+        story:
+          'Modal mode (inline=false): an accessible dialog (role="dialog", aria-modal="true", named "Color picker") opened from a real button. ' +
+          'Focus is trapped while open and returned to the trigger on close.',
       },
     },
   },
@@ -311,7 +336,6 @@ export const ModalMode: Story = {
 
 /**
  * Inline Mode: Always visible.
- * Picker is permanently displayed in the page flow.
  */
 export const InlineMode: Story = {
   args: {
@@ -320,23 +344,11 @@ export const InlineMode: Story = {
     defaultFormat: 'hex',
     inline: true,
   },
-  render: (args) => {
-    const [color, setColor] = useState('#3b82f6');
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <ColorPicker {...args} value={color} onChange={setColor} />
-        <div style={{ fontSize: '12px', color: '#666' }}>
-          <strong>Picker is always visible.</strong>
-          <br />
-          Current color: <code>{color}</code>
-        </div>
-      </div>
-    );
-  },
+  render: renderWithOutput(<p style={{ margin: '0 0 8px' }}>{KEYBOARD_HELP}</p>),
   parameters: {
     docs: {
       description: {
-        story: 'Inline mode (inline=true): Picker is always visible in the page flow. No modal or trigger button.',
+        story: 'Inline mode (inline=true): Picker is always visible in the page flow. No trigger, dialog or focus trap.',
       },
     },
   },

@@ -78,7 +78,7 @@ The `ColorPicker` component provides color selection with support for multiple f
 
 **Modal Mode** (`inline={false}` — default):
 - Picker hidden by default; shown as trigger button with colored preview and read-only hex display
-- Click to open modal; closes on selection, Escape, or click-outside
+- Click (or Enter/Space on the trigger button) to open the modal; closes on preset/recent selection, Escape, backdrop click, or click-outside
 - Compact, suitable for forms and toolbars
 
 **Inline Mode** (`inline={true}`):
@@ -113,7 +113,17 @@ Alpha slider appears only when the selected format supports it:
 | HSV | Hidden |
 | HSVA | Visible |
 
-Switching between formats automatically shows/hides the alpha slider. Alpha values are preserved during format changes.
+Switching between formats automatically shows/hides the alpha slider.
+
+**Alpha when the format changes:**
+
+| Format change | Alpha |
+|---|---|
+| RGBA → RGB, HSLA → HSL, HSVA → HSV (alpha → non-alpha) | Reset to 100% |
+| RGBA → HSLA, HSLA → HSVA, … (alpha → alpha) | Preserved |
+| RGB → RGBA, HSL → HSLA, HEX → RGBA, … (non-alpha → alpha) | Starts at 100% |
+
+Non-alpha formats always emit opaque values. If the initial `value` carries an alpha (e.g. `rgba(…, 0.5)`) but the initial format has no alpha channel, alpha starts at 100%.
 
 ### Format Dropdown Visibility
 
@@ -172,7 +182,7 @@ const handleColorChange = (newColor: string) => {
 
 Existing code continues to work unchanged:
 ```tsx
-// Original behavior: HEX format, modal mode, no dropdowns
+// Modal mode, starts in HEX; default dropdown offers HEX, RGB, RGBA
 <ColorPicker value="#3b82f6" onChange={setColor} />
 ```
 
@@ -225,11 +235,34 @@ All new features (formats, presets, recent colors) are opt-in through new props.
 
 **Integration pattern:** Consumer provides arrays (formats, presets, recentColors). Component displays them and notifies consumer via `onChange`. No internal persistence.
 
-**Alpha behavior:** Automatic based on selected format. No manual toggle needed.
+**Alpha behavior:** Automatic based on selected format. No manual toggle needed. Alpha → non-alpha resets to 100%, alpha → alpha preserves, non-alpha → alpha starts at 100%.
 
 **Format selector:** Interactive dropdown when 2+ formats supplied. Disabled/hidden otherwise.
 
-**Accessibility:** Full keyboard support, ARIA labels, click-outside detection (modal).
+**Accessibility:** Saturation, Lightness, Hue and Opacity are separate keyboard-operable `role="slider"` controls (arrows, Shift/PageUp/PageDown, Home/End) with aria-valuemin/max/now/text. Modal mode is an `aria-modal` dialog named "Color picker" with initial focus, a Tab trap, Escape to close and focus return to the trigger button.
+
+### Accessibility
+
+**Keyboard (all sliders follow the WAI-ARIA slider pattern):**
+
+| Control | Accessible name | Range | Keys |
+|---|---|---|---|
+| Spectrum, horizontal axis | `Saturation` | 0–100 (%) | Arrow keys ±1, Shift+Arrow or PageUp/PageDown ±10, Home = 0, End = 100 |
+| Spectrum, vertical axis | `Lightness` | 0–100 (%) | Same keys as above |
+| Hue strip | `Hue` | 0–360 (degrees) | Same keys; Home = 0, End = 360 |
+| Opacity strip (alpha formats only) | `Opacity` | 0–100 (%) | Same keys; Home = 0, End = 100 |
+
+The two-dimensional spectrum is a `role="group"` named "Saturation and lightness" containing two independent sliders, so each value is announced and adjusted separately. Right/Up increase and Left/Down decrease the focused slider. Keys the sliders do not handle (Tab, modified keys, letters) are not intercepted. When `disabled`, the sliders are `aria-disabled="true"`, removed from the tab order and ignore input.
+
+**Modal dialog (`inline={false}`):**
+- The trigger is a native `<button>` (named by `ariaLabel`, `aria-haspopup="dialog"`, `aria-expanded`) and is disabled when `disabled` is set.
+- The picker opens as `role="dialog"` with `aria-modal="true"`, named "Color picker".
+- Focus moves to the first control (the Saturation slider) when it opens, and Tab / Shift+Tab wrap inside the dialog. Hidden and disabled controls are skipped.
+- Escape, a backdrop click or choosing a preset/recent color closes the dialog and returns focus to the trigger. A click elsewhere on the page closes it without moving focus away from what was clicked.
+- Focus is never moved on initial mount; it is only restored after the dialog actually closes.
+- Document listeners are registered only while the dialog is open and are removed on close and on unmount.
+
+Inline mode has no trigger, dialog or focus trap.
 
 This component is indexed for AI agents, RAG pipelines, and documentation search.
 
@@ -242,32 +275,34 @@ This component is indexed for AI agents, RAG pipelines, and documentation search
 
 #### Multiple Color Formats with Format Switching
 ```tsx
-const [format, setFormat] = useState<'hex' | 'rgb' | 'rgba'>('hex');
 const [color, setColor] = useState('#3b82f6');
 
-<ColorPicker 
+// The user picks the format in the built-in dropdown; onChange receives the
+// color in the selected format.
+<ColorPicker
   value={color}
-  format={format}
+  formats={['hex', 'rgb', 'hsl']}
+  defaultFormat="hex"
   onChange={setColor}
 />
 ```
 
 #### With Alpha Support
 ```tsx
-<ColorPicker 
-  value="rgba(59, 130, 246, 1)"
-  format="rgba"
-  showAlpha={true}
+// The opacity slider is shown automatically for rgba / hsla / hsva.
+<ColorPicker
+  value="rgba(59, 130, 246, 0.5)"
+  formats={['rgb', 'rgba', 'hsla']}
+  defaultFormat="rgba"
   onChange={setColor}
 />
 ```
 
 #### With Custom Preset Colors
 ```tsx
-<ColorPicker 
+<ColorPicker
   value="#3b82f6"
-  showSwatches={true}
-  swatches={['#000000', '#ffffff', '#ef4444', '#3b82f6', '#22c55e']}
+  presets={['#000000', '#ffffff', '#ef4444', '#3b82f6', '#22c55e']}
   onChange={setColor}
 />
 ```
@@ -277,40 +312,31 @@ const [color, setColor] = useState('#3b82f6');
 const [color, setColor] = useState('#3b82f6');
 const [recent, setRecent] = useState<string[]>([]);
 
-<ColorPicker 
+<ColorPicker
   value={color}
   recentColors={recent}
-  showRecentColors={true}
-  maxRecentColors={5}
-  onAddRecentColor={(newColor) => {
+  onChange={(newColor) => {
+    setColor(newColor);
     // App manages the list
-    setRecent([newColor, ...recent.filter(c => c !== newColor).slice(0, 4)]);
+    setRecent((prev) => [newColor, ...prev.filter((c) => c !== newColor).slice(0, 4)]);
   }}
-  onChange={setColor}
 />
 ```
 
 **Important:** Recent colors are **consumer-managed**. The component does not store colors locally. Your app:
-1. Provides `recentColors` array via prop
-2. Receives `onAddRecentColor(color)` callback
+1. Provides the `recentColors` array via prop
+2. Receives new colors through `onChange`
 3. Updates state/storage to maintain the list
 
 #### Full-Featured Example
 ```tsx
-<ColorPicker 
-  value="hsla(217, 97%, 60%, 1)"
-  format="hsla"
+<ColorPicker
+  value="hsla(217, 91%, 60%, 1)"
+  formats={['hex', 'rgb', 'rgba', 'hsl', 'hsla', 'hsv', 'hsva']}
+  defaultFormat="hsla"
   inline={true}
-  showAlpha={true}
-  showSwatches={true}
-  swatches={['#ef4444', '#f97316', '#3b82f6', '#22c55e']}
+  presets={['#ef4444', '#f97316', '#3b82f6', '#22c55e']}
   recentColors={recentColors}
-  showRecentColors={true}
-  showEyedropper={true}
-  showCopyButton={true}
-  showClearButton={true}
-  onAddRecentColor={handleAddRecent}
-  onClear={() => setColor('#3b82f6')}
   onChange={setColor}
 />
 ```
@@ -349,11 +375,11 @@ The ColorPicker uses standard UI-Core CSS tokens for full customization. Overrid
 **Color Conversion:**
 - Input: Any supported format (hex, rgb, rgba, hsl, hsla, hsv, hsva)
 - Internal: HSL (hue 0–360°, saturation 0–100%, lightness 0–100%)
-- Output: Format specified via `format` prop
+- Output: The format currently selected in the dropdown (initially `defaultFormat`)
 
 **Spectrum Mapping:**
 - X-axis: Saturation (0–100%)
-- Y-axis: Lightness inverse (0–100%)
+- Y-axis: Lightness (pointer input maps top → bottom to 50% → 1%; the keyboard Lightness slider covers the full 0–100% range)
 - Hue: Independent slider (0–360°)
 
 **Focus Management (Inline Mode):**
@@ -363,10 +389,11 @@ The ColorPicker uses standard UI-Core CSS tokens for full customization. Overrid
 - PickerUI extracted as stable component to prevent focus loss on re-render
 
 **Modal Behavior:**
-- Click outside closes (except when dragging spectrum/hue/alpha)
-- Escape key closes
+- Click outside closes (except when dragging spectrum/hue/alpha) without moving focus
+- Escape key or backdrop click closes and returns focus to the trigger
 - Click trigger toggles open/close
-- Auto-closes after swatch selection (inline mode stays open)
+- Auto-closes after swatch selection and returns focus to the trigger (inline mode stays open)
+- Focus is trapped inside the dialog while open; see **Accessibility** above
 
 ### Backward Compatibility
 
@@ -382,6 +409,6 @@ Default values ensure:
 - All advanced features opt-in only
 - Modal mode (default) unchanged
 - Hex format output (default) unchanged
-- Preset swatches shown by default
+- Presets and recent colors are shown only when supplied
 
 

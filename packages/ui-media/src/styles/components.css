@@ -717,6 +717,14 @@
   letter-spacing: 0.5px;
 }
 
+/* Keyboard focus indicators for the ColorPicker sliders (spectrum, hue, alpha) */
+.wx-color-picker__spectrum:has(:focus-visible),
+.wx-color-picker__hue:focus-visible,
+.wx-color-picker__alpha:focus-visible {
+  outline: 2px solid var(--wx-color-primary, #f19924);
+  outline-offset: 2px;
+}
+
 /* ─── Cropper ─────────────────────────────────────────────────────────── */
 
 .wx-adv-cropper {

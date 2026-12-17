@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useId } from 'react';
 import type { ColorPickerProps, ColorFormat } from '../../types';
 
 // ─── Color conversion helpers ─────────────────────────────────────────────
@@ -174,6 +174,94 @@ function getSafeFormat(format: ColorFormat | undefined, supportedFormats: ColorF
 
 const DEFAULT_FORMATS: ColorFormat[] = ['hex', 'rgb', 'rgba'];
 
+// Keyboard / ARIA ranges. The same constants are used for keyboard limits and
+// aria-valuemin/aria-valuemax so the two can never disagree.
+const SATURATION_MIN = 0;
+const SATURATION_MAX = 100;
+const LIGHTNESS_MIN = 0;
+const LIGHTNESS_MAX = 100;
+const SPECTRUM_STEP = 1;
+const HUE_MIN = 0;
+const HUE_MAX = 360;
+const HUE_STEP = 1;
+const ALPHA_MIN = 0;
+const ALPHA_MAX = 100;
+const ALPHA_STEP = 1;
+const LARGE_STEP_MULTIPLIER = 10;
+
+/**
+ * Compute the next slider value for a keydown event, or null if the key is not
+ * handled by the slider (so the event is left alone for normal navigation).
+ * Arrow keys move by `step`, Shift+Arrow and PageUp/PageDown move by 10 steps,
+ * Home/End jump to the limits.
+ */
+function getSliderKeyValue(
+  e: React.KeyboardEvent,
+  current: number,
+  min: number,
+  max: number,
+  step: number,
+): number | null {
+  if (e.ctrlKey || e.metaKey || e.altKey) return null;
+  const amount = e.shiftKey ? step * LARGE_STEP_MULTIPLIER : step;
+  let next: number;
+  switch (e.key) {
+    case 'ArrowRight':
+    case 'ArrowUp':
+      next = current + amount;
+      break;
+    case 'ArrowLeft':
+    case 'ArrowDown':
+      next = current - amount;
+      break;
+    case 'PageUp':
+      next = current + step * LARGE_STEP_MULTIPLIER;
+      break;
+    case 'PageDown':
+      next = current - step * LARGE_STEP_MULTIPLIER;
+      break;
+    case 'Home':
+      next = min;
+      break;
+    case 'End':
+      next = max;
+      break;
+    default:
+      return null;
+  }
+  return Math.max(min, Math.min(max, next));
+}
+
+/** Hides content visually while keeping it available to assistive technology and keyboard focus. */
+const VISUALLY_HIDDEN_STYLE: React.CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+};
+
+const FOCUSABLE_SELECTOR = 'button, input, select, textarea, a[href], [tabindex]';
+
+/** Focusable, enabled, visible elements inside `container`, in DOM order. */
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.tabIndex < 0) return false;
+    if ((el as HTMLButtonElement).disabled) return false;
+    if (el.closest('[hidden], [aria-hidden="true"], [inert]')) return false;
+    for (let node: HTMLElement | null = el; node && node !== container.parentElement; node = node.parentElement) {
+      const style = window.getComputedStyle(node);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+    }
+    return true;
+  });
+}
+
+
 export function ColorPicker({
   value = '#3b82f6',
   onChange,
@@ -195,7 +283,10 @@ export function ColorPicker({
 
   // Parse initial values
   const initialHex = parseColorToHex(value) || '#3b82f6';
-  const initialAlpha = parseAlpha(value);
+  // Alpha only applies to alpha-capable formats; non-alpha formats always use 100%.
+  const initialAlpha = formatSupportsAlpha(selectedFormat) ? parseAlpha(value) : 100;
+  const instanceId = useId();
+  const dialogTitleId = `wx-color-picker-title-${instanceId}`;
   
   // State
   const [hsl, setHsl] = useState<[number, number, number]>(() => 
@@ -208,10 +299,16 @@ export function ColorPicker({
   
   // Refs
   const spectrumRef = useRef<HTMLDivElement>(null);
+  const saturationSliderRef = useRef<HTMLDivElement>(null);
   const hueRef = useRef<HTMLDivElement>(null);
   const alphaRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const restoreFocusOnCloseRef = useRef(true);
+  const wasOpenRef = useRef(isOpen);
   
   const draggingSpectrum = useRef(false);
   const draggingHue = useRef(false);
@@ -228,8 +325,8 @@ export function ColorPicker({
   useEffect(() => {
     if (!isUserTyping.current) {
       const hex = hslToHex(h, s, l);
-      setColorInput(hex);
       const formatted = formatColor(hex, format, alpha);
+      setColorInput(formatted);
       
       // Only call onChange if the value actually changed
       if (formatted !== lastEmittedValueRef.current) {
@@ -256,6 +353,10 @@ export function ColorPicker({
 
   const handleSpectrumMouseDown = useCallback((e: React.MouseEvent) => {
     if (disabled) return;
+    // The spectrum container itself is not focusable; move focus to its saturation
+    // slider so arrow keys keep working after a click.
+    e.preventDefault();
+    saturationSliderRef.current?.focus();
     draggingSpectrum.current = true;
     updateFromSpectrum(e.clientX, e.clientY);
   }, [updateFromSpectrum, disabled]);
@@ -317,32 +418,150 @@ export function ColorPicker({
     };
   }, [updateFromSpectrum, updateFromHue, updateFromAlpha]);
 
+  // ── Keyboard accessibility ──────────────────────────────────────────────
+  // Each slider follows the WAI-ARIA slider pattern: Right/Up increase, Left/Down
+  // decrease, Home/End jump to the range limits. Unhandled keys (Tab, modified
+  // keys, etc.) are not prevented, so normal page navigation keeps working.
+
+  const handleSaturationKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (disabled) return;
+    const next = getSliderKeyValue(e, s, SATURATION_MIN, SATURATION_MAX, SPECTRUM_STEP);
+    if (next === null) return;
+    e.preventDefault();
+    setHsl([h, next, l]);
+  }, [h, s, l, disabled]);
+
+  const handleLightnessKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (disabled) return;
+    const next = getSliderKeyValue(e, l, LIGHTNESS_MIN, LIGHTNESS_MAX, SPECTRUM_STEP);
+    if (next === null) return;
+    e.preventDefault();
+    setHsl([h, s, next]);
+  }, [h, s, l, disabled]);
+
+  const handleHueKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (disabled) return;
+    const next = getSliderKeyValue(e, h, HUE_MIN, HUE_MAX, HUE_STEP);
+    if (next === null) return;
+    e.preventDefault();
+    setHsl([next, s, l]);
+  }, [h, s, l, disabled]);
+
+  const handleAlphaKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (disabled) return;
+    const next = getSliderKeyValue(e, alpha, ALPHA_MIN, ALPHA_MAX, ALPHA_STEP);
+    if (next === null) return;
+    e.preventDefault();
+    setAlpha(next);
+  }, [alpha, disabled]);
+
   // ── Modal interactions ──────────────────────────────────────────────────
 
+  /**
+   * Close the modal. `restoreFocus` is false only when the user clicked
+   * outside the picker, because focus then belongs to whatever they clicked.
+   */
+  const closeModal = useCallback((restoreFocus = true) => {
+    restoreFocusOnCloseRef.current = restoreFocus;
+    setIsOpen(false);
+  }, []);
+
+  const openModal = useCallback(() => {
+    if (disabled) return;
+    const active = document.activeElement as HTMLElement | null;
+    returnFocusRef.current =
+      active && wrapperRef.current?.contains(active) ? active : triggerRef.current;
+    restoreFocusOnCloseRef.current = true;
+    setIsOpen(true);
+  }, [disabled]);
+
+  const toggleModal = useCallback(() => {
+    if (disabled) return;
+    if (isOpen) closeModal();
+    else openModal();
+  }, [disabled, isOpen, openModal, closeModal]);
+
+  // Close when clicking outside the picker.
   useEffect(() => {
     if (inline || !isOpen) return;
 
     const handleClickOutside = (e: MouseEvent) => {
       if (draggingSpectrum.current || draggingHue.current || draggingAlpha.current) return;
-      
+
       const target = e.target as Node;
       if (wrapperRef.current?.contains(target)) return;
       if (pickerRef.current?.contains(target)) return;
-      
-      setIsOpen(false);
-    };
 
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
+      closeModal(false);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
     };
-  }, [inline, isOpen]);
+  }, [inline, isOpen, closeModal]);
+
+  // ── Focus management for modal ──────────────────────────────────────────
+
+  // Initial focus, focus trap (Tab / Shift+Tab) and Escape while the modal is open.
+  // The listener is registered only while open and removed on close or unmount.
+  useEffect(() => {
+    if (inline || !isOpen || disabled) return;
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeModal();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+
+      const focusable = getFocusableElements(modal);
+      if (focusable.length === 0) {
+        e.preventDefault();
+        modal.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const focusInside = !!active && modal.contains(active);
+
+      if (e.shiftKey) {
+        if (!focusInside || active === first || active === modal) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!focusInside || active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+
+    // Move focus into the dialog: first focusable control, else the dialog itself.
+    const initial = getFocusableElements(modal)[0] ?? modal;
+    initial.focus();
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [inline, isOpen, disabled, closeModal]);
+
+  // Restore focus only after a genuine open -> closed transition (never on mount).
+  useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (inline || isOpen || !wasOpen) return;
+    if (!restoreFocusOnCloseRef.current) return;
+    const target = returnFocusRef.current ?? triggerRef.current;
+    returnFocusRef.current = null;
+    if (target && target.isConnected) target.focus();
+  }, [isOpen, inline]);
 
   // ── Input handling ──────────────────────────────────────────────────────
 
@@ -354,12 +573,12 @@ export function ColorPicker({
     const hex = parseColorToHex(v);
     if (hex) {
       setHsl(hexToHsl(hex));
-      const newAlpha = parseAlpha(v);
-      setAlpha(newAlpha);
+      // Non-alpha formats always keep alpha at 100%.
+      setAlpha(formatSupportsAlpha(format) ? parseAlpha(v) : 100);
       onChange?.(v);
       isUserTyping.current = false;
     }
-  }, [onChange]);
+  }, [onChange, format]);
 
   const handleColorInputBlur = useCallback(() => {
     isUserTyping.current = false;
@@ -375,25 +594,40 @@ export function ColorPicker({
     if (!hex) return;
     
     setHsl(hexToHsl(hex));
-    const newAlpha = parseAlpha(swatch);
+    const newAlpha = formatSupportsAlpha(format) ? parseAlpha(swatch) : 100;
     setAlpha(newAlpha);
     
     const formatted = formatColor(hex, format, newAlpha);
     setColorInput(formatted);
     onChange?.(formatted);
     
-    if (!inline) setIsOpen(false);
-  }, [format, onChange, inline, disabled]);
+    if (!inline) closeModal();
+  }, [format, onChange, inline, disabled, closeModal]);
 
   // ── Format change ───────────────────────────────────────────────────────
 
+  /**
+   * Alpha rules when the format changes:
+   * - alpha format -> non-alpha format (RGBA -> RGB, HSLA -> HSL): reset to 100%
+   * - alpha format -> alpha format (RGBA -> HSLA): preserve alpha
+   * - non-alpha format -> alpha format (RGB -> RGBA): start at 100%
+   * Because non-alpha formats always hold alpha at 100%, the last rule follows
+   * from the first; it is still enforced explicitly so no stale value leaks in.
+   */
   const handleFormatChange = useCallback((newFormat: ColorFormat) => {
+    const keepAlpha = formatSupportsAlpha(format) && formatSupportsAlpha(newFormat);
     setFormat(newFormat);
-    // Reset alpha to 100 if switching to a non-alpha format
-    if (!formatSupportsAlpha(newFormat) && alpha !== 100) {
-      setAlpha(100);
+    if (!keepAlpha) setAlpha(100);
+  }, [format]);
+
+  // Keep the selected format valid if the consumer changes the `formats` prop.
+  const supportedFormatsKey = supportedFormats.join(',');
+  useEffect(() => {
+    if (!supportedFormats.includes(format)) {
+      handleFormatChange(getSafeFormat(defaultFormat, supportedFormats));
     }
-  }, [alpha]);
+    // supportedFormatsKey captures the array contents; the array identity may change every render.
+  }, [supportedFormatsKey, defaultFormat, format, handleFormatChange]);
 
   // ── Render helpers ──────────────────────────────────────────────────────
 
@@ -410,10 +644,13 @@ export function ColorPicker({
       ref={pickerRef}
       className={`wx-color-picker ${className}`}
     >
-      {/* Spectrum area */}
+      {/* Spectrum area: two independent sliders (saturation = x axis, lightness = y axis) */}
       <div
         ref={spectrumRef}
         className="wx-color-picker__spectrum"
+        role="group"
+        aria-label="Saturation and lightness"
+        aria-disabled={disabled || undefined}
         style={{
           background: `linear-gradient(to bottom, transparent, #000),
                        linear-gradient(to right, #fff, ${pureHueColor})`,
@@ -426,6 +663,37 @@ export function ColorPicker({
         onMouseDown={handleSpectrumMouseDown}
       >
         <div
+          ref={saturationSliderRef}
+          className="wx-color-picker__spectrum-saturation"
+          role="slider"
+          aria-label="Saturation"
+          aria-orientation="horizontal"
+          aria-valuemin={SATURATION_MIN}
+          aria-valuemax={SATURATION_MAX}
+          aria-valuenow={s}
+          aria-valuetext={`${s}%`}
+          aria-disabled={disabled || undefined}
+          tabIndex={disabled ? undefined : 0}
+          onKeyDown={handleSaturationKeyDown}
+          style={VISUALLY_HIDDEN_STYLE}
+        />
+        <div
+          className="wx-color-picker__spectrum-lightness"
+          role="slider"
+          aria-label="Lightness"
+          aria-orientation="vertical"
+          aria-valuemin={LIGHTNESS_MIN}
+          aria-valuemax={LIGHTNESS_MAX}
+          aria-valuenow={l}
+          aria-valuetext={`${l}%`}
+          aria-disabled={disabled || undefined}
+          tabIndex={disabled ? undefined : 0}
+          onKeyDown={handleLightnessKeyDown}
+          style={VISUALLY_HIDDEN_STYLE}
+        />
+        <div
+          className="wx-color-picker__spectrum-cursor"
+          aria-hidden="true"
           style={{
             position: 'absolute',
             left: spectrumCursorX,
@@ -446,6 +714,15 @@ export function ColorPicker({
       <div
         ref={hueRef}
         className="wx-color-picker__hue"
+        role="slider"
+        aria-label="Hue"
+        aria-orientation="horizontal"
+        aria-valuemin={HUE_MIN}
+        aria-valuemax={HUE_MAX}
+        aria-valuenow={h}
+        aria-valuetext={`${h} degrees`}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? undefined : 0}
         style={{
           background: 'linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)',
           position: 'relative',
@@ -456,8 +733,10 @@ export function ColorPicker({
           borderRadius: '4px',
         }}
         onMouseDown={handleHueMouseDown}
+        onKeyDown={handleHueKeyDown}
       >
         <div
+          aria-hidden="true"
           style={{
             position: 'absolute',
             left: hueCursorX,
@@ -479,6 +758,15 @@ export function ColorPicker({
         <div
           ref={alphaRef}
           className="wx-color-picker__alpha"
+          role="slider"
+          aria-label="Opacity"
+          aria-orientation="horizontal"
+          aria-valuemin={ALPHA_MIN}
+          aria-valuemax={ALPHA_MAX}
+          aria-valuenow={alpha}
+          aria-valuetext={`${alpha}%`}
+          aria-disabled={disabled || undefined}
+          tabIndex={disabled ? undefined : 0}
           style={{
             background: `linear-gradient(to right, 
               ${currentHex}00, 
@@ -491,8 +779,10 @@ export function ColorPicker({
             borderRadius: '4px',
           }}
           onMouseDown={handleAlphaMouseDown}
+          onKeyDown={handleAlphaKeyDown}
         >
           <div
+            aria-hidden="true"
             style={{
               position: 'absolute',
               left: alphaCursorX,
@@ -527,6 +817,7 @@ export function ColorPicker({
         <input
           className="wx-color-picker__input"
           type="text"
+          aria-label="Color value"
           value={colorInput}
           onChange={handleColorInput}
           onBlur={handleColorInputBlur}
@@ -547,6 +838,7 @@ export function ColorPicker({
         <div style={{ marginTop: '8px' }}>
           <select
             className="wx-color-picker__format-select"
+            aria-label="Color format"
             value={format}
             onChange={(e) => handleFormatChange(e.target.value as ColorFormat)}
             disabled={disabled}
@@ -635,7 +927,8 @@ export function ColorPicker({
     <div className={`wx-color-picker-wrapper ${className}`} ref={wrapperRef}>
       {/* Trigger button */}
       <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-        <div
+        <button
+          ref={triggerRef}
           className="wx-color-picker__trigger-preview"
           style={{
             width: '36px',
@@ -645,17 +938,14 @@ export function ColorPicker({
             opacity: alpha / 100,
             border: '1px solid #ccc',
             cursor: disabled ? 'default' : 'pointer',
+            padding: 0,
           }}
-          onClick={() => !disabled && setIsOpen(!isOpen)}
-          role="button"
-          tabIndex={disabled ? -1 : 0}
-          onKeyDown={(e) => {
-            if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault();
-              setIsOpen(!isOpen);
-            }
-          }}
+          onClick={toggleModal}
+          disabled={disabled}
           aria-label={ariaLabel}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen && !disabled}
+          type="button"
         />
         <input
           className="wx-color-picker__trigger-input"
@@ -663,7 +953,8 @@ export function ColorPicker({
           readOnly
           disabled={disabled}
           value={formatColor(currentHex, format, alpha)}
-          onClick={() => !disabled && setIsOpen(!isOpen)}
+          onClick={toggleModal}
+          aria-label="Selected color"
           style={{
             flex: 1,
             padding: '6px 8px',
@@ -680,7 +971,8 @@ export function ColorPicker({
         <>
           <div
             className="wx-color-picker__backdrop"
-            onClick={() => setIsOpen(false)}
+            aria-hidden="true"
+            onClick={() => closeModal()}
             style={{
               position: 'fixed',
               top: 0,
@@ -691,7 +983,12 @@ export function ColorPicker({
             }}
           />
           <div
+            ref={modalRef}
             className="wx-color-picker__modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={dialogTitleId}
+            tabIndex={-1}
             style={{
               position: 'fixed',
               top: '50%',
@@ -705,6 +1002,7 @@ export function ColorPicker({
               minWidth: '300px',
             }}
           >
+            <h2 id={dialogTitleId} style={VISUALLY_HIDDEN_STYLE}>Color picker</h2>
             {pickerUI}
           </div>
         </>

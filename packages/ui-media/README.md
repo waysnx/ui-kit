@@ -84,8 +84,8 @@ export function Example() {
 
 **Modal Mode** (`inline={false}` — default):
 - Picker is hidden by default and shown as a trigger button with colored preview and read-only color display
-- Click the trigger button to open the modal
-- Modal closes when user selects color, presses Escape, or clicks outside
+- Click the trigger button (or focus it and press Enter/Space) to open the modal
+- Modal closes when user selects a preset/recent color, presses Escape, or clicks outside
 - Suitable for compact UIs, forms, toolbars
 
 **Inline Mode** (`inline={true}`):
@@ -158,7 +158,16 @@ Alpha is automatically available when the selected format supports it:
 
 When the user switches to an alpha-supporting format, the opacity slider appears automatically.
 When switching to a non-alpha format, the slider disappears.
-Alpha values are always preserved during format changes.
+
+**Alpha when the format changes:**
+
+| Format change | Alpha |
+|---|---|
+| RGBA → RGB, HSLA → HSL, HSVA → HSV (alpha → non-alpha) | Reset to 100% |
+| RGBA → HSLA, HSLA → HSVA, … (alpha → alpha) | Preserved |
+| RGB → RGBA, HSL → HSLA, HEX → RGBA, … (non-alpha → alpha) | Starts at 100% |
+
+Non-alpha formats always emit opaque values. If the initial `value` carries an alpha (e.g. `rgba(…, 0.5)`) but the initial format has no alpha channel, alpha starts at 100%.
 
 ```tsx
 <ColorPicker
@@ -168,7 +177,8 @@ Alpha values are always preserved during format changes.
   onChange={setColor}
 />
 // Opacity slider is visible for RGBA
-// Switch to RGB to hide the slider (alpha preserved internally)
+// Switch to HSLA: alpha is kept
+// Switch to RGB: slider hidden, value becomes opaque; switching back to RGBA starts at 100%
 ```
 
 #### Preset Colors
@@ -228,11 +238,28 @@ const handleColorChange = (newColor: string) => {
 
 #### Accessibility
 
-- Full keyboard support in spectrum and hue sliders
-- ARIA labels on all interactive elements
-- Escape key closes modal
-- Click-outside detection closes modal
-- Focus management preserved during interaction
+**Keyboard (all sliders follow the WAI-ARIA slider pattern):**
+
+| Control | Accessible name | Range | Keys |
+|---|---|---|---|
+| Spectrum, horizontal axis | `Saturation` | 0–100 (%) | Arrow keys ±1, Shift+Arrow or PageUp/PageDown ±10, Home = 0, End = 100 |
+| Spectrum, vertical axis | `Lightness` | 0–100 (%) | Same keys as above |
+| Hue strip | `Hue` | 0–360 (degrees) | Same keys; Home = 0, End = 360 |
+| Opacity strip (alpha formats only) | `Opacity` | 0–100 (%) | Same keys; Home = 0, End = 100 |
+
+The two-dimensional spectrum is a `role="group"` named "Saturation and lightness" containing two independent sliders, so each value is announced and adjusted separately. Right/Up increase and Left/Down decrease the focused slider. Keys the sliders do not handle (Tab, modified keys, letters) are not intercepted. When `disabled`, the sliders are `aria-disabled="true"`, removed from the tab order and ignore input.
+
+The color text input is labelled "Color value" and the format dropdown "Color format".
+
+**Modal dialog (`inline={false}`):**
+- The trigger is a native `<button>` (named by `ariaLabel`, `aria-haspopup="dialog"`, `aria-expanded`) and is disabled when `disabled` is set.
+- The picker opens as `role="dialog"` with `aria-modal="true"`, named "Color picker".
+- Focus moves to the first control (the Saturation slider) when it opens, and Tab / Shift+Tab wrap inside the dialog. Hidden and disabled controls are skipped.
+- Escape, a backdrop click or choosing a preset/recent color closes the dialog and returns focus to the trigger. A click elsewhere on the page closes it without moving focus away from what was clicked.
+- Focus is never moved on initial mount; it is only restored after the dialog actually closes.
+- Document listeners are registered only while the dialog is open and are removed on close and on unmount.
+
+Inline mode has no trigger, dialog or focus trap.
 
 ## Documentation
 
