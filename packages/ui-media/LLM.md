@@ -239,7 +239,7 @@ All new features (formats, presets, recent colors) are opt-in through new props.
 
 **Format selector:** Interactive dropdown when 2+ formats supplied. Disabled/hidden otherwise.
 
-**Accessibility:** Saturation, Lightness, Hue and Opacity are separate keyboard-operable `role="slider"` controls (arrows, Shift/PageUp/PageDown, Home/End) with aria-valuemin/max/now/text. Modal mode is an `aria-modal` dialog named "Color picker" with initial focus, a Tab trap, Escape to close and focus return to the trigger button.
+**Accessibility:** Saturation, Brightness, Hue and Opacity are separate keyboard-operable `role="slider"` controls (arrows, Shift/PageUp/PageDown, Home/End) with aria-valuemin/max/now/text. Modal mode is an `aria-modal` dialog named "Color picker" with initial focus, a Tab trap, Escape to close and focus return to the trigger button.
 
 ### Accessibility
 
@@ -248,11 +248,11 @@ All new features (formats, presets, recent colors) are opt-in through new props.
 | Control | Accessible name | Range | Keys |
 |---|---|---|---|
 | Spectrum, horizontal axis | `Saturation` | 0–100 (%) | Arrow keys ±1, Shift+Arrow or PageUp/PageDown ±10, Home = 0, End = 100 |
-| Spectrum, vertical axis | `Lightness` | 0–100 (%) | Same keys as above |
+| Spectrum, vertical axis | `Brightness` (HSV value) | 0–100 (%) | Same keys as above |
 | Hue strip | `Hue` | 0–360 (degrees) | Same keys; Home = 0, End = 360 |
 | Opacity strip (alpha formats only) | `Opacity` | 0–100 (%) | Same keys; Home = 0, End = 100 |
 
-The two-dimensional spectrum is a `role="group"` named "Saturation and lightness" containing two independent sliders, so each value is announced and adjusted separately. Right/Up increase and Left/Down decrease the focused slider. Keys the sliders do not handle (Tab, modified keys, letters) are not intercepted. When `disabled`, the sliders are `aria-disabled="true"`, removed from the tab order and ignore input.
+The two-dimensional spectrum is an HSV saturation/brightness plane for the current hue (left → right: saturation 0 → 100%, top → bottom: brightness 100 → 0%). It is a `role="group"` named "Saturation and brightness" containing two independent sliders, so each value is announced and adjusted separately. Pointer and keyboard input cover the same range, so white (top-left), black (bottom edge) and the pure hue (top-right) are all reachable. When a slider has keyboard focus, a dashed guide through the selector shows which one: horizontal for Saturation, vertical for Brightness. Right/Up increase and Left/Down decrease the focused slider. Keys the sliders do not handle (Tab, modified keys, letters) are not intercepted. When `disabled`, the sliders are `aria-disabled="true"`, removed from the tab order and ignore input.
 
 **Modal dialog (`inline={false}`):**
 - The trigger is a native `<button>` (named by `ariaLabel`, `aria-haspopup="dialog"`, `aria-expanded`) and is disabled when `disabled` is set.
@@ -374,18 +374,20 @@ The ColorPicker uses standard UI-Core CSS tokens for full customization. Overrid
 
 **Color Conversion:**
 - Input: Any supported format (hex, rgb, rgba, hsl, hsla, hsv, hsva)
-- Internal: HSL (hue 0–360°, saturation 0–100%, lightness 0–100%)
+- Internal: HSV for the spectrum (hue 0–360°, saturation 0–100%, brightness/value 0–100%); HSV is not an extra output format, `onChange` always uses the selected format
 - Output: The format currently selected in the dropdown (initially `defaultFormat`)
 
 **Spectrum Mapping:**
 - X-axis: Saturation (0–100%)
-- Y-axis: Lightness (pointer input maps top → bottom to 50% → 1%; the keyboard Lightness slider covers the full 0–100% range)
+- Y-axis: Brightness / HSV value (top 100% → bottom 0%), the same range for pointer and keyboard
+- White, black and greys keep the previously selected hue (and saturation for black)
 - Hue: Independent slider (0–360°)
 
 **Focus Management (Inline Mode):**
 - Color input retains focus during typing
 - Partial values allowed (e.g., `#abc` while typing)
 - Updates color only when valid format entered
+- A typed valid color is emitted once via onChange in the selected format (e.g. typing rgba(…, 0.4) while RGB is selected emits rgb(…)); the text is not rewritten while typing and is normalized to the selected format on blur
 - PickerUI extracted as stable component to prevent focus loss on re-render
 
 **Modal Behavior:**

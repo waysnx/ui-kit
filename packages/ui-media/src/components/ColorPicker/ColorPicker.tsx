@@ -54,7 +54,48 @@ function hslToHsv(h: number, s: number, l: number): [number, number, number] {
 function hsvToHsl(h: number, s: number, v: number): [number, number, number] {
   const l = (v / 100) * (1 - (s / 100) / 2);
   const sl = l === 0 || l === 1 ? 0 : ((v / 100 - l) / Math.min(l, 1 - l)) * 100;
-  return [Math.round(h), Math.round(sl), Math.round(l)];
+  return [Math.round(h), Math.round(sl), Math.round(l * 100)];
+}
+
+/**
+ * Hex -> HSV without intermediate rounding (h 0-360, s/v 0-100).
+ * Used for the spectrum, whose gradient is an HSV saturation/value plane.
+ */
+function hexToHsv(hex: string): [number, number, number] {
+  const [r, g, b] = hexToRgb(hex).map((c) => c / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return [h, max === 0 ? 0 : (d / max) * 100, max * 100];
+}
+
+/** HSV (h 0-360, s/v 0-100) -> hex. */
+function hsvToHex(h: number, s: number, v: number): string {
+  const sv = s / 100;
+  const vv = v / 100;
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return (vv - vv * sv * Math.max(0, Math.min(k, 4 - k, 1))) * 255;
+  };
+  return rgbToHex(f(5), f(3), f(1));
+}
+
+/**
+ * HSV for a newly chosen hex color. White, black and grays have no hue (and
+ * black has no saturation), so the previous values are kept instead of
+ * jumping the hue slider back to 0.
+ */
+function hsvFromHex(hex: string, prev: [number, number, number]): [number, number, number] {
+  const [h, s, v] = hexToHsv(hex);
+  if (v === 0) return [prev[0], prev[1], 0];
+  if (s === 0) return [prev[0], 0, v];
+  return [h, s, v];
 }
 
 /**
@@ -146,10 +187,6 @@ function formatColor(hex: string, format: ColorFormat, alpha: number): string {
   }
 }
 
-function isValidHex(hex: string): boolean {
-  return /^#[0-9A-Fa-f]{6}$/.test(hex);
-}
-
 /**
  * Determine if a format supports alpha.
  */
@@ -178,8 +215,8 @@ const DEFAULT_FORMATS: ColorFormat[] = ['hex', 'rgb', 'rgba'];
 // aria-valuemin/aria-valuemax so the two can never disagree.
 const SATURATION_MIN = 0;
 const SATURATION_MAX = 100;
-const LIGHTNESS_MIN = 0;
-const LIGHTNESS_MAX = 100;
+const BRIGHTNESS_MIN = 0;
+const BRIGHTNESS_MAX = 100;
 const SPECTRUM_STEP = 1;
 const HUE_MIN = 0;
 const HUE_MAX = 360;
@@ -289,9 +326,8 @@ export function ColorPicker({
   const dialogTitleId = `wx-color-picker-title-${instanceId}`;
   
   // State
-  const [hsl, setHsl] = useState<[number, number, number]>(() => 
-    isValidHex(initialHex) ? hexToHsl(initialHex) : [220, 90, 56]
-  );
+  // Spectrum state in HSV (unrounded so a chosen hex round-trips exactly).
+  const [hsv, setHsv] = useState<[number, number, number]>(() => hexToHsv(initialHex));
   const [alpha, setAlpha] = useState(initialAlpha);
   const [format, setFormat] = useState<ColorFormat>(selectedFormat);
   const [colorInput, setColorInput] = useState(value);
@@ -316,27 +352,27 @@ export function ColorPicker({
   const isUserTyping = useRef(false);
   const lastEmittedValueRef = useRef<string>('');
 
-  const [h, s, l] = hsl;
-  const currentHex = isValidHex(colorInput) ? colorInput : hslToHex(h, s, l);
+  const [h, s, v] = hsv;
+  const currentHex = hsvToHex(h, s, v);
   const showAlpha = formatSupportsAlpha(format);
   
   // ── Emit color changes ──────────────────────────────────────────────────
 
+  // The only place onChange is called for color changes (typing, swatches,
+  // sliders, format changes). The input text is left alone while the user is
+  // typing in it; it is normalized on blur.
   useEffect(() => {
-    if (!isUserTyping.current) {
-      const hex = hslToHex(h, s, l);
-      const formatted = formatColor(hex, format, alpha);
-      setColorInput(formatted);
-      
-      // Only call onChange if the value actually changed
-      if (formatted !== lastEmittedValueRef.current) {
-        lastEmittedValueRef.current = formatted;
-        onChange?.(formatted);
-      }
-    }
-  }, [h, s, l, alpha, format, onChange]);
+    const formatted = formatColor(hsvToHex(h, s, v), format, alpha);
+    if (!isUserTyping.current) setColorInput(formatted);
 
-  // ── Spectrum (saturation/lightness) interaction ─────────────────────────
+    // Only call onChange if the value actually changed
+    if (formatted !== lastEmittedValueRef.current) {
+      lastEmittedValueRef.current = formatted;
+      onChange?.(formatted);
+    }
+  }, [h, s, v, alpha, format, onChange]);
+
+  // ── Spectrum (saturation/brightness) interaction ────────────────────────
 
   const updateFromSpectrum = useCallback((clientX: number, clientY: number) => {
     const el = spectrumRef.current;
@@ -346,9 +382,9 @@ export function ColorPicker({
     const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
     
-    const newS = Math.round(x * 100);
-    const newL = Math.round((1 - y) * 50);
-    setHsl([h, newS, Math.max(1, newL)]);
+    // x = HSV saturation (left 0 -> right 100), y = HSV value (top 100 -> bottom 0),
+    // matching the white->hue and transparent->black gradients.
+    setHsv([h, Math.round(x * 100), Math.round((1 - y) * 100)]);
   }, [h, disabled]);
 
   const handleSpectrumMouseDown = useCallback((e: React.MouseEvent) => {
@@ -356,7 +392,10 @@ export function ColorPicker({
     // The spectrum container itself is not focusable; move focus to its saturation
     // slider so arrow keys keep working after a click.
     e.preventDefault();
-    saturationSliderRef.current?.focus();
+    // Pointer focus: ask the browser not to show the keyboard focus guide.
+    // (focusVisible is supported by Chromium/Firefox, ignored elsewhere; not yet in TS's DOM types.)
+    const pointerFocus: FocusOptions & { focusVisible?: boolean } = { focusVisible: false };
+    saturationSliderRef.current?.focus(pointerFocus);
     draggingSpectrum.current = true;
     updateFromSpectrum(e.clientX, e.clientY);
   }, [updateFromSpectrum, disabled]);
@@ -369,8 +408,8 @@ export function ColorPicker({
     
     const rect = el.getBoundingClientRect();
     const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    setHsl([Math.round(x * 360), s, l]);
-  }, [s, l, disabled]);
+    setHsv([Math.round(x * 360), s, v]);
+  }, [s, v, disabled]);
 
   const handleHueMouseDown = useCallback((e: React.MouseEvent) => {
     if (disabled) return;
@@ -425,27 +464,27 @@ export function ColorPicker({
 
   const handleSaturationKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (disabled) return;
-    const next = getSliderKeyValue(e, s, SATURATION_MIN, SATURATION_MAX, SPECTRUM_STEP);
+    const next = getSliderKeyValue(e, Math.round(s), SATURATION_MIN, SATURATION_MAX, SPECTRUM_STEP);
     if (next === null) return;
     e.preventDefault();
-    setHsl([h, next, l]);
-  }, [h, s, l, disabled]);
+    setHsv([h, next, v]);
+  }, [h, s, v, disabled]);
 
-  const handleLightnessKeyDown = useCallback((e: React.KeyboardEvent) => {
+  const handleBrightnessKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (disabled) return;
-    const next = getSliderKeyValue(e, l, LIGHTNESS_MIN, LIGHTNESS_MAX, SPECTRUM_STEP);
+    const next = getSliderKeyValue(e, Math.round(v), BRIGHTNESS_MIN, BRIGHTNESS_MAX, SPECTRUM_STEP);
     if (next === null) return;
     e.preventDefault();
-    setHsl([h, s, next]);
-  }, [h, s, l, disabled]);
+    setHsv([h, s, next]);
+  }, [h, s, v, disabled]);
 
   const handleHueKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (disabled) return;
-    const next = getSliderKeyValue(e, h, HUE_MIN, HUE_MAX, HUE_STEP);
+    const next = getSliderKeyValue(e, Math.round(h), HUE_MIN, HUE_MAX, HUE_STEP);
     if (next === null) return;
     e.preventDefault();
-    setHsl([next, s, l]);
-  }, [h, s, l, disabled]);
+    setHsv([next, s, v]);
+  }, [h, s, v, disabled]);
 
   const handleAlphaKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (disabled) return;
@@ -566,19 +605,19 @@ export function ColorPicker({
   // ── Input handling ──────────────────────────────────────────────────────
 
   const handleColorInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = e.target.value;
+    const typed = e.target.value;
     isUserTyping.current = true;
-    setColorInput(v);
+    setColorInput(typed);
     
-    const hex = parseColorToHex(v);
+    const hex = parseColorToHex(typed);
     if (hex) {
-      setHsl(hexToHsl(hex));
+      setHsv((prev) => hsvFromHex(hex, prev));
       // Non-alpha formats always keep alpha at 100%.
-      setAlpha(formatSupportsAlpha(format) ? parseAlpha(v) : 100);
-      onChange?.(v);
-      isUserTyping.current = false;
+      setAlpha(formatSupportsAlpha(format) ? parseAlpha(typed) : 100);
+      // onChange is emitted once by the sync effect, in the selected format.
+      // isUserTyping stays true until blur so the text is not reformatted mid-edit.
     }
-  }, [onChange, format]);
+  }, [format]);
 
   const handleColorInputBlur = useCallback(() => {
     isUserTyping.current = false;
@@ -593,16 +632,13 @@ export function ColorPicker({
     const hex = parseColorToHex(swatch);
     if (!hex) return;
     
-    setHsl(hexToHsl(hex));
-    const newAlpha = formatSupportsAlpha(format) ? parseAlpha(swatch) : 100;
-    setAlpha(newAlpha);
-    
-    const formatted = formatColor(hex, format, newAlpha);
-    setColorInput(formatted);
-    onChange?.(formatted);
+    setHsv((prev) => hsvFromHex(hex, prev));
+    // Non-alpha formats always keep alpha at 100%.
+    setAlpha(formatSupportsAlpha(format) ? parseAlpha(swatch) : 100);
+    // The sync effect updates the input and emits onChange once, in the selected format.
     
     if (!inline) closeModal();
-  }, [format, onChange, inline, disabled, closeModal]);
+  }, [format, inline, disabled, closeModal]);
 
   // ── Format change ───────────────────────────────────────────────────────
 
@@ -632,10 +668,13 @@ export function ColorPicker({
   // ── Render helpers ──────────────────────────────────────────────────────
 
   const spectrumCursorX = `${Math.max(3.5, Math.min(96.5, s))}%`;
-  const spectrumCursorY = `${Math.max(3.5, Math.min(96.5, 100 - (l / 50) * 100))}%`;
+  const spectrumCursorY = `${Math.max(3.5, Math.min(96.5, 100 - v))}%`;
   const hueCursorX = `${Math.max(3.5, Math.min(96.5, (h / 360) * 100))}%`;
   const alphaCursorX = `${Math.max(3.5, Math.min(96.5, alpha))}%`;
-  const pureHueColor = hslToHex(h, 100, 50);
+  const pureHueColor = hsvToHex(h, 100, 100);
+  const satNow = Math.round(s);
+  const brightnessNow = Math.round(v);
+  const hueNow = Math.round(h);
 
   // ── Picker UI ───────────────────────────────────────────────────────────
 
@@ -644,12 +683,12 @@ export function ColorPicker({
       ref={pickerRef}
       className={`wx-color-picker ${className}`}
     >
-      {/* Spectrum area: two independent sliders (saturation = x axis, lightness = y axis) */}
+      {/* Spectrum area: HSV plane with two independent sliders (saturation = x axis, brightness/value = y axis) */}
       <div
         ref={spectrumRef}
         className="wx-color-picker__spectrum"
         role="group"
-        aria-label="Saturation and lightness"
+        aria-label="Saturation and brightness"
         aria-disabled={disabled || undefined}
         style={{
           background: `linear-gradient(to bottom, transparent, #000),
@@ -670,26 +709,40 @@ export function ColorPicker({
           aria-orientation="horizontal"
           aria-valuemin={SATURATION_MIN}
           aria-valuemax={SATURATION_MAX}
-          aria-valuenow={s}
-          aria-valuetext={`${s}%`}
+          aria-valuenow={satNow}
+          aria-valuetext={`${satNow}%`}
           aria-disabled={disabled || undefined}
           tabIndex={disabled ? undefined : 0}
           onKeyDown={handleSaturationKeyDown}
           style={VISUALLY_HIDDEN_STYLE}
         />
         <div
-          className="wx-color-picker__spectrum-lightness"
+          className="wx-color-picker__spectrum-brightness"
           role="slider"
-          aria-label="Lightness"
+          aria-label="Brightness"
           aria-orientation="vertical"
-          aria-valuemin={LIGHTNESS_MIN}
-          aria-valuemax={LIGHTNESS_MAX}
-          aria-valuenow={l}
-          aria-valuetext={`${l}%`}
+          aria-valuemin={BRIGHTNESS_MIN}
+          aria-valuemax={BRIGHTNESS_MAX}
+          aria-valuenow={brightnessNow}
+          aria-valuetext={`${brightnessNow}%`}
           aria-disabled={disabled || undefined}
           tabIndex={disabled ? undefined : 0}
-          onKeyDown={handleLightnessKeyDown}
+          onKeyDown={handleBrightnessKeyDown}
           style={VISUALLY_HIDDEN_STYLE}
+        />
+        {/* Focus guides: hidden by default; CSS shows the horizontal guide while
+            Saturation has keyboard focus and the vertical guide for Brightness. */}
+        <div
+          className="wx-color-picker__spectrum-guide wx-color-picker__spectrum-guide--saturation"
+          aria-hidden="true"
+          hidden
+          style={{ top: spectrumCursorY }}
+        />
+        <div
+          className="wx-color-picker__spectrum-guide wx-color-picker__spectrum-guide--brightness"
+          aria-hidden="true"
+          hidden
+          style={{ left: spectrumCursorX }}
         />
         <div
           className="wx-color-picker__spectrum-cursor"
@@ -719,8 +772,8 @@ export function ColorPicker({
         aria-orientation="horizontal"
         aria-valuemin={HUE_MIN}
         aria-valuemax={HUE_MAX}
-        aria-valuenow={h}
-        aria-valuetext={`${h} degrees`}
+        aria-valuenow={hueNow}
+        aria-valuetext={`${hueNow} degrees`}
         aria-disabled={disabled || undefined}
         tabIndex={disabled ? undefined : 0}
         style={{

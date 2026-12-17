@@ -129,7 +129,7 @@ describe("ColorPicker - modal accessibility", () => {
       // HEX has no alpha: the opacity slider is not rendered and is not part of the cycle.
       const { user } = await openPicker({ defaultFormat: "hex" });
       expect(screen.queryByRole("slider", { name: "Opacity" })).not.toBeInTheDocument();
-      await user.tab(); // Lightness
+      await user.tab(); // Brightness
       await user.tab(); // Hue
       await user.tab();
       expect(screen.getByRole("textbox", { name: "Color value" })).toHaveFocus();

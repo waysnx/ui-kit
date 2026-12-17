@@ -7,7 +7,7 @@ import { TestBadge } from '../TestBadge';
 const ALL_FORMATS: ColorFormat[] = ['hex', 'rgb', 'rgba', 'hsl', 'hsla', 'hsv', 'hsva'];
 
 const KEYBOARD_HELP =
-  'Keyboard: Tab moves between Saturation, Lightness, Hue and Opacity sliders. ' +
+  'Keyboard: Tab moves between Saturation, Brightness, Hue and Opacity sliders. ' +
   'Arrow keys change the focused value by 1 (Shift+Arrow or PageUp/PageDown by 10); Home/End jump to the minimum/maximum.';
 
 /**

@@ -725,6 +725,35 @@
   outline-offset: 2px;
 }
 
+/* Which spectrum dimension has keyboard focus: a horizontal guide through the
+   cursor for Saturation (x axis), a vertical guide for Brightness (y axis).
+   The guides carry the `hidden` attribute and are only shown here. */
+.wx-color-picker__spectrum-guide {
+  position: absolute;
+  pointer-events: none;
+}
+
+.wx-color-picker__spectrum-guide--saturation {
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px dashed var(--wx-color-primary, #f19924);
+  transform: translateY(-50%);
+}
+
+.wx-color-picker__spectrum-guide--brightness {
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed var(--wx-color-primary, #f19924);
+  transform: translateX(-50%);
+}
+
+.wx-color-picker__spectrum:has(.wx-color-picker__spectrum-saturation:focus-visible) .wx-color-picker__spectrum-guide--saturation,
+.wx-color-picker__spectrum:has(.wx-color-picker__spectrum-brightness:focus-visible) .wx-color-picker__spectrum-guide--brightness {
+  display: block;
+}
+
 /* ─── Cropper ─────────────────────────────────────────────────────────── */
 
 .wx-adv-cropper {

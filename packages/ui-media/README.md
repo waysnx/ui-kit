@@ -233,6 +233,7 @@ const handleColorChange = (newColor: string) => {
 
 - Input retains focus while typing color values
 - Color changes are reflected in real-time
+- A typed valid color is emitted once via onChange in the selected format; the text you typed is kept until the input loses focus, then normalized to that format
 - Both manual input and picker interaction work smoothly
 - Modal and inline modes both support full interaction
 
@@ -243,11 +244,11 @@ const handleColorChange = (newColor: string) => {
 | Control | Accessible name | Range | Keys |
 |---|---|---|---|
 | Spectrum, horizontal axis | `Saturation` | 0–100 (%) | Arrow keys ±1, Shift+Arrow or PageUp/PageDown ±10, Home = 0, End = 100 |
-| Spectrum, vertical axis | `Lightness` | 0–100 (%) | Same keys as above |
+| Spectrum, vertical axis | `Brightness` (HSV value) | 0–100 (%) | Same keys as above |
 | Hue strip | `Hue` | 0–360 (degrees) | Same keys; Home = 0, End = 360 |
 | Opacity strip (alpha formats only) | `Opacity` | 0–100 (%) | Same keys; Home = 0, End = 100 |
 
-The two-dimensional spectrum is a `role="group"` named "Saturation and lightness" containing two independent sliders, so each value is announced and adjusted separately. Right/Up increase and Left/Down decrease the focused slider. Keys the sliders do not handle (Tab, modified keys, letters) are not intercepted. When `disabled`, the sliders are `aria-disabled="true"`, removed from the tab order and ignore input.
+The two-dimensional spectrum is an HSV saturation/brightness plane for the current hue (left → right: saturation 0 → 100%, top → bottom: brightness 100 → 0%). It is a `role="group"` named "Saturation and brightness" containing two independent sliders, so each value is announced and adjusted separately. Pointer and keyboard input cover the same range, so white (top-left), black (bottom edge) and the pure hue (top-right) are all reachable. When a slider has keyboard focus, a dashed guide through the selector shows which one: horizontal for Saturation, vertical for Brightness. Right/Up increase and Left/Down decrease the focused slider. Keys the sliders do not handle (Tab, modified keys, letters) are not intercepted. When `disabled`, the sliders are `aria-disabled="true"`, removed from the tab order and ignore input.
 
 The color text input is labelled "Color value" and the format dropdown "Color format".
 
