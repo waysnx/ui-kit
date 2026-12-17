@@ -268,3 +268,369 @@ describe("HtmlEditor - formatting button state", () => {
     });
   });
 });
+
+describe("HtmlEditor - Enter in an empty (formatted) list item exits the list", () => {
+  afterEach(() => {
+    cleanup();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  const ZWSP = "\u200B";
+  // Empty list items as left behind by toggling formatting at a collapsed caret
+  const EMPTY_ITEMS: Array<[string, string]> = [
+    ["no formatting", `<li>${ZWSP}</li>`],
+    ["bold", `<li><strong>${ZWSP}</strong></li>`],
+    ["italic", `<li><em>${ZWSP}</em></li>`],
+    ["underline", `<li><u>${ZWSP}</u></li>`],
+    ["strikethrough", `<li><del>${ZWSP}</del></li>`],
+    ["bold + italic + underline", `<li><strong><em><u>${ZWSP}</u></em></strong></li>`],
+  ];
+
+  function renderList(listTag: "ul" | "ol", emptyItem: string) {
+    const onChange = vi.fn();
+    render(<HtmlEditor label="Editor" onChange={onChange} value={`<${listTag}><li><strong>kept</strong> item</li>${emptyItem}</${listTag}>`} />);
+    const editor = screen.getByRole("textbox", { name: "Editor" });
+    const emptyLi = editor.querySelectorAll("li")[1];
+    return { editor, emptyLi, onChange };
+  }
+
+  function caretIn(node: Node, offset = 0) {
+    const range = document.createRange();
+    range.setStart(node, offset);
+    range.collapse(true);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+  }
+
+  function deepestText(el: Element): Node {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    return walker.nextNode() ?? el;
+  }
+
+  for (const listTag of ["ul", "ol"] as const) {
+    it.each(EMPTY_ITEMS)(`<${listTag}> with %s: Enter leaves the list and moves the caret after it`, (_name, emptyItem) => {
+      const { editor, emptyLi, onChange } = renderList(listTag, emptyItem);
+      caretIn(deepestText(emptyLi), 1);
+
+      const notPrevented = fireEvent.keyDown(editor, { key: "Enter" });
+      expect(notPrevented).toBe(false);
+
+      const list = editor.querySelector(listTag)!;
+      // The empty item is gone; the existing formatted item is unchanged
+      expect(list.querySelectorAll("li")).toHaveLength(1);
+      expect(list.querySelector("li")!.innerHTML).toBe("<strong>kept</strong> item");
+      // A paragraph follows the list and holds the caret
+      const para = list.nextElementSibling as HTMLElement;
+      expect(para.tagName).toBe("P");
+      const sel = window.getSelection()!;
+      expect(sel.isCollapsed).toBe(true);
+      expect(para.contains(sel.anchorNode)).toBe(true);
+      // Value and toolbar state follow the new caret position
+      expect(onChange.mock.calls[onChange.mock.calls.length - 1][0]).toContain("<p>");
+      for (const name of ["Bold", "Italic", "Underline", "Strikethrough"]) {
+        expect(screen.getByRole("button", { name: new RegExp(`^${name}( \\(.*\\))?$`) })).toHaveAttribute("aria-pressed", "false");
+      }
+    });
+  }
+
+  it("finds the list item when the caret container is the <li> element itself", () => {
+    const { editor, emptyLi } = renderList("ul", `<li><strong>${ZWSP}</strong></li>`);
+    caretIn(emptyLi, 0);
+    expect(fireEvent.keyDown(editor, { key: "Enter" })).toBe(false);
+    expect(editor.querySelectorAll("li")).toHaveLength(1);
+    expect(editor.querySelector("ul + p")).not.toBeNull();
+  });
+
+  it("removes a list that becomes empty", () => {
+    render(<HtmlEditor label="Editor" value={`<ol><li><em>${ZWSP}</em></li></ol>`} />);
+    const editor = screen.getByRole("textbox", { name: "Editor" });
+    caretIn(deepestText(editor.querySelector("li")!), 1);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(editor.querySelector("ol")).toBeNull();
+    expect(editor.querySelector("p")).not.toBeNull();
+  });
+
+  it("updates the toolbar from Bold pressed to not pressed when leaving the list", () => {
+    const { editor, emptyLi } = renderList("ul", `<li><strong>${ZWSP}</strong></li>`);
+    caretIn(deepestText(emptyLi), 1);
+    const bold = screen.getByRole("button", { name: /^Bold/ });
+    expect(bold).toHaveAttribute("aria-pressed", "true");
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(bold).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("does not remove a list item that only contains an image", () => {
+    render(<HtmlEditor label="Editor" value={`<ul><li>one</li><li><img src="https://example.com/a.png" alt="a"></li></ul>`} />);
+    const editor = screen.getByRole("textbox", { name: "Editor" });
+    caretIn(editor.querySelectorAll("li")[1], 0);
+    expect(fireEvent.keyDown(editor, { key: "Enter" })).toBe(true);
+    expect(editor.querySelectorAll("li")).toHaveLength(2);
+    expect(editor.querySelector("img")).not.toBeNull();
+  });
+
+  it("leaves non-empty list items to the browser", () => {
+    const { editor } = renderList("ul", "<li>text</li>");
+    caretIn(deepestText(editor.querySelectorAll("li")[1]), 4);
+    expect(fireEvent.keyDown(editor, { key: "Enter" })).toBe(true);
+    expect(editor.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it.each([
+    ["Shift+Enter", { shiftKey: true }],
+    ["Ctrl+Enter", { ctrlKey: true }],
+    ["Alt+Enter", { altKey: true }],
+    ["Meta+Enter", { metaKey: true }],
+    ["IME composition", { isComposing: true }],
+    ["IME keyCode 229", { keyCode: 229 }],
+  ])("%s in an empty item keeps the browser behaviour", (_name, init) => {
+    const { editor, emptyLi } = renderList("ul", `<li><strong>${ZWSP}</strong></li>`);
+    caretIn(deepestText(emptyLi), 1);
+    expect(fireEvent.keyDown(editor, { key: "Enter", ...init })).toBe(true);
+    expect(editor.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("does nothing for a non-collapsed selection", () => {
+    const { editor, emptyLi } = renderList("ul", `<li><strong>${ZWSP}</strong></li>`);
+    const range = document.createRange();
+    range.setStart(deepestText(editor.querySelector("li")!), 0);
+    range.setEnd(deepestText(emptyLi), 1);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    expect(fireEvent.keyDown(editor, { key: "Enter" })).toBe(true);
+    expect(editor.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("does nothing when read-only", () => {
+    render(<HtmlEditor label="Editor" readOnly value={`<ul><li>one</li><li><strong>${ZWSP}</strong></li></ul>`} />);
+    const editor = screen.getByRole("textbox", { name: "Editor" });
+    caretIn(deepestText(editor.querySelectorAll("li")[1]), 1);
+    expect(fireEvent.keyDown(editor, { key: "Enter" })).toBe(true);
+    expect(editor.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("ignores a list item outside the editor", () => {
+    render(
+      <ul>
+        <li>
+          <HtmlEditor label="Editor" value={`<p>${ZWSP}</p>`} />
+        </li>
+      </ul>
+    );
+    const editor = screen.getByRole("textbox", { name: "Editor" });
+    caretIn(deepestText(editor.querySelector("p")!), 1);
+    expect(fireEvent.keyDown(editor, { key: "Enter" })).toBe(true);
+    expect(document.querySelectorAll("li")).toHaveLength(1);
+  });
+});
+
+describe("HtmlEditor - deleting all content resets formatting", () => {
+  afterEach(() => {
+    cleanup();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  const ZWSP = "\u200B";
+  const TOGGLES = ["Bold", "Italic", "Underline", "Strikethrough"];
+  const toggle = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}( \\(.*\\))?$`) });
+  const blockFormatLabel = () => screen.getByRole("button", { name: "Block format" }).textContent;
+
+  function setup(value: string, props: Record<string, unknown> = {}) {
+    const onChange = vi.fn();
+    render(<HtmlEditor label="Editor" value={value} onChange={onChange} {...props} />);
+    const editor = screen.getByRole("textbox", { name: "Editor" });
+    act(() => editor.focus());
+    return { editor, onChange };
+  }
+
+  function select(range: Range) {
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+  }
+
+  function selectAll(editor: HTMLElement) {
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    select(range);
+  }
+
+  /** Simulate the browser's native deletion: keydown, the DOM it leaves behind, then input. */
+  function deleteWith(editor: HTMLElement, key: string, leftover: string, init: Record<string, unknown> = {}) {
+    const notPrevented = fireEvent.keyDown(editor, { key, ...init });
+    editor.innerHTML = leftover;
+    fireEvent.input(editor);
+    return notPrevented;
+  }
+
+  // [name, content, DOM left by the browser after native deletion]
+  const CASES: Array<[string, string, string]> = [
+    ["Bold", "<p><strong>bold text</strong></p>", `<p><strong>${ZWSP}</strong></p>`],
+    ["Italic", "<p><em>italic</em></p>", "<p><em><br></em></p>"],
+    ["Underline", "<p><u>under</u></p>", "<p><u><br></u></p>"],
+    ["Strikethrough", "<p><del>struck</del></p>", "<p><del><br></del></p>"],
+    ["Bullet list", "<ul><li>one</li><li>two</li></ul>", "<ul><li><br></li></ul>"],
+    ["Numbered list", "<ol><li>one</li><li>two</li></ol>", "<ol><li><br></li></ol>"],
+    ["Heading", "<h1>Title</h1>", "<h1><br></h1>"],
+    ["Mixed inline and list", "<ul><li><strong><em>one</em></strong></li><li><u>two</u></li></ul><h2>x</h2>", "<ul><li><strong><em><br></em></strong></li></ul>"],
+  ];
+
+  for (const key of ["Backspace", "Delete"]) {
+    it.each(CASES)(`%s: select all + ${key} resets the editor`, (_name, content, leftover) => {
+      const { editor, onChange } = setup(content);
+      selectAll(editor);
+      onChange.mockClear();
+
+      // Native deletion is not prevented
+      expect(deleteWith(editor, key, leftover)).toBe(true);
+
+      expect(editor.innerHTML).toBe("");
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith("");
+      for (const name of TOGGLES) expect(toggle(name)).toHaveAttribute("aria-pressed", "false");
+      expect(blockFormatLabel()).toContain("Paragraph");
+      // Focus stays in the editor with a collapsed caret inside it
+      expect(editor).toHaveFocus();
+      const sel = window.getSelection()!;
+      expect(sel.isCollapsed).toBe(true);
+      expect(sel.anchorNode).toBe(editor);
+    });
+  }
+
+  it("clears pressed toolbar state and a heading block format", async () => {
+    const { editor } = setup("<h1><strong>Title</strong></h1>");
+    const text = editor.querySelector("strong")!.firstChild!;
+    const caret = document.createRange();
+    caret.setStart(text, 2);
+    caret.collapse(true);
+    select(caret);
+    fireEvent.keyUp(editor);
+    await waitFor(() => expect(blockFormatLabel()).toContain("Heading 1"));
+    expect(toggle("Bold")).toHaveAttribute("aria-pressed", "true");
+
+    selectAll(editor);
+    deleteWith(editor, "Backspace", "<h1><strong><br></strong></h1>");
+    expect(toggle("Bold")).toHaveAttribute("aria-pressed", "false");
+    expect(blockFormatLabel()).toContain("Paragraph");
+  });
+
+  it("text typed afterwards is unformatted", () => {
+    const { editor, onChange } = setup("<ul><li><strong>one</strong></li></ul>");
+    selectAll(editor);
+    deleteWith(editor, "Backspace", "<ul><li><strong><br></strong></li></ul>");
+    // The browser inserts typed text at the caret, which is directly inside the editor
+    const sel = window.getSelection()!;
+    sel.getRangeAt(0).insertNode(document.createTextNode("plain"));
+    fireEvent.input(editor);
+    expect(onChange).toHaveBeenLastCalledWith("plain");
+    expect(editor.querySelector("strong, b, em, i, u, del, s, ul, ol, li, h1")).toBeNull();
+  });
+
+  it("enabling Bold after clearing starts fresh formatting", () => {
+    const { editor } = setup("<p><em>old</em></p>");
+    selectAll(editor);
+    deleteWith(editor, "Delete", "<p><em><br></em></p>");
+    const bold = toggle("Bold");
+    fireEvent.mouseDown(bold);
+    fireEvent.click(bold);
+    expect(editor.querySelector("strong")).not.toBeNull();
+    expect(editor.querySelector("em")).toBeNull();
+    expect(bold).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("enabling formatting in an initially empty editor still works", () => {
+    const { editor } = setup("");
+    const caret = document.createRange();
+    caret.setStart(editor, 0);
+    caret.collapse(true);
+    select(caret);
+    const bold = toggle("Bold");
+    fireEvent.mouseDown(bold);
+    fireEvent.click(bold);
+    expect(editor.querySelector("strong")?.textContent).toBe(ZWSP);
+    expect(bold).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("partial deletion keeps formatting", () => {
+    const { editor, onChange } = setup("<p><strong>bold text</strong></p>");
+    const text = editor.querySelector("strong")!.firstChild!;
+    const part = document.createRange();
+    part.setStart(text, 0);
+    part.setEnd(text, 4);
+    select(part);
+    onChange.mockClear();
+    deleteWith(editor, "Backspace", "<p><strong> text</strong></p>");
+    expect(editor.innerHTML).toBe("<p><strong> text</strong></p>");
+    expect(onChange).toHaveBeenLastCalledWith("<p><strong> text</strong></p>");
+  });
+
+  it("deleting the text of one list item keeps the list", () => {
+    const { editor } = setup("<ul><li>one</li><li>two</li></ul>");
+    const two = editor.querySelectorAll("li")[1].firstChild!;
+    const range = document.createRange();
+    range.setStart(two, 0);
+    range.setEnd(two, 3);
+    select(range);
+    deleteWith(editor, "Backspace", "<ul><li>one</li><li><br></li></ul>");
+    expect(editor.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("selecting only the text next to an image does not count as deleting everything", () => {
+    const { editor } = setup('<p>text</p><p><img src="https://example.com/a.png" alt="a"></p>');
+    const text = editor.querySelector("p")!.firstChild!;
+    const range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, 4);
+    select(range);
+    deleteWith(editor, "Backspace", '<p><br></p><p><img src="https://example.com/a.png" alt="a"></p>');
+    expect(editor.querySelector("img")).not.toBeNull();
+    expect(editor.querySelector("p")).not.toBeNull();
+  });
+
+  it("an image left behind after a full selection is kept", () => {
+    const { editor } = setup('<p>text</p><p><img src="https://example.com/a.png" alt="a"></p>');
+    selectAll(editor);
+    deleteWith(editor, "Backspace", '<p><img src="https://example.com/a.png" alt="a"></p>');
+    expect(editor.querySelector("img")).not.toBeNull();
+  });
+
+  it("a collapsed Backspace at the start does not reset", () => {
+    const { editor } = setup("<p><strong>bold</strong></p>");
+    const caret = document.createRange();
+    caret.setStart(editor.querySelector("strong")!.firstChild!, 0);
+    caret.collapse(true);
+    select(caret);
+    deleteWith(editor, "Backspace", "<p><strong><br></strong></p>");
+    expect(editor.innerHTML).toBe("<p><strong><br></strong></p>");
+  });
+
+  it("IME composition is left alone", () => {
+    const { editor } = setup("<p><strong>bold</strong></p>");
+    selectAll(editor);
+    deleteWith(editor, "Backspace", "<p><strong><br></strong></p>", { isComposing: true });
+    expect(editor.innerHTML).toBe("<p><strong><br></strong></p>");
+  });
+
+  it("read-only editors are left alone", () => {
+    const { editor } = setup("<p><strong>bold</strong></p>", { readOnly: true });
+    selectAll(editor);
+    deleteWith(editor, "Backspace", "<p><strong><br></strong></p>");
+    expect(editor.innerHTML).toBe("<p><strong><br></strong></p>");
+  });
+
+  it("only the input that follows the deletion is cleaned up", () => {
+    const { editor, onChange } = setup("<p><strong>bold</strong></p>");
+    selectAll(editor);
+    fireEvent.keyDown(editor, { key: "Backspace" });
+    fireEvent.keyDown(editor, { key: "b" }); // another key resets the pending flag
+    editor.innerHTML = "<p><strong><br></strong></p>";
+    onChange.mockClear();
+    fireEvent.input(editor);
+    expect(editor.innerHTML).toBe("<p><strong><br></strong></p>");
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});

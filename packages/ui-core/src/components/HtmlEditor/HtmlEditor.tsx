@@ -503,6 +503,68 @@ function getActiveFormats(root: HTMLElement): ActiveFormats | null {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Full-content deletion
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Non-text content that makes the editor non-empty. */
+const MEANINGFUL_ELEMENTS = 'img, video, audio, iframe, object, embed, svg, canvas, hr, input, table';
+
+/** Whitespace and zero-width formatting placeholders are not content. */
+const NON_CONTENT_CHAR = /[\s\u200B]/;
+
+/** True when the editor has no text (ignoring whitespace/placeholders) and no media elements. */
+function isEditorContentEmpty(root: HTMLElement): boolean {
+  const text = (root.textContent ?? '').replace(/\u200B/g, '').trim();
+  return text === '' && !root.querySelector(MEANINGFUL_ELEMENTS);
+}
+
+/**
+ * True when `range` covers every piece of meaningful content in `root` (all text
+ * and media elements), i.e. deleting the selection empties the editor. Uses range
+ * boundary positions rather than the selected text, so images count too.
+ */
+function rangeCoversAllContent(range: Range, root: HTMLElement): boolean {
+  if (range.collapsed) return false;
+  if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) return false;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.nodeType === Node.TEXT_NODE) {
+      const text = n.textContent ?? '';
+      let first = 0;
+      while (first < text.length && NON_CONTENT_CHAR.test(text[first])) first++;
+      if (first === text.length) continue;
+      let last = text.length;
+      while (last > first && NON_CONTENT_CHAR.test(text[last - 1])) last--;
+      if (range.comparePoint(n, first) !== 0 || range.comparePoint(n, last) !== 0) return false;
+    } else if ((n as Element).matches(MEANINGFUL_ELEMENTS)) {
+      const parent = n.parentNode!;
+      const index = Array.prototype.indexOf.call(parent.childNodes, n);
+      if (range.comparePoint(parent, index) !== 0 || range.comparePoint(parent, index + 1) !== 0) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Remove leftover wrappers (empty lists, headings, formatting elements, zero-width
+ * placeholders) after everything was deleted. The browser's own delete command is
+ * used so the cleanup stays in the native undo history; it is repeated at most twice
+ * because an empty list first collapses to an empty block. Direct DOM removal is the
+ * fallback when editing commands are unavailable or something is still left over.
+ */
+function clearEditorContent(root: HTMLElement) {
+  const sel = window.getSelection();
+  for (let i = 0; i < 2 && sel && root.innerHTML !== '' && root.innerHTML !== '<br>'; i++) {
+    const all = document.createRange();
+    all.selectNodeContents(root);
+    sel.removeAllRanges();
+    sel.addRange(all);
+    if (typeof document.execCommand !== 'function' || !document.execCommand('delete')) break;
+  }
+  if (root.innerHTML !== '') root.innerHTML = '';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Main Component
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -715,11 +777,54 @@ export function HtmlEditor({
 
   // Ref to track if content change is from user input
   const isUserInputRef = useRef(false);
+  // Set by onKeyDown when Backspace/Delete is pressed with all content selected;
+  // consumed by the next handleInput (after the browser's native deletion).
+  const fullDeletePendingRef = useRef(false);
+  // True while clearEditorContent runs, so its own input events are ignored.
+  const isResettingRef = useRef(false);
 
   const handleInput = useCallback(
     (e: React.FormEvent<HTMLDivElement>) => {
       isUserInputRef.current = true;
-      const content = e.currentTarget.innerHTML;
+      const root = e.currentTarget;
+
+      // Everything was deleted: browsers can leave empty formatting wrappers, list
+      // containers, headings or zero-width placeholders behind and keep the typing
+      // style. Reset to the initial empty state instead.
+      // Input events fired by the cleanup's own editing commands are ignored.
+      if (isResettingRef.current) return;
+
+      if (fullDeletePendingRef.current) {
+        fullDeletePendingRef.current = false;
+        if (isEditorContentEmpty(root)) {
+          isResettingRef.current = true;
+          try {
+            clearEditorContent(root);
+          } finally {
+            isResettingRef.current = false;
+          }
+          onChange?.('');
+          setEditorState((prev) => ({ ...prev, isEmpty: true }));
+          setCurrentBlockFormat('p');
+          selectionRef.current = {};
+          setActiveFormats(NO_ACTIVE_FORMATS);
+          // Caret inside the empty editor; a new selection also drops any
+          // browser-retained typing style.
+          const sel = window.getSelection();
+          if (sel) {
+            const caret = document.createRange();
+            caret.setStart(root, 0);
+            caret.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(caret);
+          }
+          saveSelection();
+          updateActiveFormats();
+          return;
+        }
+      }
+
+      const content = root.innerHTML;
       const sanitized = sanitizeHtml(content, sanitizationConfig);
       onChange?.(sanitized);
 
@@ -730,7 +835,7 @@ export function HtmlEditor({
       // Detect and update current block format
       detectCurrentBlockFormat();
     },
-    [onChange, sanitizationConfig, detectCurrentBlockFormat]
+    [onChange, sanitizationConfig, detectCurrentBlockFormat, saveSelection, updateActiveFormats]
   );
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -1974,23 +2079,52 @@ export function HtmlEditor({
             }, 0);
           }}
           onKeyDown={(e) => {
-            // Handle Enter key to exit lists on empty list items
-            if (e.key === 'Enter') {
+            // Backspace/Delete with all content selected: let the browser delete natively,
+            // then handleInput resets the editor if it is left empty.
+            fullDeletePendingRef.current = false;
+            if (
+              (e.key === 'Backspace' || e.key === 'Delete') &&
+              !disabled && !readOnly &&
+              !e.nativeEvent.isComposing && e.keyCode !== 229
+            ) {
               const sel = window.getSelection();
-              if (sel && sel.rangeCount > 0) {
+              if (sel && sel.rangeCount > 0 && editorRef.current) {
+                fullDeletePendingRef.current = rangeCoversAllContent(sel.getRangeAt(0), editorRef.current);
+              }
+            }
+
+            // Handle Enter key to exit lists on empty list items.
+            // Only plain Enter (no Shift/Ctrl/Alt/Meta), outside IME composition, with a
+            // collapsed caret, in an editable editor; everything else keeps browser behaviour.
+            const isPlainEnter =
+              e.key === 'Enter' &&
+              !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey &&
+              !e.nativeEvent.isComposing && e.keyCode !== 229;
+            if (isPlainEnter && !disabled && !readOnly) {
+              const sel = window.getSelection();
+              if (sel && sel.rangeCount > 0 && sel.getRangeAt(0).collapsed) {
                 const range = sel.getRangeAt(0);
-                const parentLi = range.startContainer.parentElement?.closest('li');
+                const container = range.startContainer;
+                const element =
+                  container.nodeType === Node.ELEMENT_NODE
+                    ? (container as Element)
+                    : container.parentElement;
+                const parentLi = element?.closest('li');
                 
-                if (parentLi) {
-                  // Check if the list item is empty or only has whitespace
-                  const text = parentLi.textContent?.trim() || '';
-                  if (text === '') {
+                if (parentLi && editorRef.current?.contains(parentLi)) {
+                  // Check if the list item is empty or only has whitespace. Zero-width
+                  // spaces are formatting placeholders (see applyFormat), not content.
+                  const text = (parentLi.textContent ?? '')
+                    .replace(/\u200B/g, '')
+                    .trim();
+                  if (
+                    text === '' &&
+                    !parentLi.querySelector('img, figure, ul, ol')
+                  ) {
                     // Exit the list by converting empty li to paragraph
                     e.preventDefault();
                     
-                    const ul = parentLi.closest('ul');
-                    const ol = parentLi.closest('ol');
-                    const list = ul || ol;
+                    const list = parentLi.closest('ul, ol');
                     
                     if (list && list.parentElement) {
                       // Create a new paragraph after the list
@@ -2017,6 +2151,8 @@ export function HtmlEditor({
                       
                       // Trigger input event to update value
                       handleInput({ currentTarget: editorRef.current } as any);
+                      saveSelection();
+                      updateActiveFormats();
                     }
                   }
                 }
