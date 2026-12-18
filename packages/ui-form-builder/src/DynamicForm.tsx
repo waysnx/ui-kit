@@ -460,24 +460,61 @@ function DynamicFormInner({
     return resolveField(settings.fieldName, merged, formData[settings.fieldName], (val) => handleChange(settings.fieldName!, val), required, isDisabled, fieldError);
   };
 
+  /**
+   * Type guard: validates that size is a valid column size (integer 1-12)
+   */
+  const isValidColumnSize = (size: unknown): size is number => {
+    return (
+      typeof size === 'number' &&
+      Number.isInteger(size) &&
+      size >= 1 &&
+      size <= 12
+    );
+  };
+
+  /**
+   * Resolves column size using priority:
+   * 1. If explicitly provided in FormLayout cell settings: return it if valid, otherwise 12
+   * 2. If not explicitly provided, check schema property: return it if valid, otherwise 12
+   * 3. If neither is provided, default to 12
+   */
+  const resolveColumnSize = (cell: GridCell): number => {
+    const explicitSize = cell.settings['x-col-size'];
+
+    // Priority 1: Check explicit cell settings
+    // If present (even if invalid), do not fall back to schema
+    if (explicitSize !== undefined) {
+      return isValidColumnSize(explicitSize) ? explicitSize : 12;
+    }
+
+    // Priority 2: Check schema property (only if explicit size not provided)
+    const schemaSize = cell.settings.fieldName
+      ? schema.properties[cell.settings.fieldName]?.['x-col-size']
+      : undefined;
+
+    return isValidColumnSize(schemaSize) ? schemaSize : 12;
+  };
+
   const renderCell = (cell: GridCell, index: number) => {
     if (cell.nestedGrid) {
+      const colSize = resolveColumnSize(cell);
       return (
-        <div key={index} className="wx-df-col wx-df-col-12">
+        <div key={index} className={`wx-df-col wx-df-col-${colSize}`}>
           {renderLayout(cell.nestedGrid, true)}
         </div>
       );
     }
     if (cell.settings.text && !cell.settings.fieldName) {
+      const colSize = resolveColumnSize(cell);
       return (
-        <div key={index} className={`wx-df-col wx-df-col-${cell.settings['x-col-size'] || 12} ${cell.settings.cssClass || ''}`}>
+        <div key={index} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`}>
           <div>{cell.settings.text}</div>
         </div>
       );
     }
     const field = resolveCell(cell);
     if (!field) return null;
-    const colSize = cell.settings['x-col-size'] || 12;
+    const colSize = resolveColumnSize(cell);
     if (cell.settings.controlType === 'hidden') {
       return <React.Fragment key={index}>{field.component}</React.Fragment>;
     }

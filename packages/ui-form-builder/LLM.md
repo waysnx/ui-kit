@@ -239,6 +239,112 @@ export function InvoiceForm() {
 
 ---
 
+## Column Layout — 12-column grid system
+
+Forms use a 12-column grid. Control field width with `x-col-size` (valid: 1–12). **Fields must be in the same FormLayout row to appear side by side.** Fields with sizes summing to 12 occupy the full available row width, including gaps. Fields with sizes summing to more than 12 wrap onto the next line.
+
+### Column-size resolution
+
+Column size is resolved with this priority:
+
+1. If `x-col-size` is explicitly set in FormLayout cell settings:
+   - Valid (integer 1–12) → use that value
+   - Invalid (0, 13, 4.5, -1, null) → default to 12
+
+2. If the FormLayout value is undefined or not provided, check schema property `x-col-size`:
+   - Valid (integer 1–12) → use that value
+   - Invalid → default to 12
+
+3. If neither is set → default to 12 (full width)
+
+Explicitly provided invalid FormLayout sizes do NOT fall back to schema values; they default to 12.
+
+### Schema-level sizing
+
+Add `x-col-size` to schema properties:
+
+```tsx
+{
+  type: 'object',
+  properties: {
+    firstName: { type: 'string', title: 'First Name', 'x-col-size': 6 },
+    lastName: { type: 'string', title: 'Last Name', 'x-col-size': 6 },
+  },
+}
+```
+
+Then place both in the same FormLayout row to display side by side:
+
+```tsx
+{
+  rows: [
+    {
+      cells: [
+        { settings: { fieldName: 'firstName' } },
+        { settings: { fieldName: 'lastName' } },
+      ],
+    },
+  ],
+  // ...
+}
+```
+
+Each appears 50% width because schema defines 6 columns each.
+
+### FormLayout-level sizing
+
+Override or add sizing in cell settings:
+
+```tsx
+{
+  rows: [
+    {
+      cells: [
+        { settings: { fieldName: 'firstName', 'x-col-size': 4 } },
+        { settings: { fieldName: 'lastName', 'x-col-size': 8 } },
+      ],
+    },
+  ],
+  settings: { /* ... */ },
+}
+```
+
+**FormLayout cell settings take precedence** over schema values. First Name uses 4 columns (approximately 33%), and Last Name uses 8 columns (approximately 67%), regardless of schema sizes. Actual field widths account for the row gap.
+
+### Nested grids
+
+Nested grids (field groups) also respect `x-col-size`:
+
+```tsx
+{
+  settings: { 'x-col-size': 6 },
+  nestedGrid: {
+    rows: [ /* ... */ ],
+    settings: { fieldGroup: 'Personal Information' },
+  },
+}
+```
+
+Place multiple nested grids in the same row with appropriate sizes to display side by side.
+
+### Common patterns
+
+| Sizes | Columns | Total |
+|-------|---------|-------|
+| 6, 6 | 50%, 50% | 12 |
+| 4, 4, 4 | 33%, 33%, 33% | 12 |
+| 3, 3, 3, 3 | 25%, 25%, 25%, 25% | 12 |
+| 8, 4 | 67%, 33% | 12 |
+| 9, 3 | 75%, 25% | 12 |
+| 5, 7 | ~42%, ~58% | 12 |
+| 3, 6, 3 | 25%, 50%, 25% | 12 |
+| 12 | 100% | 12 |
+| 6, 7 | ~50%, ~58% | 13 (wraps) |
+
+Percentages represent nominal column proportions. Actual column widths account for the existing 1rem row gap.
+
+---
+
 ## FormArray — repeatable sections
 
 ```tsx
