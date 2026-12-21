@@ -137,6 +137,21 @@ export function Example() {
 }
 ```
 
+## Selection value contracts
+
+Standalone `Select` and standalone MultiSelect emit string values, even when `SelectOption.value` is numeric. Schema-driven form fields opt into typed values with `preserveValueType`:
+
+```tsx
+<Select
+  preserveValueType
+  options={[{ label: "One", value: 1 }]}
+  value={1}
+  onChange={(value) => console.log(value)}
+/>
+```
+
+Use `placeholder` to replace the default translated placeholder. Disabled Select controls cannot open or change their selection. A Checkbox with `groupLabel` renders Checkbox Group mode even while options are loading or empty; omit `groupLabel` for a standalone boolean Checkbox.
+
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech

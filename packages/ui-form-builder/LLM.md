@@ -36,9 +36,61 @@ When building ANY form in an application that uses this library, you MUST:
 
 **Functions:** `schemaToFormFields`, `resolveField`, `evaluateCondition`, `evaluateConditions`, `shouldShowField`, `shouldDisableField`, `shouldRequireField`
 
-**Types:** `JSONSchema`, `JSONSchemaProperty`, `FormFieldConfig`, `ControlCondition`, `FormLayout`, `GridRow`, `GridCell`, `CellSettings`, `RowSettings`, `LayoutSettings`, `LayoutButton`
+**Types:** `JSONSchema`, `JSONSchemaProperty`, `FormOption`, `OptionValue`, `FetchOptions`, `FormFieldConfig`, `ControlCondition`, `FormLayout`, `GridRow`, `GridCell`, `CellSettings`, `RowSettings`, `LayoutSettings`, `LayoutButton`
 
 ---
+
+## Selectable fields and component resolution
+
+Option data and component selection are resolved independently.
+
+Component priority is:
+
+1. schema `x-component`
+2. layout cell `controlType` when the schema has no `x-component`
+3. automatic inference from selectable data
+4. schema `type` and `format`
+
+For static data, the precedence is `options`, flat selectable `x-data`, then `enum` or `items.enum`. Static options use `{ label, value }`; enum values can be strings or numbers and `x-enum-labels` changes only their labels. Hierarchical data is not inferred as flat options and should be used with `x-component: 'tree'`.
+
+Default inference uses Select for scalar selectable fields and multi-select Select for array selectable fields. Radio is only used when explicitly configured. Explicit `select`, `radio`, `checkbox-group`, `multiselect`, and `autocomplete` controls remain their configured type even when options are empty or loading. `checkbox` is a single boolean control for boolean schema fields and a checkbox group for array fields.
+
+Standalone ui-core Select emits strings and string arrays by default. Form-builder Select and MultiSelect use `preserveValueType` so numeric IDs remain numbers and numeric/string IDs remain distinct. `x-placeholder` is passed to supported option controls. Autocomplete retains its label-based `onChange` contract; xref selection returns the display label, not the xref ID.
+
+```tsx
+const schema: JSONSchema = {
+  type: 'object',
+  properties: {
+    state: { type: 'string', options: [
+      { label: 'Active', value: 'active' },
+      { label: 'Inactive', value: 'inactive' },
+    ] },
+    tags: { type: 'array', items: { type: 'string', enum: ['ui', 'api'] } },
+    choice: { type: 'string', enum: ['a', 'b'], 'x-component': 'radio' },
+  },
+};
+```
+
+Layout cells can provide the same option settings (`options`, `x-data`, `x-enum-labels`, `x-xref-url`, `x-xref-id-prop`, `x-xref-display-prop`, `x-placeholder`, and `x-searchable`). This supports a normal string schema property with `controlType: 'select'` and layout-only options. A schema `x-component` takes precedence over the layout control type. Select and Radio keep scalar values; Checkbox Group and MultiSelect keep array values; boolean Checkbox keeps a boolean value.
+
+Static precedence determines the initial options passed to the control. If xref settings and a fetch callback are also present, the existing ui-core behavior is preserved: Select/MultiSelect loads xref data, while Radio, Checkbox Group, and Autocomplete load xref data when the static list is empty.
+
+### Dynamic xref options
+
+Provide an optional `fetchOptions` callback to `DynamicForm` or to `schemaToFormFields`:
+
+```tsx
+<DynamicForm
+  schema={schema}
+  formLayout={layout}
+  fetchOptions={async (url) => (await fetch(url)).json()}
+/>
+```
+
+The callback receives the configured `x-xref-url`. The existing ui-core controls perform the cached request and map each response item using `x-xref-id-prop` and `x-xref-display-prop`. The form builder does not add authentication headers or hardcode API behavior. `FormArray` passes the callback to nested fields.
+
+---
+
 
 ## DynamicForm — Minimal example
 
@@ -204,10 +256,11 @@ export function InvoiceForm() {
 | `input` | `password` | Password input |
 | `input` | `date` | DatePicker |
 | `textarea` | — | Textarea |
-| `select` | — | Dropdown (needs `enum` in schema or `x-data`) |
-| `multiselect` | — | Multi-select dropdown with checkboxes + Select All (needs `enum` in schema or `x-data`) |
+| `select` | — | Dropdown (uses `options`, flat `x-data`, `enum`, `items.enum`, or xref data) |
+| `multiselect` | — | Multi-select dropdown with checkboxes + Select All |
 | `autocomplete` | — | Searchable dropdown |
-| `checkbox` | — | Checkbox(es) |
+| `checkbox-group` | — | Checkbox group with array values |
+| `checkbox` | — | Boolean checkbox or array checkbox group |
 | `radio` | — | Radio group |
 | `toggle` | — | Switch/toggle |
 | `slider` | — | Range slider |
@@ -234,6 +287,13 @@ export function InvoiceForm() {
 | `x-columns` | `number` | Grid columns for radio/checkbox |
 | `x-rows` | `number` | Rows for textarea |
 | `x-searchable` | `boolean` | Searchable select |
+| `options` | `{ label, value }[]` | Static option list; takes precedence over flat `x-data` and enum |
+| `x-data` | `unknown[]` | Flat `{ label, value }` data; hierarchical data is not auto-treated as options |
+| `x-enum-labels` | `string[]` | Labels for enum values |
+| `x-xref-url` | `string` | Dynamic option URL |
+| `x-xref-id-prop` | `string` | Response property used as option value |
+| `x-xref-display-prop` | `string` | Response property used as option label |
+| `x-placeholder` | `string` | Field placeholder where supported |
 | `x-date-format` | `string` | e.g. `"dd/MM/yyyy"` |
 | `cssClass` | `string` | CSS class on cell |
 

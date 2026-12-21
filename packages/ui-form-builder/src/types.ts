@@ -1,10 +1,19 @@
 import React from 'react';
 
+export type OptionValue = string | number;
+
+export interface FormOption {
+  label: string;
+  value: OptionValue;
+}
+
+export type FetchOptions = (url: string) => Promise<any[]>;
+
 export interface JSONSchemaProperty {
   type: string;
   title?: string;
   description?: string;
-  enum?: string[];
+  enum?: OptionValue[];
   format?: string;
   minLength?: number;
   maxLength?: number;
@@ -22,6 +31,7 @@ export interface JSONSchemaProperty {
   'x-component'?: string;
 
   // Data & options
+  options?: FormOption[];
   'x-data'?: any;
   'x-enum-labels'?: string[];
   'x-xref-url'?: string;
@@ -149,6 +159,15 @@ export interface CellSettings {
   inputType?: string;
   'x-col-size'?: number;
   'x-columns'?: number;
+  'x-rows'?: number;
+  'x-enum-labels'?: string[];
+  'x-data'?: any;
+  options?: FormOption[];
+  'x-xref-url'?: string;
+  'x-xref-id-prop'?: string;
+  'x-xref-display-prop'?: string;
+  'x-placeholder'?: string;
+  'x-searchable'?: boolean;
   required?: boolean;
   readonly?: boolean;
   disabled?: boolean;

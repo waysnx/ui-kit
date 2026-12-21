@@ -56,6 +56,112 @@ export const Default: Story = {
   },
 };
 
+export const OptionSources: Story = {
+  render: () => {
+    const schema: JSONSchema = {
+      type: 'object',
+      properties: {
+        status: { type: 'string', title: 'Status', enum: ['active', 'inactive'] },
+        layoutState: { type: 'string', title: 'Layout-only state' },
+        region: {
+          type: 'string',
+          title: 'Region',
+          options: [
+            { label: 'North', value: 'north' },
+            { label: 'South', value: 'south' },
+          ],
+        },
+        category: {
+          type: 'string',
+          title: 'Category',
+          'x-data': [
+            { label: 'Product', value: 'product' },
+            { label: 'Service', value: 'service' },
+          ],
+        },
+        country: {
+          type: 'string',
+          title: 'Country',
+          'x-xref-url': '/countries',
+          'x-xref-id-prop': 'id',
+          'x-xref-display-prop': 'name',
+        },
+        priority: {
+          type: 'string',
+          title: 'Priority',
+          enum: ['low', 'high'],
+          'x-component': 'radio',
+        },
+        permissions: {
+          type: 'array',
+          title: 'Permissions',
+          items: { type: 'string', enum: ['read', 'write'] },
+        },
+        tags: {
+          type: 'array',
+          title: 'Tags',
+          options: [
+            { label: 'UI', value: 'ui' },
+            { label: 'API', value: 'api' },
+          ],
+        },
+        assignee: {
+          type: 'string',
+          title: 'Assignee',
+          'x-component': 'autocomplete',
+          options: [
+            { label: 'Alex', value: 'alex' },
+            { label: 'Sam', value: 'sam' },
+          ],
+        },
+      },
+    };
+
+    const layout: FormLayout = {
+      rows: [
+        { cells: [
+          { settings: { fieldName: 'status', 'x-col-size': 3 } },
+          { settings: { fieldName: 'region', controlType: 'select', 'x-col-size': 3 } },
+          { settings: { fieldName: 'category', controlType: 'select', 'x-col-size': 3 } },
+          { settings: { fieldName: 'country', controlType: 'select', 'x-col-size': 3 } },
+        ] },
+        { cells: [
+          // Schema x-component wins over this layout controlType.
+          { settings: { fieldName: 'priority', controlType: 'select', 'x-col-size': 4 } },
+          { settings: { fieldName: 'permissions', controlType: 'checkbox-group', 'x-col-size': 4 } },
+          { settings: { fieldName: 'tags', controlType: 'multiselect', 'x-col-size': 4 } },
+        ] },
+        { cells: [
+          { settings: {
+            fieldName: 'layoutState',
+            controlType: 'select',
+            options: [
+              { label: 'Active', value: 'active' },
+              { label: 'Inactive', value: 'inactive' },
+            ],
+            'x-col-size': 6,
+          } },
+          { settings: { fieldName: 'assignee', controlType: 'autocomplete', 'x-col-size': 6 } },
+        ] },
+      ],
+      settings: { ...DEFAULT_LAYOUT_SETTINGS },
+    };
+
+    return (
+      <div style={{ width: 800 }}>
+        <DynamicForm
+          schema={schema}
+          formLayout={layout}
+          fetchOptions={async (url) => url === '/countries'
+            ? [{ id: 'in', name: 'India' }, { id: 'us', name: 'United States' }]
+            : []}
+          onSubmit={(data) => console.log('Submitted:', data)}
+        />
+      </div>
+    );
+  },
+};
+
 /**
  * Demonstrates the 12-column layout system with multiple sizing scenarios.
  * 

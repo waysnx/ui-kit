@@ -8,14 +8,18 @@ export interface SelectOption {
   value: string | number;
 }
 
-export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'multiple' | 'onChange' | 'onError'> {
+export type SelectValue = string | number | Array<string | number>;
+
+export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'multiple' | 'onChange' | 'onError' | 'value'> {
   label?: string;
   options?: SelectOption[];
   multiple?: boolean;
   showSelectAll?: boolean;
   searchable?: boolean;
+  placeholder?: string;
   value?: string | string[];
   onChange?: (value: string | string[]) => void;
+  preserveValueType?: false;
 
   // Dynamic options fetching (x-xref pattern)
   fetchOptions?: (url: string) => Promise<any[]>;
@@ -33,31 +37,49 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   testId?: string;
 }
 
-export function Select({
-  label,
-  options: propOptions,
-  multiple,
-  showSelectAll,
-  searchable = false,
-  value,
-  onChange,
-  fetchOptions,
-  xrefUrl,
-  xrefIdProp,
-  xrefDisplayProp,
-  onLoadStart,
-  onLoadEnd,
-  onError,
-  error,
-  testId,
-  ...r
-}: SelectProps) {
+export interface TypedSelectProps extends Omit<SelectProps, 'preserveValueType' | 'value' | 'onChange'> {
+  preserveValueType: true;
+  value?: SelectValue;
+  onChange?: (value: SelectValue) => void;
+}
+
+export function Select(props: SelectProps | TypedSelectProps) {
+  const {
+    label,
+    options: propOptions,
+    multiple,
+    showSelectAll,
+    searchable = false,
+    placeholder,
+    value,
+    fetchOptions,
+    xrefUrl,
+    xrefIdProp,
+    xrefDisplayProp,
+    onLoadStart,
+    onLoadEnd,
+    onError,
+    error,
+    testId,
+  } = props;
+  const disabled = Boolean(props.disabled);
   const [options, setOptions] = useState<SelectOption[]>(propOptions || []);
   const [loading, setLoading] = useState(false);
   const { t } = useTranslation();
-  const [selectedValues, setSelectedValues] = useState<string[]>(
-    Array.isArray(value) ? value : value ? [value] : []
+  const [selectedValues, setSelectedValues] = useState<Array<string | number>>(
+    Array.isArray(value) ? value : value !== undefined && value !== '' ? [value] : []
   );
+
+  useEffect(() => {
+    const nextValues = Array.isArray(value) ? value : value !== undefined && value !== '' ? [value] : [];
+    setSelectedValues((previousValues) => {
+      if (previousValues.length === nextValues.length && previousValues.every((previous, index) => previous === nextValues[index])) {
+        return previousValues;
+      }
+      return nextValues;
+    });
+  }, [value]);
+
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [focusedIndex, setFocusedIndex] = useState(-1);
@@ -65,7 +87,25 @@ export function Select({
   const searchRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
   const reactId = useId();
+  const r = props as SelectProps;
   const selectId = r.id || `wx-select-${reactId}`;
+
+  const emitChange = (nextValue: SelectValue) => {
+    if (props.preserveValueType) {
+      props.onChange?.(nextValue);
+    } else {
+      props.onChange?.(
+        Array.isArray(nextValue)
+          ? nextValue.map(String)
+          : String(nextValue)
+      );
+    }
+  };
+
+  const matchesValue = (left: unknown, right: unknown) =>
+    props.preserveValueType
+      ? left === right
+      : String(left) === String(right);
 
   // Fetch options dynamically if xref properties are provided
   useEffect(() => {
@@ -105,6 +145,14 @@ export function Select({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (disabled) {
+      setIsOpen(false);
+      setSearchTerm('');
+      setFocusedIndex(-1);
+    }
+  }, [disabled]);
+
   // Focus search input when dropdown opens
   useEffect(() => {
     if (isOpen && searchable && searchRef.current) {
@@ -112,7 +160,43 @@ export function Select({
     }
   }, [isOpen, searchable]);
 
+  const filteredOptions = searchTerm
+    ? options.filter((o) => o.label.toLowerCase().includes(searchTerm.toLowerCase()))
+    : options;
+
+  const handleSingleSelect = (optionValue: string | number) => {
+    if (disabled || loading) return;
+    emitChange(optionValue);
+    setIsOpen(false);
+    setSearchTerm('');
+  };
+
+  const handleCheckboxChange = (optionValue: string | number) => {
+    if (disabled || loading) return;
+    const hasValue = selectedValues.some((value) => matchesValue(value, optionValue));
+    const newValues = hasValue
+      ? selectedValues.filter((value) => !matchesValue(value, optionValue))
+      : [...selectedValues, optionValue];
+    setSelectedValues(newValues);
+    emitChange(newValues);
+  };
+
+  const handleSelectAll = () => {
+    if (disabled || loading) return;
+    const allValues = options.map((o: SelectOption) => o.value);
+    const newValues = selectedValues.length === options.length ? [] : allValues;
+    setSelectedValues(newValues);
+    emitChange(newValues);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled || loading) {
+      if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+        e.preventDefault();
+      }
+      return;
+    }
+
     if (!isOpen) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
         e.preventDefault();
@@ -141,9 +225,9 @@ export function Select({
         e.preventDefault();
         if (focusedIndex >= 0 && filteredOptions[focusedIndex]) {
           if (multiple) {
-            handleCheckboxChange(String(filteredOptions[focusedIndex].value));
+            handleCheckboxChange(filteredOptions[focusedIndex].value);
           } else {
-            handleSingleSelect(String(filteredOptions[focusedIndex].value));
+            handleSingleSelect(filteredOptions[focusedIndex].value);
           }
         }
         break;
@@ -155,42 +239,20 @@ export function Select({
     }
   };
 
-  const filteredOptions = searchTerm
-    ? options.filter((o) => o.label.toLowerCase().includes(searchTerm.toLowerCase()))
-    : options;
-
-  const handleSingleSelect = (optionValue: string) => {
-    onChange?.(optionValue);
-    setIsOpen(false);
-    setSearchTerm('');
-  };
-
-  const handleCheckboxChange = (optionValue: string) => {
-    const newValues = selectedValues.includes(optionValue)
-      ? selectedValues.filter((v: string) => v !== optionValue)
-      : [...selectedValues, optionValue];
-    setSelectedValues(newValues);
-    onChange?.(newValues);
-  };
-
-  const handleSelectAll = () => {
-    const allValues = options.map((o: SelectOption) => String(o.value));
-    const newValues = selectedValues.length === options.length ? [] : allValues;
-    setSelectedValues(newValues);
-    onChange?.(newValues);
-  };
-
   const getDisplayText = () => {
-    if (selectedValues.length === 0) return t('select.placeholder');
+    if (selectedValues.length === 0) return placeholder ?? t('select.placeholder');
     if (selectedValues.length === options.length) return t('select.selectAll');
     return `${selectedValues.length} selected`;
   };
 
   const getSingleDisplayText = () => {
-    if (!value) return t('select.placeholder');
-    const found = options.find((o: SelectOption) => String(o.value) === String(value));
-    return found ? found.label : t('select.placeholder');
+    if (value === undefined || value === null || value === '') return placeholder ?? t('select.placeholder');
+    const found = options.find((o: SelectOption) => matchesValue(o.value, value));
+    return found ? found.label : placeholder ?? t('select.placeholder');
   };
+
+  const triggerAriaExpanded = isOpen && !disabled && !loading;
+  const triggerTabIndex = disabled ? -1 : 0;
 
   // Single select -- custom dropdown (non-searchable)
   if (!multiple && !searchable) {
@@ -200,30 +262,35 @@ export function Select({
         <div
           ref={triggerRef}
           id={selectId}
-          className={`wx-select-multi ${loading ? 'wx-select-loading' : ''} ${r.disabled ? 'wx-select-disabled' : ''}`}
-          onClick={() => !loading && !r.disabled && setIsOpen(!isOpen)}
+          className={`wx-select-multi ${loading ? 'wx-select-loading' : ''} ${disabled ? 'wx-select-disabled' : ''}`}
+          onClick={() => {
+            if (!loading && !disabled) {
+              setIsOpen(!isOpen);
+            }
+          }}
           onKeyDown={handleKeyDown}
           role="combobox"
-          aria-expanded={isOpen}
+          aria-disabled={disabled || loading}
+          aria-expanded={triggerAriaExpanded}
           aria-haspopup="listbox"
           aria-controls={`${selectId}-listbox`}
-          tabIndex={r.disabled ? -1 : 0}
+          tabIndex={triggerTabIndex}
         >
           <span>{loading ? t('general.loading') : getSingleDisplayText()}</span>
           <span className="wx-select-arrow" aria-hidden="true" />
         </div>
-        {isOpen && !loading && (
+        {isOpen && !loading && !disabled && (
           <div className="wx-select-dropdown" id={`${selectId}-listbox`} role="listbox">
             {options.length === 0 && (
               <div className="wx-select-no-options">{t('select.noOptions')}</div>
             )}
             {options.map((option: SelectOption, index: number) => (
               <div
-                key={option.value}
-                className={`wx-select-option ${String(option.value) === String(value) ? 'wx-select-option--selected' : ''} ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}
-                onClick={() => handleSingleSelect(String(option.value))}
+                key={`${typeof option.value}:${String(option.value)}`}
+                className={`wx-select-option ${matchesValue(option.value, value) ? 'wx-select-option--selected' : ''} ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}
+                onClick={() => handleSingleSelect(option.value)}
                 role="option"
-                aria-selected={String(option.value) === String(value)}
+                aria-selected={matchesValue(option.value, value)}
               >
                 <span>{option.label}</span>
               </div>
@@ -243,19 +310,24 @@ export function Select({
         <div
           ref={triggerRef}
           id={selectId}
-          className={`wx-select-multi ${loading ? 'wx-select-loading' : ''}`}
-          onClick={() => !loading && !r.disabled && setIsOpen(!isOpen)}
+          className={`wx-select-multi ${loading ? 'wx-select-loading' : ''} ${disabled ? 'wx-select-disabled' : ''}`}
+          onClick={() => {
+            if (!loading && !disabled) {
+              setIsOpen(!isOpen);
+            }
+          }}
           onKeyDown={handleKeyDown}
           role="combobox"
-          aria-expanded={isOpen}
+          aria-disabled={disabled || loading}
+          aria-expanded={triggerAriaExpanded}
           aria-haspopup="listbox"
           aria-controls={`${selectId}-listbox`}
-          tabIndex={r.disabled ? -1 : 0}
+          tabIndex={triggerTabIndex}
         >
           <span>{loading ? t('general.loading') : getSingleDisplayText()}</span>
           <span className="wx-select-arrow" aria-hidden="true" />
         </div>
-        {isOpen && !loading && (
+        {isOpen && !loading && !disabled && (
           <div className="wx-select-dropdown" id={`${selectId}-listbox`} role="listbox">
             <div className="wx-select-search">
               <input
@@ -274,11 +346,11 @@ export function Select({
             )}
             {filteredOptions.map((option: SelectOption, index: number) => (
               <div
-                key={option.value}
-                className={`wx-select-option ${String(option.value) === String(value) ? 'wx-select-option--selected' : ''} ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}
-                onClick={() => handleSingleSelect(String(option.value))}
+                key={`${typeof option.value}:${String(option.value)}`}
+                className={`wx-select-option ${matchesValue(option.value, value) ? 'wx-select-option--selected' : ''} ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}
+                onClick={() => handleSingleSelect(option.value)}
                 role="option"
-                aria-selected={String(option.value) === String(value)}
+                aria-selected={matchesValue(option.value, value)}
               >
                 <span>{option.label}</span>
               </div>
@@ -297,19 +369,24 @@ export function Select({
       <div
         ref={triggerRef}
         id={selectId}
-        className={`wx-select-multi ${loading ? 'wx-select-loading' : ''}`}
-        onClick={() => !loading && setIsOpen(!isOpen)}
+        className={`wx-select-multi ${loading ? 'wx-select-loading' : ''} ${disabled ? 'wx-select-disabled' : ''}`}
+        onClick={() => {
+          if (!loading && !disabled) {
+            setIsOpen(!isOpen);
+          }
+        }}
         onKeyDown={handleKeyDown}
         role="combobox"
-        aria-expanded={isOpen}
+        aria-disabled={disabled || loading}
+        aria-expanded={triggerAriaExpanded}
         aria-haspopup="listbox"
         aria-controls={`${selectId}-listbox`}
-        tabIndex={r.disabled ? -1 : 0}
+        tabIndex={triggerTabIndex}
       >
         <span>{loading ? t('general.loading') : getDisplayText()}</span>
         <span className="wx-select-arrow" aria-hidden="true" />
       </div>
-      {isOpen && !loading && (
+      {isOpen && !loading && !disabled && (
         <div className="wx-select-dropdown" id={`${selectId}-listbox`} role="listbox" aria-multiselectable="true">
           {searchable && (
             <div className="wx-select-search">
@@ -331,6 +408,7 @@ export function Select({
                 type="checkbox"
                 checked={selectedValues.length === options.length}
                 onChange={handleSelectAll}
+                disabled={disabled || loading}
                 aria-label="Select all options"
               />
               <span>{t('select.selectAll')}</span>
@@ -340,11 +418,12 @@ export function Select({
             <div className="wx-select-no-options">{t('select.noOptions')}</div>
           )}
           {filteredOptions.map((option: SelectOption, index: number) => (
-            <label key={option.value} className={`wx-select-option ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}>
+            <label key={`${typeof option.value}:${String(option.value)}`} className={`wx-select-option ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}>
               <input
                 type="checkbox"
-                checked={selectedValues.includes(String(option.value))}
-                onChange={() => handleCheckboxChange(String(option.value))}
+                checked={selectedValues.some((value) => matchesValue(value, option.value))}
+                onChange={() => handleCheckboxChange(option.value)}
+                disabled={disabled || loading}
                 aria-label={option.label}
               />
               <span>{option.label}</span>

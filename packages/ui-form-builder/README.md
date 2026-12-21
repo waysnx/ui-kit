@@ -67,6 +67,83 @@ export function Example() {
 }
 ```
 
+## Option-based fields
+
+Selectable fields use these static data sources in this order:
+
+1. `options`
+2. flat selectable `x-data`
+3. `enum` or `items.enum`
+
+`options` and flat `x-data` entries use `{ label, value }`. Enum values may be strings or numbers, and `x-enum-labels` supplies labels without changing the stored values. Hierarchical `x-data` is reserved for an explicit `tree` component.
+
+Component resolution is independent from option resolution. The priority is schema `x-component`, layout `controlType`, automatic inference from selectable data, then the schema type/format. A scalar selectable field defaults to `Select`; an array with selectable data defaults to a multi-select `Select`. Radio is never selected automatically based on option count.
+
+```tsx
+const schema: JSONSchema = {
+  type: "object",
+  properties: {
+    state: {
+      type: "string",
+      title: "State / Province",
+      options: [
+        { label: "Active", value: "active" },
+        { label: "Inactive", value: "inactive" },
+      ],
+    },
+    tags: {
+      type: "array",
+      items: { type: "string", enum: ["ui", "api"] },
+      "x-component": "multiselect",
+    },
+    approval: {
+      type: "string",
+      enum: ["yes", "no"],
+      "x-component": "radio",
+    },
+  },
+};
+```
+
+Supported explicit option components are `select`, `radio`, `checkbox-group` (or `checkbox` for an array), `multiselect`, and `autocomplete`. Option-based components remain selected when their option list is empty or loading. A boolean `checkbox` remains a single boolean control. Checkbox groups and multiselects use array values; Select and Radio use scalar values. Numeric option values remain numeric.
+
+The standalone ui-core Select emits strings and string arrays by default. Form-builder Select and MultiSelect fields opt into typed values with `preserveValueType`, so numeric IDs remain numbers and numeric/string IDs remain distinct. `x-placeholder` is passed to Select, MultiSelect, and Autocomplete. Autocomplete keeps its existing label-based `onChange` contract, so selecting an xref item returns the display label rather than the xref ID.
+
+### Dynamic xref options
+
+Pass the same callback used by the underlying ui-core controls through `DynamicForm`. The form builder does not add API endpoints or authentication behavior.
+
+```tsx
+<DynamicForm
+  schema={schema}
+  formLayout={layout}
+  fetchOptions={async (url) => {
+    const response = await fetch(url);
+    return response.json();
+  }}
+/>
+```
+
+Configure the schema or layout cell with `x-xref-url`, `x-xref-id-prop`, and `x-xref-display-prop`:
+
+```tsx
+const schema = {
+  type: "object",
+  properties: {
+    country: {
+      type: "string",
+      "x-xref-url": "/countries",
+      "x-xref-id-prop": "id",
+      "x-xref-display-prop": "name",
+    },
+  },
+};
+```
+
+Layout settings can provide `options`, `x-data`, `x-enum-labels`, xref properties, `x-placeholder`, and `x-searchable` when the schema property does not contain them. Schema `x-component` always wins over layout `controlType`; for example, a schema Radio remains Radio when its layout cell says `select`. Layout-only `controlType: "select"` therefore works for a normal string field without an enum.
+
+The static precedence above determines the options passed to a control. When xref settings and a fetch callback are also present, existing ui-core behavior remains component-specific: Select/MultiSelect loads xref data, while Radio, Checkbox Group, and Autocomplete load xref data when the static list is empty.
+
 ## Column Layout
 
 Forms use a 12-column grid layout. Control field width using the `x-col-size` property (1–12). **Fields must belong to the same FormLayout row to appear side by side.**

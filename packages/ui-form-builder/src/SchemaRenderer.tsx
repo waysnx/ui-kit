@@ -1,4 +1,4 @@
-import type { JSONSchema, FormFieldConfig } from './types';
+import type { JSONSchema, FormFieldConfig, FetchOptions } from './types';
 import { resolveField } from './DynamicField';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 
@@ -11,6 +11,7 @@ export function schemaToFormFields(
   schema: JSONSchema,
   formData: Record<string, any> = {},
   onChange: (name: string, value: any) => void = () => {},
+  fetchOptions?: FetchOptions,
 ): FormFieldConfig[] {
   const fields: FormFieldConfig[] = [];
   const requiredFields = schema.required || [];
@@ -36,6 +37,8 @@ export function schemaToFormFields(
       (val) => onChange(name, val),
       required,
       isDisabled,
+      undefined,
+      fetchOptions,
     );
 
     fields.push(field);

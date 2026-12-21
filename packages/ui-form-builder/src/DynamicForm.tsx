@@ -9,12 +9,21 @@ import type {
   GridCell,
   CellSettings,
   FormFieldConfig,
+  FetchOptions,
 } from './types';
 import { DEFAULT_LAYOUT_SETTINGS } from './types';
 import { resolveField } from './DynamicField';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import { FORM_BUILDER_API_URL } from './config';
 import './DynamicForm.css';
+
+interface FieldTranslation {
+  label?: string;
+  placeholder?: string;
+  helpText?: string;
+  validation?: Record<string, string>;
+  options?: Record<string, string>;
+}
 
 function DismissibleInfo({ text, dismissLabel }: { text: string; dismissLabel: string }) {
   const [dismissed, setDismissed] = useState(false);
@@ -49,7 +58,7 @@ export interface DynamicFormProps {
    * Field-level translations. Keys are field names, values contain translated text.
    * Example: { firstName: { label: 'Nombre', placeholder: 'Ingrese nombre' } }
    */
-  translations?: Record<string, { label?: string; placeholder?: string; helpText?: string; validation?: Record<string, string>; options?: Record<string, string> }>;
+  translations?: Record<string, FieldTranslation>;
   /**
    * Whether to show the top-level error summary block when form validation fails on submit.
    * Individual fields always show their own inline error messages regardless of this setting.
@@ -59,6 +68,8 @@ export interface DynamicFormProps {
   showErrorSummary?: boolean;
   /** Test ID for targeting the form element in tests */
   testId?: string;
+  /** Fetches dynamic xref options for option-based fields. */
+  fetchOptions?: FetchOptions;
 }
 
 function mapControlType(cellSettings: CellSettings): string | undefined {
@@ -68,7 +79,7 @@ function mapControlType(cellSettings: CellSettings): string | undefined {
     hidden: 'hidden', textarea: 'textarea', select: 'select', multiselect: 'multiselect',
     autocomplete: 'autocomplete', 'auto-complete': 'autocomplete',
     'html-editor': 'html-editor', 'html-content': 'html-content', 'file-upload': 'file-upload',
-    toggle: 'toggle', checkbox: 'checkbox', radio: 'radio',
+    toggle: 'toggle', checkbox: 'checkbox', 'checkbox-group': 'checkbox-group', radio: 'radio',
     slider: 'slider', button: 'button', link: 'link', html: 'html',
     tree: 'tree', 'date-range': 'date-range-picker',
   };
@@ -80,13 +91,26 @@ function mergeWithSchema(
   cellSettings: CellSettings,
 ): JSONSchemaProperty {
   const base: JSONSchemaProperty = { ...(schemaProperty || { type: 'string' }) };
-  if (cellSettings.title) base.title = cellSettings.title;
-  if (cellSettings.pattern) base.pattern = cellSettings.pattern;
-  if (cellSettings.readonly) base.readOnly = true;
-  if (cellSettings['x-col-size']) base['x-col-size'] = cellSettings['x-col-size'];
-  if (cellSettings['x-columns']) base['x-columns'] = cellSettings['x-columns'];
+
+  if (cellSettings.title !== undefined) base.title = cellSettings.title;
+  if (cellSettings.pattern !== undefined) base.pattern = cellSettings.pattern;
+  if (cellSettings.readonly) {
+    base.readOnly = true;
+  }
+  if (cellSettings['x-col-size'] !== undefined) base['x-col-size'] = cellSettings['x-col-size'];
+  if (cellSettings['x-columns'] !== undefined) base['x-columns'] = cellSettings['x-columns'];
+  if (cellSettings['x-rows'] !== undefined) base['x-rows'] = cellSettings['x-rows'];
+  if (cellSettings.options !== undefined) base.options = cellSettings.options;
+  if (cellSettings['x-data'] !== undefined) base['x-data'] = cellSettings['x-data'];
+  if (cellSettings['x-enum-labels'] !== undefined) base['x-enum-labels'] = cellSettings['x-enum-labels'];
+  if (cellSettings['x-xref-url'] !== undefined) base['x-xref-url'] = cellSettings['x-xref-url'];
+  if (cellSettings['x-xref-id-prop'] !== undefined) base['x-xref-id-prop'] = cellSettings['x-xref-id-prop'];
+  if (cellSettings['x-xref-display-prop'] !== undefined) base['x-xref-display-prop'] = cellSettings['x-xref-display-prop'];
+  if (cellSettings['x-placeholder'] !== undefined) base['x-placeholder'] = cellSettings['x-placeholder'];
+  if (cellSettings['x-searchable'] !== undefined) base['x-searchable'] = cellSettings['x-searchable'];
+
   const mapped = mapControlType(cellSettings);
-  if (mapped && !schemaProperty?.['x-component']) base['x-component'] = mapped;
+  if (mapped && schemaProperty?.['x-component'] === undefined) base['x-component'] = mapped;
   if (cellSettings.controlType === 'input' && cellSettings.inputType) {
     const formatMap: Record<string, string> = { email: 'email', tel: 'tel', password: 'password', url: 'uri' };
     if (formatMap[cellSettings.inputType]) base.format = formatMap[cellSettings.inputType];
@@ -179,6 +203,7 @@ export function DynamicForm({
   translations,
   showErrorSummary = false,
   testId,
+  fetchOptions,
 }: DynamicFormProps) {
   const { t } = useTranslation();
   // State for remote loading via formLayoutId
@@ -247,6 +272,7 @@ export function DynamicForm({
     translations={translations}
     showErrorSummary={showErrorSummary}
     testId={testId}
+    fetchOptions={fetchOptions}
   />;
 }
 
@@ -263,6 +289,7 @@ function DynamicFormInner({
   translations,
   showErrorSummary = false,
   testId,
+  fetchOptions,
 }: {
   schemaProp: JSONSchema | string;
   layoutProp: FormLayout | string;
@@ -273,9 +300,10 @@ function DynamicFormInner({
   onBtnClick?: (buttonName: string) => void;
   onFieldChange?: (name: string, value: any, formData: Record<string, any>) => void;
   onFormReady?: (form: { getData: () => Record<string, any>; reset: () => void; validate: () => boolean }) => void;
-  translations?: Record<string, { label?: string; placeholder?: string; helpText?: string; validation?: Record<string, string> }>;
+  translations?: Record<string, FieldTranslation>;
   showErrorSummary?: boolean;
   testId?: string;
+  fetchOptions?: FetchOptions;
 }) {
   const { t } = useTranslation();
   const schema: JSONSchema = useMemo(
@@ -457,7 +485,17 @@ function DynamicFormInner({
     const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
     const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);
     const fieldError = formErrors.find(e => e.fieldName === settings.fieldName)?.message.split(' — ')[1];
-    return resolveField(settings.fieldName, merged, formData[settings.fieldName], (val) => handleChange(settings.fieldName!, val), required, isDisabled, fieldError);
+    return resolveField(
+      settings.fieldName,
+      merged,
+      formData[settings.fieldName],
+      (val) => handleChange(settings.fieldName!, val),
+      required,
+      isDisabled,
+      fieldError,
+      fetchOptions,
+      translations?.[settings.fieldName]?.options,
+    );
   };
 
   /**

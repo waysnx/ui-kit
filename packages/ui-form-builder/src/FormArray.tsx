@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Button } from '@waysnx/ui-core';
-import type { JSONSchema, JSONSchemaProperty } from './types';
+import type { JSONSchema, FetchOptions } from './types';
 import { resolveField } from './DynamicField';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import './FormArray.css';
@@ -32,6 +32,8 @@ export interface FormArrayProps {
   className?: string;
   /** Test ID for targeting the root element in tests */
   testId?: string;
+  /** Fetches dynamic xref options for nested option-based fields. */
+  fetchOptions?: FetchOptions;
 }
 
 function createEmptyItem(schema: JSONSchema): Record<string, any> {
@@ -66,6 +68,7 @@ export function FormArray({
   disabled = false,
   className,
   testId,
+  fetchOptions,
 }: FormArrayProps) {
   // Ensure minimum items on mount
   const items = value.length > 0 ? value : (minItems > 0 ? [createEmptyItem(itemSchema)] : []);
@@ -125,6 +128,8 @@ export function FormArray({
                 (val) => handleItemChange(index, fieldName, val),
                 fieldRequired,
                 isDisabled,
+                undefined,
+                fetchOptions,
               );
 
               return (

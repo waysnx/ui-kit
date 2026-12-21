@@ -96,8 +96,8 @@ export function Checkbox({
     }
   }, [fetchOptions, xrefUrl, xrefIdProp, xrefDisplayProp, propOptions]);
 
-  // Single checkbox mode
-  if (!options || options.length === 0) {
+  // A provided groupLabel identifies group intent even before options load.
+  if (groupLabel === undefined && (!options || options.length === 0)) {
     return (
       <div data-testid={testId}>
         <label className={`wx-checkbox-wrapper ${disabled ? 'wx-checkbox-disabled' : ''}`}>
