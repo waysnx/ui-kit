@@ -169,6 +169,7 @@ export interface UILayoutMessages {
 
 /** Translatable keys for ui-feedback */
 export interface UIFeedbackMessages {
+  'alert.close': string;
   'modal.close': string;
   'confirm.confirm': string;
   'confirm.cancel': string;

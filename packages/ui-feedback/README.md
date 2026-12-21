@@ -32,11 +32,70 @@ See the documentation site for the complete, authoritative export and prop refer
 
 ## Usage
 
+### Alert with auto-dismiss
+
 ```tsx
 import { Alert } from "@waysnx/ui-feedback";
 
 export function Example() {
-  return <Alert>Your changes have been saved.</Alert>;
+  return (
+    <Alert 
+      severity="success" 
+      message="Saved successfully." 
+      duration={3000}
+    />
+  );
+}
+```
+
+### Alert with children
+
+```tsx
+import { Alert } from "@waysnx/ui-feedback";
+
+export function Example() {
+  return (
+    <Alert severity="info">
+      Your changes have been saved.
+    </Alert>
+  );
+}
+```
+
+### Alert with callback
+
+```tsx
+import { useState } from "react";
+import { Alert } from "@waysnx/ui-feedback";
+
+export function Example() {
+  const [dismissed, setDismissed] = useState(false);
+
+  if (dismissed) return null;
+
+  return (
+    <Alert 
+      severity="warning" 
+      message="This action cannot be undone."
+      onClose={() => setDismissed(true)}
+    />
+  );
+}
+```
+
+### Alert without close button
+
+```tsx
+import { Alert } from "@waysnx/ui-feedback";
+
+export function Example() {
+  return (
+    <Alert 
+      severity="error" 
+      message="Unable to save." 
+      closable={false}
+    />
+  );
 }
 ```
 

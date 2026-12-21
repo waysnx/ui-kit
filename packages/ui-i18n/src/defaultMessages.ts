@@ -166,6 +166,7 @@ export const defaultMessages: AllMessages = {
   'wizard.stepOf': 'Step {current} of {total}',
 
   // === ui-feedback ===
+  'alert.close': 'Close alert',
   'modal.close': 'Close modal',
   'confirm.confirm': 'Confirm',
   'confirm.cancel': 'Cancel',
