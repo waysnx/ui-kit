@@ -69,6 +69,9 @@ export interface MenuProps {
    */
   showIcons?: boolean;
 
+  /** Render compact icon/initial controls with accessible labels. */
+  compactRail?: boolean;
+
   /**
    * Whether to show badges
    */
@@ -134,6 +137,7 @@ export const Menu = forwardRef<HTMLElement, MenuProps>(
       className = '',
       style,
       showIcons = true,
+      compactRail = false,
       showBadges = true,
       maxDepth = 5,
       keyboardNav: _keyboardNav = true, // Accepted for API compatibility, not used
@@ -199,7 +203,7 @@ export const Menu = forwardRef<HTMLElement, MenuProps>(
     return (
       <nav
         ref={menuRef}
-        className={`nav-menu nav-menu--${orientation} nav-menu--${density} nav-menu--${variant} nav-component ${className}`}
+        className={`nav-menu ${compactRail ? 'nav-menu--rail' : ''} nav-menu--${orientation} nav-menu--${density} nav-menu--${variant} nav-component ${className}`}
         aria-label={ariaLabel || 'Menu'}
         style={style}
       >
@@ -208,6 +212,9 @@ export const Menu = forwardRef<HTMLElement, MenuProps>(
             <MenuItemComponent
               key={item.id}
               item={item}
+              activeItem={activeItem}
+              expandedIds={expandedItems}
+              compactRail={compactRail}
               isActive={activeItem?.id === item.id}
               isFocused={focusedItemId === item.id}
               isExpanded={expandedItems.has(item.id)}

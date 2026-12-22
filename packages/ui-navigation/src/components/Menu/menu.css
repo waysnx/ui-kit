@@ -86,6 +86,9 @@
   flex-direction: row;
   align-items: center;
   width: 100%;
+  min-width: 0;
+  border-radius: var(--nav-menu-item-radius, 0.25rem);
+  background-color: var(--nav-menu-item-bg, transparent);
 }
 
 .nav-menu-item__link {
@@ -110,61 +113,70 @@
   flex: 1;
 }
 
-/* When link is inside controls wrapper next to chevron button, reduce right padding */
-.nav-menu-item__controls > .nav-menu-item__link {
-  padding-right: 0.25rem;
+/* A linked parent has two controls. Paint the row on their shared wrapper. */
+.nav-menu-item > .nav-menu-item__controls > .nav-menu-item__link {
+  min-width: 0;
+  padding-inline-end: 0.25rem;
+  background: transparent;
 }
 
-/* Hover state */
-.nav-menu-item__link:hover:not([aria-disabled="true"]) {
+
+.nav-menu-item__link:hover:not([aria-disabled="true"]),
+.nav-menu-item:not(.nav-menu-item--disabled):not(.nav-menu-item--active) > .nav-menu-item__controls:hover {
   background-color: var(--nav-menu-item-hover-bg, var(--wx-color-surface-hover, #f1f5f9));
   color: var(--nav-menu-item-hover-text, var(--wx-color-text, #1e293b));
 }
 
-/* Active state */
-.nav-menu-item--active .nav-menu-item__link {
+.nav-menu-item > .nav-menu-item__controls > .nav-menu-item__link:hover {
+  background: transparent;
+  color: inherit;
+}
+
+.nav-menu-item:not(.nav-menu-item--disabled) > .nav-menu-item__controls > .nav-menu-item__link {
+  background: transparent;
+  color: inherit;
+}
+
+/* Active styling belongs to this row only. */
+.nav-menu-item--active > .nav-menu-item__link,
+.nav-menu-item--active > .nav-menu-item__controls,
+.nav-menu-item--active > .nav-menu-item__controls:hover {
   background-color: var(--nav-menu-item-active-bg, var(--wx-color-primary-light, #fff5e6));
   color: var(--nav-menu-item-active-text, var(--wx-color-primary, #f19924));
   font-weight: 600;
-  border-left: 3px solid var(--nav-menu-item-active-border, var(--wx-color-primary, #f19924));
-  padding-left: calc(var(--nav-menu-item-padding, 0.5rem 1rem) - 3px);
+  box-shadow: inset 3px 0 0 var(--nav-menu-item-active-border, var(--wx-color-primary, #f19924));
 }
 
-.nav-menu--horizontal .nav-menu-item--active .nav-menu-item__link {
-  border-left: none;
-  border-bottom: 3px solid var(--nav-menu-item-active-border, var(--wx-color-primary, #f19924));
-  padding-bottom: calc(var(--nav-menu-item-padding) - 3px);
+.nav-menu-item--active > .nav-menu-item__controls > .nav-menu-item__link,
+.nav-menu-item--active > .nav-menu-item__controls:hover > .nav-menu-item__link {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  font-weight: inherit;
 }
 
-/* Focused state (keyboard navigation) */
-.nav-menu-item--focused .nav-menu-item__link {
-  outline: 2px solid var(--wx-color-focus, #d4731f);
-  outline-offset: -2px;
+.nav-menu--horizontal .nav-menu-item--active > .nav-menu-item__link,
+.nav-menu--horizontal .nav-menu-item--active > .nav-menu-item__controls {
+  box-shadow: inset 0 -3px 0 var(--nav-menu-item-active-border, var(--wx-color-primary, #f19924));
 }
 
-/* Disabled state */
-.nav-menu-item--disabled .nav-menu-item__link {
+.nav-menu-item--disabled > .nav-menu-item__controls > .nav-menu-item__link,
+.nav-menu-item--disabled > .nav-menu-item__link {
   opacity: 0.5;
   cursor: not-allowed;
   background-color: var(--nav-menu-item-disabled-bg, transparent);
   color: var(--nav-menu-item-disabled-text, var(--wx-color-text-muted, #64748b));
 }
 
-.nav-menu-item--disabled .nav-menu-item__link:hover {
-  background-color: var(--nav-menu-item-disabled-bg, transparent);
-  color: var(--nav-menu-item-disabled-text, var(--wx-color-text-muted, #64748b));
-}
-
-/* Content wrapper */
 .nav-menu-item__content {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--nav-menu-content-gap, var(--wx-spacing-sm, 0.75rem));
   flex: 1;
+  min-width: 0;
   overflow: hidden;
 }
 
-/* Icon */
 .nav-menu-item__icon {
   display: inline-flex;
   align-items: center;
@@ -176,15 +188,14 @@
   color: currentColor;
 }
 
-/* Label */
 .nav-menu-item__label {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Badge */
 .nav-menu-item__badge {
   display: inline-flex;
   align-items: center;
@@ -198,10 +209,9 @@
   background-color: var(--nav-menu-item-badge-bg, var(--wx-color-primary, #f19924));
   color: var(--nav-menu-item-badge-text, white);
   flex-shrink: 0;
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
 }
 
-/* Chevron */
 .nav-menu-item__chevron {
   display: inline-flex;
   align-items: center;
@@ -209,60 +219,45 @@
   width: 1.5rem;
   height: 1.5rem;
   flex-shrink: 0;
-  color: currentColor;
+  color: inherit;
   transition: transform var(--wx-nav-transition, 200ms) ease-in-out;
-  cursor: pointer;
   border-radius: var(--wx-radius-sm, 4px);
 }
 
-/* Chevron button (separate focusable button for disclosure) */
 .nav-menu-item__chevron-button {
-  background: none;
+  background: transparent;
   border: none;
-  padding: 0.25rem;
+  padding: var(--nav-menu-chevron-button-padding, 0.25rem);
   margin: 0;
+  margin-inline-start: auto;
+  margin-inline-end: var(--nav-menu-chevron-end-inset, 1rem);
   cursor: pointer;
-  color: currentColor;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  flex-shrink: 0;
-  transition: all var(--wx-nav-transition, 200ms) ease-in-out;
-  border-radius: var(--wx-radius-sm, 4px);
 }
 
-.nav-menu-item__chevron:hover,
-.nav-menu-item__chevron-button:hover {
-  background-color: var(--nav-menu-item-chevron-hover-bg, rgba(0, 0, 0, 0.05));
+.nav-menu-item__chevron-button svg {
+  pointer-events: none;
 }
 
-.nav-menu-item__chevron-button:focus-visible {
-  outline: 2px solid var(--wx-color-focus, #d4731f);
-  outline-offset: -2px;
-}
-
-/* Disclosure button (button that acts as both label and toggle) */
-.nav-menu-item__disclosure {
-  background: none;
-  border: none;
-  text-align: left;
-  font: inherit;
-  width: 100%;
-}
-
+.nav-menu-item__chevron-button:focus-visible,
 .nav-menu-item__disclosure:focus-visible {
   outline: 2px solid var(--wx-color-focus, #d4731f);
   outline-offset: -2px;
 }
 
-.nav-menu-item__disclosure .nav-menu-item__chevron {
-  margin-left: auto;
+.nav-menu-item__disclosure {
+  background: none;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  width: 100%;
 }
 
-/* Expanded state */
-.nav-menu-item--expanded .nav-menu-item__chevron {
+.nav-menu-item__disclosure .nav-menu-item__chevron {
+  margin-inline-start: auto;
+}
+
+.nav-menu-item--expanded > .nav-menu-item__link > .nav-menu-item__chevron,
+.nav-menu-item--expanded > .nav-menu-item__controls > .nav-menu-item__chevron {
   transform: rotate(180deg);
 }
 
@@ -272,28 +267,26 @@
   height: 100%;
 }
 
-/* Submenu */
+/* The first child starts past the parent label in an icon row.
+   Each subsequent list adds one equal increment to the inherited position. */
 .nav-menu-item__submenu {
   list-style: none;
   margin: 0;
   padding: 0;
-  padding-left: var(--nav-menu-submenu-indent, 1.5rem);
+  padding-inline-start: var(--nav-menu-submenu-indent, 2.5rem);
   display: flex;
   flex-direction: column;
   gap: 0;
   animation: slideDown 200ms ease-in-out;
 }
 
+.nav-menu-item__submenu .nav-menu-item__submenu {
+  padding-inline-start: var(--nav-menu-submenu-indent-step, 1.25rem);
+}
+
 @keyframes slideDown {
-  from {
-    opacity: 0;
-    max-height: 0;
-    overflow: hidden;
-  }
-  to {
-    opacity: 1;
-    max-height: 1000px;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Horizontal submenu */
@@ -301,7 +294,7 @@
   position: absolute;
   top: 100%;
   left: 0;
-  padding-left: 0;
+  padding: 0;
   background-color: var(--nav-menu-submenu-bg, var(--wx-color-surface, #ffffff));
   border: 1px solid var(--nav-menu-border, var(--wx-color-border, #e2e8f0));
   border-radius: var(--nav-menu-radius, var(--wx-radius-md, 8px));
@@ -312,35 +305,123 @@
 }
 
 /* Nested item adjustments */
-.nav-menu-item .nav-menu-item__link {
+.nav-menu-item__submenu .nav-menu-item__link {
   font-size: calc(var(--nav-menu-font-size, var(--wx-font-size-md, 16px)) * 0.95);
-  padding-left: calc(var(--nav-menu-item-padding) - 0.25rem);
+  /* Keep the same row padding at every depth. */
 }
 
 /* Dark mode */
 @media (prefers-color-scheme: dark) {
-  .nav-menu {
-    background-color: var(--nav-menu-bg-dark, var(--wx-color-surface, #ffffff));
-    color: var(--nav-menu-text-dark, var(--wx-color-text, #1e293b));
+  :where(:not([data-nav-theme="light"] *)).nav-menu {
+    background-color: var(--nav-menu-bg-dark, #0f172a);
+    color: var(--nav-menu-text-dark, #e2e8f0);
   }
 
-  .nav-menu-item__link:hover:not([aria-disabled="true"]) {
-    background-color: var(--nav-menu-item-hover-bg-dark, var(--wx-color-surface-hover, #f1f5f9));
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item__link {
+    color: var(--nav-menu-item-text-dark, #e2e8f0);
   }
 
-  .nav-menu-item__chevron:hover,
-  .nav-menu-item__chevron-button:hover {
-    background-color: var(--nav-menu-item-chevron-hover-bg-dark, rgba(255, 255, 255, 0.1));
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item__link:hover:not([aria-disabled="true"]) {
+    background-color: var(--nav-menu-item-hover-bg-dark, #1e293b);
+    color: var(--nav-menu-item-hover-text-dark, #e2e8f0);
   }
+
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item:not(.nav-menu-item--disabled):not(.nav-menu-item--active) > .nav-menu-item__controls:hover {
+    background-color: var(--nav-menu-item-hover-bg-dark, #1e293b);
+    color: var(--nav-menu-item-hover-text-dark, #e2e8f0);
+  }
+
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__link,
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__controls,
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__controls:hover {
+    background-color: var(--nav-menu-item-active-bg-dark, rgba(241, 153, 36, 0.15));
+    color: var(--nav-menu-item-active-text-dark, #fbbf24);
+    box-shadow: inset 3px 0 0 var(--nav-menu-item-active-border-dark, #f19924);
+  }
+
+
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item > .nav-menu-item__controls > .nav-menu-item__link:hover {
+    background: transparent;
+    color: inherit;
+  }
+
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item--disabled > .nav-menu-item__controls > .nav-menu-item__link,
+  :where(:not([data-nav-theme="light"] *)).nav-menu-item--disabled > .nav-menu-item__link {
+    color: var(--nav-menu-item-disabled-text-dark, #64748b);
+  }
+
+  :where(:not([data-nav-theme="light"] *)).nav-menu--horizontal .nav-menu-item__submenu {
+    background-color: var(--nav-menu-submenu-bg-dark, #1a1f35);
+    border-color: var(--nav-menu-border-dark, #334155);
+  }
+}
+
+
+/* Explicit theme scope, independent of the operating system preference. */
+[data-nav-theme="dark"] .nav-menu {
+  background-color: var(--nav-menu-bg-dark, #0f172a);
+  color: var(--nav-menu-text-dark, #e2e8f0);
+}
+
+[data-nav-theme="dark"] .nav-menu-item__link {
+  color: var(--nav-menu-item-text-dark, #e2e8f0);
+}
+
+[data-nav-theme="dark"] .nav-menu-item__link:hover:not([aria-disabled="true"]) {
+  background-color: var(--nav-menu-item-hover-bg-dark, #1e293b);
+  color: var(--nav-menu-item-hover-text-dark, #e2e8f0);
+}
+
+[data-nav-theme="dark"] .nav-menu-item:not(.nav-menu-item--disabled):not(.nav-menu-item--active) > .nav-menu-item__controls:hover {
+  background-color: var(--nav-menu-item-hover-bg-dark, #1e293b);
+  color: var(--nav-menu-item-hover-text-dark, #e2e8f0);
+}
+
+[data-nav-theme="dark"] .nav-menu-item--active > .nav-menu-item__link,
+[data-nav-theme="dark"] .nav-menu-item--active > .nav-menu-item__controls,
+[data-nav-theme="dark"] .nav-menu-item--active > .nav-menu-item__controls:hover {
+  background-color: var(--nav-menu-item-active-bg-dark, rgba(241, 153, 36, 0.15));
+  color: var(--nav-menu-item-active-text-dark, #fbbf24);
+  box-shadow: inset 3px 0 0 var(--nav-menu-item-active-border-dark, #f19924);
+}
+
+
+[data-nav-theme="dark"] .nav-menu-item > .nav-menu-item__controls > .nav-menu-item__link:hover {
+  background: transparent;
+  color: inherit;
+}
+
+[data-nav-theme="dark"] .nav-menu-item--disabled > .nav-menu-item__controls > .nav-menu-item__link,
+[data-nav-theme="dark"] .nav-menu-item--disabled > .nav-menu-item__link {
+  color: var(--nav-menu-item-disabled-text-dark, #64748b);
+}
+
+[data-nav-theme="dark"] .nav-menu--horizontal .nav-menu-item__submenu {
+  background-color: var(--nav-menu-submenu-bg-dark, #1a1f35);
+  border-color: var(--nav-menu-border-dark, #334155);
+}
+
+/* Keep the scoped menu surface dark even if an unscoped package rule loads later. */
+[data-nav-theme="dark"] .nav-menu {
+  background-color: var(--nav-menu-bg-dark, #0f172a);
+  color: var(--nav-menu-text-dark, #e2e8f0);
+  border-color: var(--nav-menu-border-dark, #334155);
+}
+
+[data-nav-theme="dark"] .nav-menu .nav-menu-item__controls > .nav-menu-item__link {
+  background: transparent;
 }
 
 /* High contrast mode */
 @media (prefers-contrast: more) {
-  .nav-menu-item--active .nav-menu-item__link {
-    border-left-width: 4px;
+  .nav-menu-item--active > .nav-menu-item__link,
+  .nav-menu-item--active > .nav-menu-item__controls > .nav-menu-item__link {
+    outline: 1px solid currentColor;
+    outline-offset: -1px;
   }
 
-  .nav-menu-item--focused .nav-menu-item__link {
+  .nav-menu-item__link:focus-visible,
+  .nav-menu-item__chevron-button:focus-visible {
     outline-width: 3px;
   }
 }
@@ -368,12 +449,13 @@
     flex-direction: column;
   }
 
-  .nav-menu--horizontal .nav-menu-item__submenu {
+  .nav-menu--horizontal .nav-menu-item__submenu,
+  .nav-menu--horizontal .nav-menu-item__submenu .nav-menu-item__submenu {
     position: static;
     margin-top: 0;
     border: none;
     box-shadow: none;
-    padding-left: var(--nav-menu-submenu-indent, 1.5rem);
+    padding-inline-start: var(--nav-menu-submenu-indent-step, 1.25rem);
   }
 }
 
@@ -381,4 +463,60 @@
 .nav-menu-item__link:focus-visible {
   outline: 2px solid var(--wx-color-focus, #d4731f);
   outline-offset: -2px;
+}
+
+/* Compact controls retain their accessible names and fit a narrow sidebar. */
+.nav-menu, .nav-menu *, .nav-menu *::before, .nav-menu *::after {
+  box-sizing: border-box;
+}
+.nav-menu__list, .nav-menu-item, .nav-menu-item__content, .nav-menu-item__label {
+  min-width: 0;
+}
+.nav-menu--rail .nav-menu-item__rail-control {
+  justify-content: center;
+  width: 100%;
+  padding: 0.375rem;
+  min-height: 2.5rem;
+  font: inherit;
+}
+.nav-menu--rail .nav-menu-item__rail-submenu,
+.nav-menu--rail .nav-menu-item__submenu .nav-menu-item__rail-submenu {
+  padding-inline-start: 0.25rem;
+}
+.nav-menu--rail .nav-menu-item__rail-submenu .nav-menu-item__rail-control {
+  min-height: 2rem;
+}
+
+.nav-menu .nav-menu-item.nav-component {
+  background-color: transparent;
+  color: inherit;
+}
+
+[data-nav-theme="dark"] .nav-menu {
+  color: var(--nav-menu-text-dark, #e2e8f0);
+}
+
+[data-nav-theme="dark"] .nav-menu .nav-menu-item.nav-component {
+  color: var(--nav-menu-text-dark, #e2e8f0);
+}
+
+[data-nav-theme="dark"] .nav-menu--default {
+  border: none;
+}
+
+@media (min-width: 769px) {
+  .nav-menu--horizontal .nav-menu-item__submenu .nav-menu-item__submenu {
+    padding-inline-start: 0;
+    top: 0;
+    left: 100%;
+    margin-top: 0;
+  }
+}
+
+/* Keep the chevron part of the row on hover and press.
+   The row retains its hover background and the button retains keyboard focus. */
+.nav-menu .nav-menu-item__chevron:hover,
+.nav-menu .nav-menu-item__chevron-button:hover,
+.nav-menu .nav-menu-item__chevron-button:active {
+  background-color: transparent;
 }

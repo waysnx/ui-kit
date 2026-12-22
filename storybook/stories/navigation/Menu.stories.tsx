@@ -314,7 +314,7 @@ export const DarkMode: Story = {
   },
   decorators: [
     (Story) => (
-      <div style={{ backgroundColor: '#1e1e1e', padding: '20px' }}>
+      <div data-nav-theme="dark" style={{ backgroundColor: '#0f172a', color: '#e2e8f0', borderRadius: '8px' }}>
         <Story />
       </div>
     ),
@@ -408,5 +408,26 @@ export const Accessibility: Story = {
         onActiveChange={setActiveItem}
       />
     );
+  },
+};
+
+const regressionItems: NavigationItem[] = [
+  { id: 'workspace', label: 'Workspace', icon: '📁', children: [
+    { id: 'projects', label: 'Projects', icon: '📂', children: [
+      { id: 'planning', label: 'Planning', icon: '🗓️', children: [
+        { id: 'overview', label: 'Overview', icon: '📊' },
+      ] },
+    ] },
+    { id: 'home', label: 'Home', icon: '🏠' },
+  ] },
+  { id: 'settings', label: 'Application Settings', icon: '⚙️' },
+];
+
+// Use disclosure buttons to inspect focus and selection at each depth.
+export const NestedInteraction: Story = {
+  args: { items: regressionItems, variant: 'minimal', defaultExpandedIds: ['workspace', 'projects', 'planning'] },
+  render: (args) => {
+    const [active, setActive] = useState<NavigationItem>();
+    return <div style={{ width: 320 }}><Menu {...args} activeItem={active} onActiveChange={setActive} /></div>;
   },
 };

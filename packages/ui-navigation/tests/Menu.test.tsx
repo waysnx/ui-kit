@@ -776,14 +776,14 @@ describe("Menu", () => {
       expect(screen.getByText("Product 1")).toBeInTheDocument();
       
       // Click to collapse Products
-      const productsButton = screen.getByText("Products");
+      const productsButton = screen.getByRole("button", { name: "Collapse Products" });
       fireEvent.click(productsButton);
       
       // Products children should now be hidden
       expect(screen.queryByText("Product 1")).not.toBeInTheDocument();
       
       // Click to expand Services
-      const servicesButton = screen.getByText("Services");
+      const servicesButton = screen.getByRole("button", { name: "Expand Services" });
       fireEvent.click(servicesButton);
       
       // Services children should now be visible
