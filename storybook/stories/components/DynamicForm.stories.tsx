@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Modal } from '@waysnx/ui-feedback';
 import type { Meta, StoryObj } from '@storybook/react';
 import { DynamicForm, DEFAULT_LAYOUT_SETTINGS } from '@waysnx/ui-form-builder';
 import type { JSONSchema, FormLayout } from '@waysnx/ui-form-builder';
@@ -54,6 +56,58 @@ export const Default: Story = {
       </div>
     );
   },
+};
+
+const modalSchema: JSONSchema = {
+  type: 'object',
+  properties: {
+    name: { type: 'string', title: 'Name' },
+    age: { type: 'integer', title: 'Age' },
+    department: { type: 'string', title: 'Department', enum: ['Design', 'Engineering', 'Sales'] },
+    skills: { type: 'array', title: 'Skills', items: { type: 'string', enum: ['React', 'TypeScript', 'CSS'] } },
+    contact: { type: 'string', title: 'Preferred contact', enum: ['Email', 'Phone'], 'x-component': 'radio' },
+    updates: { type: 'boolean', title: 'Receive updates', 'x-component': 'checkbox' },
+    active: { type: 'boolean', title: 'Active profile', 'x-component': 'switch' },
+    notes: { type: 'string', title: 'Notes' },
+  },
+};
+
+const modalLayout: FormLayout = {
+  rows: [
+    [['name', 'input'], ['age', 'input']],
+    [['department', 'select'], ['skills', 'multiselect']],
+    [['contact', 'radio']],
+    [['updates', 'checkbox'], ['active', 'toggle']],
+    [['notes', 'textarea']],
+  ].map((row) => ({
+    cells: row.map(([fieldName, controlType]) => ({
+      settings: { fieldName, controlType, 'x-col-size': 12 / row.length },
+    })),
+  })),
+  settings: { ...DEFAULT_LAYOUT_SETTINGS, buttons: [] },
+};
+
+function FormInModal() {
+  const [open, setOpen] = useState(false);
+  const [data, setData] = useState<Record<string, unknown>>({});
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>Open form</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Edit profile" size="lg">
+        <DynamicForm
+          schema={modalSchema}
+          formLayout={modalLayout}
+          formData={data}
+          onFieldChange={(_, __, next) => setData(next)}
+        />
+      </Modal>
+    </>
+  );
+}
+
+export const InModal: Story = {
+  render: () => <FormInModal />,
 };
 
 export const OptionSources: Story = {

@@ -32,35 +32,33 @@ export function Modal({
   testId,
 }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const previousActiveElement = useRef<HTMLElement | null>(null);
   const { t } = useTranslation();
 
   useEffect(() => {
-    if (!open) return;
-    
-    // Store the previously focused element
-    previousActiveElement.current = document.activeElement as HTMLElement;
-    
+    if (!open || !closeOnEscape) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && closeOnEscape) onClose();
+      if (e.key === "Escape") onClose();
     };
-    
     document.addEventListener("keydown", onKeyDown);
-    document.body.style.overflow = "hidden";
-    // Only focus the modal container on initial open, not on every re-render
-    setTimeout(() => {
-      if (ref.current && document.activeElement === document.body) {
-        ref.current.focus();
-      }
-    }, 0);
-    
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "";
-      // Restore focus to the previously focused element
-      previousActiveElement.current?.focus();
-    };
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, onClose, closeOnEscape]);
+
+  // Changing an inline onClose callback must not restore focus during edits.
+  useEffect(() => {
+    if (!open) return;
+    const previousActiveElement = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const timer = setTimeout(() => {
+      if (document.activeElement === document.body) ref.current?.focus();
+    }, 0);
+
+    return () => {
+      clearTimeout(timer);
+      document.body.style.overflow = previousOverflow;
+      previousActiveElement?.focus();
+    };
+  }, [open]);
 
   if (!open) return null;
 
