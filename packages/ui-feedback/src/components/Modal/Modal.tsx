@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { useTranslation } from "@waysnx/ui-i18n";
 import "./Modal.css";
 
@@ -6,6 +6,10 @@ export interface ModalProps {
   open: boolean;
   onClose: () => void;
   title?: string | React.ReactNode;
+  /** Name for a dialog without a visible title. Defaults to "Dialog". */
+  ariaLabel?: string;
+  /** Space-separated IDs of labels. Takes precedence over title and ariaLabel. */
+  ariaLabelledBy?: string;
   size?: "sm" | "md" | "lg" | "fullscreen";
   footer?: React.ReactNode;
   closeOnBackdrop?: boolean;
@@ -36,6 +40,8 @@ export function Modal({
   open,
   onClose,
   title,
+  ariaLabel,
+  ariaLabelledBy,
   size = "md",
   footer,
   closeOnBackdrop = true,
@@ -46,6 +52,7 @@ export function Modal({
   role = "dialog",
   testId,
 }: ModalProps) {
+  const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
 
@@ -89,8 +96,10 @@ export function Modal({
 
   if (!open) return null;
 
-  const titleId = title ? "modal-title" : undefined;
-  const descriptionId = "modal-description";
+  const hasTitle = typeof title === "string" ? !!title.trim() : typeof title === "number" || !!title;
+  const titleId = hasTitle ? `modal-title-${id}` : undefined;
+  const descriptionId = `modal-description-${id}`;
+  const labelledBy = ariaLabelledBy?.trim() || titleId;
 
   return (
     <div
@@ -102,16 +111,17 @@ export function Modal({
         className={`wx-modal wx-modal-${size} ${className}`}
         role={role}
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : ariaLabel?.trim() || "Dialog"}
         aria-describedby={descriptionId}
         tabIndex={-1}
         ref={ref}
         onClick={(e) => e.stopPropagation()}
         data-testid={testId}
       >
-        {(title || showCloseButton) && (
+        {(hasTitle || showCloseButton) && (
           <div className="wx-modal-header">
-            {title && <div className="wx-modal-title" id={titleId}>{title}</div>}
+            {hasTitle && <div className="wx-modal-title" id={titleId}>{title}</div>}
             {showCloseButton && (
               <button
                 className="wx-modal-close"

@@ -6,7 +6,14 @@ import { TestBadge } from '../TestBadge';
 const meta = {
   title: 'Components/Modal',
   component: Modal,
-  parameters: { layout: 'fullscreen' },
+  parameters: {
+    layout: 'fullscreen',
+    docs: {
+      description: {
+        component: 'Modal uses ariaLabelledBy (existing label IDs), then the visible title, then ariaLabel. For a titleless modal, pass ariaLabel="Edit profile" to replace the default "Dialog". Each instance generates stable, unique title and description IDs.',
+      },
+    },
+  },
   tags: ['autodocs'],
   decorators: [
     (Story) => (

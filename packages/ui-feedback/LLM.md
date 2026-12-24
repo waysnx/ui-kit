@@ -22,7 +22,7 @@ Overlay and feedback components — Modal, Toast, Drawer, Tooltip, Badge, Skelet
 
 | Component | Key props | Purpose |
 |-----------|-----------|---------|
-| `Modal` | `open` (req), `onClose` (req), `title?`, `children` | Dialog overlay |
+| `Modal` | `open` (req), `onClose` (req), `title?`, `ariaLabel?`, `ariaLabelledBy?`, `children` | Dialog overlay |
 | `ConfirmDialog` | `open`, `onClose`, `onConfirm`, `title?`, `message?` | Confirmation prompt |
 | `Drawer` | `open` (req), `onClose` (req), `position?` | Slide-in panel |
 | `Tooltip` | `content`, `position?` (`'top'\|'bottom'\|'left'\|'right'`) | Hover info |
@@ -33,6 +33,20 @@ Overlay and feedback components — Modal, Toast, Drawer, Tooltip, Badge, Skelet
 | `Progress` | `value`, `max?` | Progress bar |
 | `CircularProgress` | `value`, `size?` | Circular progress |
 | `Spinner` | `size?` | Loading spinner |
+
+## Modal accessible names
+
+Use a visible `title` when possible. For a dialog without a title, supply a descriptive, localized `ariaLabel` string.
+
+```tsx
+<Modal open={open} onClose={onClose} ariaLabel="Edit profile">
+  <ProfileForm />
+</Modal>
+```
+
+An optional `ariaLabelledBy` string takes priority over the title. Pass the ID of an existing text label, or multiple IDs separated by spaces. Otherwise the visible title takes priority over `ariaLabel`. If all three are absent or blank, the name defaults to "Dialog".
+
+React's `useId()` gives each instance unique title and description IDs that stay stable across rerenders. The body supplies the description through `aria-describedby` and is separate from the name.
 
 ## Alert
 

@@ -32,6 +32,20 @@ See the documentation site for the complete, authoritative export and prop refer
 
 ## Usage
 
+### Modal accessible names
+
+Use a visible `title` when possible. For a dialog without a title, supply a descriptive, localized `ariaLabel` string.
+
+```tsx
+<Modal open={open} onClose={onClose} ariaLabel="Edit profile">
+  <ProfileForm />
+</Modal>
+```
+
+An optional `ariaLabelledBy` string takes priority over the title. Pass the ID of an existing text label, or multiple IDs separated by spaces. Otherwise the visible title takes priority over `ariaLabel`. If all three are absent or blank, the name defaults to "Dialog".
+
+React's `useId()` gives each instance unique title and description IDs that stay stable across rerenders. The body supplies the description through `aria-describedby` and is separate from the name.
+
 ### Alert with auto-dismiss
 
 ```tsx
