@@ -46,6 +46,11 @@ export interface MenuItemProps {
    */
   onFocus?: (itemId?: string) => void;
 
+  /** Shared state for independently rendered nested items. */
+  activeItem?: NavigationItem;
+  expandedIds?: ReadonlySet<string>;
+  compactRail?: boolean;
+
   /**
    * Whether to show icons
    */
@@ -113,6 +118,9 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
       onItemClick,
       onToggleExpand,
       onFocus,
+      activeItem,
+      expandedIds,
+      compactRail = false,
       showIcons = true,
       showBadges = true,
       depth = 0,
@@ -139,10 +147,6 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
       return true;
     }, [canAccess, item]);
 
-    if (!canAccessItem || isHidden) {
-      return null;
-    }
-
     // Handle click
     const handleClick = useCallback(
       (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -151,15 +155,11 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
           return;
         }
 
-        if (hasChildren && onToggleExpand) {
-          e.preventDefault();
-          onToggleExpand(item.id);
-        }
-
+        if (!item.href) e.preventDefault();
         item.onClick?.(item);
         onItemClick?.(item);
       },
-      [item, isDisabled, hasChildren, onToggleExpand, onItemClick]
+      [item, isDisabled, onItemClick]
     );
 
     // Handle focus
@@ -172,6 +172,10 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
       onFocus?.(undefined);
     }, [onFocus]);
 
+    if (!canAccessItem || isHidden) return null;
+
+    const compactLabel = showIcons && item.icon ? item.icon : Array.from(item.label.trim())[0]?.toLocaleUpperCase() || "?";
+
     return (
       <li
         ref={ref}
@@ -182,7 +186,23 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
         } ${isExpanded ? 'nav-menu-item--expanded' : ''} ${className}`}
         style={style}
       >
-        {hasChildren && !item.href ? (
+        {compactRail ? (
+          <div className="nav-menu-item__controls nav-menu-item__rail-controls">
+            {hasChildren ? (
+              <button type="button" className="nav-menu-item__link nav-menu-item__rail-control"
+                aria-label={item.label} title={item.label} aria-expanded={isExpanded} disabled={isDisabled}
+                onFocus={handleFocus} onBlur={handleBlur} onClick={() => onToggleExpand?.(item.id)}>
+                <span aria-hidden="true">{compactLabel}</span>
+              </button>
+            ) : (
+              <a className="nav-menu-item__link nav-menu-item__rail-control" href={isDisabled ? undefined : item.href || '#'}
+                aria-label={item.label} title={item.label} aria-disabled={isDisabled} aria-current={isActive ? 'page' : undefined}
+                onClick={handleClick} onFocus={handleFocus} onBlur={handleBlur}>
+                <span aria-hidden="true">{compactLabel}</span>
+              </a>
+            )}
+          </div>
+        ) : hasChildren && !item.href ? (
           // Disclosure button for expandable items without links
           <button
             type="button"
@@ -233,7 +253,8 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
           // Link for navigable items - chevron button is sibling when children exist
           <div className="nav-menu-item__controls">
             <a
-              href={item.href || '#'}
+              href={isDisabled ? undefined : item.href || '#'}
+              tabIndex={isDisabled ? -1 : undefined}
               className="nav-menu-item__link"
               onClick={handleClick}
               onFocus={handleFocus}
@@ -292,12 +313,22 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
         )}
 
         {hasChildren && isExpanded && item.children && (
-          <ul className="nav-menu-item__submenu" role="list">
+          <ul className={`nav-menu-item__submenu ${compactRail ? 'nav-menu-item__rail-submenu' : ''}`} role="list">
+            {compactRail && item.href && !isDisabled && (
+              <li><a className="nav-menu-item__link nav-menu-item__rail-control" href={item.href} title={item.label}
+                aria-label={item.label} aria-current={isActive ? 'page' : undefined} onClick={handleClick}>
+                <span aria-hidden="true">{compactLabel}</span>
+              </a></li>
+            )}
             {item.children.map((child) => (
               <MenuItem
                 key={child.id}
                 item={child}
-                isActive={isActive}
+                isActive={activeItem?.id === child.id}
+                isExpanded={expandedIds?.has(child.id)}
+                activeItem={activeItem}
+                expandedIds={expandedIds}
+                compactRail={compactRail}
                 onItemClick={onItemClick}
                 onToggleExpand={onToggleExpand}
                 onFocus={onFocus}

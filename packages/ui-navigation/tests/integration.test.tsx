@@ -54,7 +54,7 @@ describe("Sidebar + Menu Integration", () => {
       await user.click(toggleButton);
       
       // Menu items should still be clickable
-      await user.click(screen.getByText("Dashboard"));
+      await user.click(screen.getByRole("link", { name: "Dashboard" }));
       
       expect(handleItemClick).toHaveBeenCalledWith(
         expect.objectContaining({ id: "1", label: "Dashboard" })

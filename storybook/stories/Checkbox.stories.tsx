@@ -19,6 +19,11 @@ const meta = {
       control: 'text',
       description: 'Checkbox label',
     },
+    groupLabel: {
+      control: 'text',
+      description:
+        'Identifies Checkbox Group mode even when options are empty or loading.',
+    },
   },
   decorators: [
     (Story) => (
@@ -32,6 +37,26 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const checkboxOptions = [
+  { value: 'option1', label: 'Option 1' },
+  { value: 'option2', label: 'Option 2' },
+  { value: 'option3', label: 'Option 3' },
+];
+
+const emptyCheckboxOptions: {
+  value: string | number;
+  label: string;
+}[] = [];
+
+const fetchCheckboxOptions = async (_url: string) => {
+  await new Promise<void>((resolve) => setTimeout(resolve, 700));
+  return [
+    { id: 1, name: 'Read' },
+    { id: 2, name: 'Write' },
+    { id: 3, name: 'Delete' },
+  ];
+};
 
 export const Default: Story = {
   args: {
@@ -75,20 +100,66 @@ export const Interactive: Story = {
 };
 
 export const MultipleOptions: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Checkbox Group supports static and dynamically loaded ' +
+          'options. Providing groupLabel keeps the component in ' +
+          'group mode while options are empty or loading.',
+      },
+    },
+  },
   render: () => {
-    const [selected, setSelected] = useState<(string | number)[]>([]);
+    const [selected, setSelected] =
+      useState<(string | number)[]>([]);
+    const [xrefSelected, setXrefSelected] =
+      useState<(string | number)[]>([]);
 
     return (
-      <Checkbox
-        label="Choose options"
-        options={[
-          { value: 'option1', label: 'Option 1' },
-          { value: 'option2', label: 'Option 2' },
-          { value: 'option3', label: 'Option 3' },
-        ]}
-        value={selected}
-        onChange={(val) => setSelected(val as (string | number)[])}
-      />
+      <div
+        style={{
+          display: 'grid',
+          gap: 16,
+          width: 320,
+        }}
+      >
+        <div>
+          <Checkbox
+            groupLabel="Choose options"
+            options={checkboxOptions}
+            value={selected}
+            onChange={(val) => {
+              if (Array.isArray(val)) {
+                setSelected(val);
+              }
+            }}
+          />
+          <pre>{JSON.stringify(selected)}</pre>
+        </div>
+        <Checkbox
+          groupLabel="Empty option group"
+          options={emptyCheckboxOptions}
+          value={emptyCheckboxOptions.map((option) => option.value)}
+        />
+        <div>
+          <Checkbox
+            groupLabel="Dynamic permissions"
+            options={emptyCheckboxOptions}
+            value={xrefSelected}
+            fetchOptions={fetchCheckboxOptions}
+            xrefUrl="/storybook/checkbox-options"
+            xrefIdProp="id"
+            xrefDisplayProp="name"
+            onChange={(val) => {
+              if (Array.isArray(val)) {
+                setXrefSelected(val);
+              }
+            }}
+          />
+          <pre>{JSON.stringify(xrefSelected)}</pre>
+        </div>
+      </div>
     );
   },
 };

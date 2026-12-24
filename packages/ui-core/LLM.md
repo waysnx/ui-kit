@@ -14,7 +14,7 @@ Base UI primitives — 25+ components including Input, Button, Select, DatePicke
 
 ## Package info
 
-- **npm:** `@waysnx/ui-core` v1.1.0
+- **npm:** `@waysnx/ui-core` v1.2.0
 - **Peer deps:** `react >=18`, `react-dom >=18`, `react-datepicker ^8.0.0`
 - **CSS (required):** `import '@waysnx/ui-core/dist/index.css'`
 - **Also import:** `import 'react-datepicker/dist/react-datepicker.css'` (for DatePicker)
@@ -103,8 +103,10 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 interface SelectProps {
   label?: string;
   options?: SelectOption[];
+  placeholder?: string;
   value?: string | string[];
   onChange?: (value: string | string[]) => void;
+  preserveValueType?: false;
   multiple?: boolean;
   searchable?: boolean;
   error?: string;       // Shows red border + error text below the dropdown
@@ -113,8 +115,15 @@ interface SelectProps {
   required?: boolean;
   // ... plus async/xref options
 }
-interface SelectOption { label: string; value: string; }
+interface TypedSelectProps extends Omit<SelectProps, 'preserveValueType' | 'value' | 'onChange'> {
+  preserveValueType: true;
+  value?: string | number | Array<string | number>;
+  onChange?: (value: string | number | Array<string | number>) => void;
+}
+interface SelectOption { label: string; value: string | number; }
 ```
+
+Standalone Select emits strings and string arrays by default. Set `preserveValueType={true}` for schema-driven controls that must preserve numeric or mixed values. `placeholder` replaces the default translated placeholder.
 
 ### Radio
 ```ts
@@ -151,6 +160,8 @@ interface CheckboxProps {
   // ... plus async/xref options
 }
 interface CheckboxOption { label: string; value: string | number; }
+
+When `groupLabel` is provided, Checkbox renders group mode even when its options are empty or still loading. Omit `groupLabel` for the standalone boolean checkbox mode.
 ```
 
 ### FileUpload

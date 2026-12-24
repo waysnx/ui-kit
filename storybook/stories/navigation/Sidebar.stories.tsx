@@ -124,6 +124,145 @@ export const Collapsed: Story = {
   },
 };
 
+export const DarkMode: Story = {
+  args: {
+    items: sampleItems,
+    logo: <div style={{ fontWeight: 'bold' }}>App</div>,
+    collapsible: true,
+    colorScheme: 'dark',
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ backgroundColor: '#1e1e1e', color: '#fff', height: '100vh' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: (args) => {
+    const [activeItem, setActiveItem] = useState<NavigationItem | undefined>();
+    return (
+      <div style={{ display: 'flex', height: '100vh' }}>
+        <Sidebar
+          {...args}
+          activeItem={activeItem}
+          onActiveChange={setActiveItem}
+        />
+        <div style={{ flex: 1, padding: '20px', overflow: 'auto' }}>
+          <h1>Content Area</h1>
+          <p>Active: {activeItem?.label || 'None'}</p>
+        </div>
+      </div>
+    );
+  },
+};
+
+export const ControlledMode: Story = {
+  args: {
+    items: sampleItems,
+    logo: <div style={{ fontWeight: 'bold', fontSize: '1.5rem' }}>Logo</div>,
+    collapsible: true,
+  },
+  render: (args) => {
+    const [activeItem, setActiveItem] = useState<NavigationItem | undefined>();
+    const [collapsed, setCollapsed] = useState(false);
+    
+    return (
+      <div style={{ display: 'flex', height: '100vh', flexDirection: 'column' }}>
+        <div style={{ padding: '10px', borderBottom: '1px solid #ccc', backgroundColor: '#f5f5f5' }}>
+          <button onClick={() => setCollapsed(!collapsed)} style={{ padding: '8px 12px' }}>
+            External Toggle: {collapsed ? 'Expand' : 'Collapse'}
+          </button>
+        </div>
+        <div style={{ display: 'flex', flex: 1 }}>
+          <Sidebar
+            {...args}
+            collapsed={collapsed}
+            onCollapseChange={setCollapsed}
+            activeItem={activeItem}
+            onActiveChange={setActiveItem}
+          />
+          <div style={{ flex: 1, padding: '20px', overflow: 'auto' }}>
+            <h1>Controlled Mode</h1>
+            <p>Active: {activeItem?.label || 'None'}</p>
+            <p>Collapsed: {collapsed ? 'yes' : 'no'}</p>
+            <p>Use the external button above or the sidebar toggle to control the state.</p>
+          </div>
+        </div>
+      </div>
+    );
+  },
+};
+
+export const ThreeLevelNavigation: Story = {
+  args: {
+    logo: <div style={{ fontWeight: 'bold' }}>App</div>,
+    collapsible: true,
+    defaultExpandedIds: ['workspace', 'projects', 'users'],
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+      {
+        id: 'workspace', label: 'Workspace', icon: '📁',
+        children: [
+          {
+            id: 'projects', label: 'Projects', icon: '📂',
+            children: [
+              { id: 'project-overview', label: 'Overview', icon: '📊' },
+              { id: 'project-reports', label: 'Reports', icon: '📄' },
+            ],
+          },
+          { id: 'documents', label: 'Documents', icon: '📑' },
+        ],
+      },
+      {
+        id: 'users', label: 'Users', icon: '👥',
+        children: [
+          { id: 'user-list', label: 'User List', icon: '👤' },
+          { id: 'roles', label: 'Roles', icon: '🔑' },
+        ],
+      },
+      { id: 'settings', label: 'Settings', icon: '⚙️' },
+    ],
+  },
+  render: (args) => {
+    const [active, setActive] = useState<NavigationItem>();
+    return (
+      <div style={{ display: 'flex', minHeight: '100vh' }}>
+        <Sidebar {...args} activeItem={active} onActiveChange={setActive} />
+        <div style={{ flex: 1, padding: '20px' }}>
+          <h2>Three-level navigation</h2>
+          <p>Active item: {active?.label ?? 'None'}</p>
+        </div>
+      </div>
+    );
+  },
+};
+
+export const CompactNavigation: Story = {
+  args: {
+    items: [
+      { id: 'home', label: 'Home' },
+      { id: 'workspace', label: 'Workspace', children: [
+        { id: 'projects', label: 'Projects', children: [
+          { id: 'overview', label: 'Overview' },
+        ] },
+      ] },
+      { id: 'settings', label: 'Settings', icon: '⚙' },
+    ],
+    defaultCollapsed: true,
+    collapsedWidth: 64,
+    expandedWidth: 256,
+  },
+  render: (args) => {
+    const [active, setActive] = useState<NavigationItem>();
+    return <div style={{ display: 'flex', minHeight: '100vh' }}>
+      <Sidebar {...args} activeItem={active} onActiveChange={setActive} />
+      <p>Active item: {active?.label ?? 'None'}</p>
+    </div>;
+  },
+};
+
+// Restored stories from the earlier sidebar examples.
+
 export const WithFooter: Story = {
   args: {
     items: sampleItems,
@@ -228,37 +367,6 @@ export const RightPosition: Story = {
   },
 };
 
-export const DarkMode: Story = {
-  args: {
-    items: sampleItems,
-    logo: <div style={{ fontWeight: 'bold' }}>App</div>,
-    collapsible: true,
-  },
-  decorators: [
-    (Story) => (
-      <div style={{ backgroundColor: '#1e1e1e', color: '#fff', height: '100vh' }}>
-        <Story />
-      </div>
-    ),
-  ],
-  render: (args) => {
-    const [activeItem, setActiveItem] = useState<NavigationItem | undefined>();
-    return (
-      <div style={{ display: 'flex', height: '100vh' }}>
-        <Sidebar
-          {...args}
-          activeItem={activeItem}
-          onActiveChange={setActiveItem}
-        />
-        <div style={{ flex: 1, padding: '20px', overflow: 'auto' }}>
-          <h1>Content Area</h1>
-          <p>Active: {activeItem?.label || 'None'}</p>
-        </div>
-      </div>
-    );
-  },
-};
-
 export const DarkColorScheme: Story = {
   args: {
     items: sampleItems,
@@ -336,7 +444,6 @@ export const Interactive: Story = {
     items: sampleItems,
     logo: <div style={{ fontWeight: 'bold' }}>WaysNX</div>,
     collapsible: true,
-    persistState: true,
   },
   render: (args) => {
     const [activeItem, setActiveItem] = useState<NavigationItem | undefined>();
@@ -346,7 +453,7 @@ export const Interactive: Story = {
       <div style={{ display: 'flex', height: '100vh' }}>
         <Sidebar
           {...args}
-          isCollapsed={isCollapsed}
+          collapsed={isCollapsed}
           onCollapseChange={setIsCollapsed}
           activeItem={activeItem}
           onActiveChange={setActiveItem}
@@ -366,13 +473,11 @@ export const Accessibility: Story = {
     items: sampleItems,
     logo: <div style={{ fontWeight: 'bold' }}>App</div>,
     collapsible: true,
-    keyboardNav: true,
-    ariaLabel: 'Application sidebar navigation',
   },
   parameters: {
     docs: {
       description: {
-        story: 'Sidebar with full keyboard navigation and ARIA support for accessibility.',
+        story: 'Use Tab and Shift+Tab to move between controls, and Enter or Space to activate buttons.',
       },
     },
   },
@@ -393,7 +498,6 @@ export const Accessibility: Story = {
     );
   },
 };
-
 
 export const UncontrolledWithDefaultCollapsed: Story = {
   args: {
@@ -444,43 +548,6 @@ export const UncontrolledWithPersistence: Story = {
           <h1>Uncontrolled Mode with Persistence</h1>
           <p>Active: {activeItem?.label || 'None'}</p>
           <p>Toggle the sidebar and refresh the page to see persistence in action.</p>
-        </div>
-      </div>
-    );
-  },
-};
-
-export const ControlledMode: Story = {
-  args: {
-    items: sampleItems,
-    logo: <div style={{ fontWeight: 'bold', fontSize: '1.5rem' }}>Logo</div>,
-    collapsible: true,
-  },
-  render: (args) => {
-    const [activeItem, setActiveItem] = useState<NavigationItem | undefined>();
-    const [collapsed, setCollapsed] = useState(false);
-    
-    return (
-      <div style={{ display: 'flex', height: '100vh', flexDirection: 'column' }}>
-        <div style={{ padding: '10px', borderBottom: '1px solid #ccc', backgroundColor: '#f5f5f5' }}>
-          <button onClick={() => setCollapsed(!collapsed)} style={{ padding: '8px 12px' }}>
-            External Toggle: {collapsed ? 'Expand' : 'Collapse'}
-          </button>
-        </div>
-        <div style={{ display: 'flex', flex: 1 }}>
-          <Sidebar
-            {...args}
-            collapsed={collapsed}
-            onCollapseChange={setCollapsed}
-            activeItem={activeItem}
-            onActiveChange={setActiveItem}
-          />
-          <div style={{ flex: 1, padding: '20px', overflow: 'auto' }}>
-            <h1>Controlled Mode</h1>
-            <p>Active: {activeItem?.label || 'None'}</p>
-            <p>Collapsed: {collapsed ? 'yes' : 'no'}</p>
-            <p>Use the external button above or the sidebar toggle to control the state.</p>
-          </div>
         </div>
       </div>
     );
@@ -582,6 +649,7 @@ export const ControlledWithExternalPersistence: Story = {
 };
 
 export const ControlledVsUncontrolled: Story = {
+  args: { items: sampleItems },
   render: () => {
     const [uncontrolledActive, setUncontrolledActive] = useState<NavigationItem | undefined>();
     const [controlledCollapsed, setControlledCollapsed] = useState(false);

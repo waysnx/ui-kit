@@ -45,12 +45,13 @@ const PUBLISHABLE_PACKAGES = new Set([
 
 // Expected versions for packages (allows different versions per package)
 const EXPECTED_VERSIONS = {
-  '@waysnx/ui-core': '1.1.0',          // HtmlEditor enhancement with height configuration, HTML view, layout fixes
-  '@waysnx/ui-i18n': '1.0.2',          // Added HtmlEditor translation types
+  '@waysnx/ui-core': '1.2.0',          // Typed Select values and checkbox group handling
+  '@waysnx/ui-i18n': '1.1.0',          // Required alert.close key in full message types
   '@waysnx/ui-media': '1.1.0',         // ColorPicker enhancement
-  '@waysnx/ui-navigation': '1.1.0',    // Keyboard accessibility + controlled Sidebar + SSR fixes
-  '@waysnx/ui-form-builder': '1.0.2',  // Bug fix release
-  '@waysnx/ui-kit': '1.0.4',           // Aggregate updated to include ui-core 1.1.0 and ui-media 1.1.0
+  '@waysnx/ui-navigation': '1.2.0',    // Compact navigation and responsive Sidebar
+  '@waysnx/ui-form-builder': '1.1.0',  // Typed options, translations and nested xref support
+  '@waysnx/ui-feedback': '1.1.0',      // Alert dismissal and accessible Modal naming
+  '@waysnx/ui-kit': '1.0.5',           // Refresh bundled core, form builder and feedback packages
   // All others default to 1.0.1
 };
 

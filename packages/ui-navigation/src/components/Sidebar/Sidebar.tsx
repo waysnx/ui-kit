@@ -440,6 +440,42 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
     // In uncontrolled mode: use internal state
     const renderCollapsed = isControlled ? collapsed : internalCollapsed;
 
+    // Mobile uses a separate overlay state so desktop collapse preferences survive resizing.
+    const [isMobile, setIsMobile] = useState(false);
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+    const mobileCloseRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+      const query = window.matchMedia(`(max-width: ${mobileBreakpoint})`);
+      const sync = () => {
+        setIsMobile(query.matches);
+        if (!query.matches) setMobileOpen(false);
+      };
+      sync();
+      query.addEventListener('change', sync);
+      return () => query.removeEventListener('change', sync);
+    }, [mobileBreakpoint]);
+
+    const closeMobile = useCallback(() => {
+      setMobileOpen(false);
+
+    }, []);
+    const wasMobileOpen = useRef(false);
+    useEffect(() => {
+      if (isMobile && mobileOpen && !wasMobileOpen.current) mobileCloseRef.current?.focus();
+      if (wasMobileOpen.current && isMobile && !mobileOpen) mobileTriggerRef.current?.focus();
+      wasMobileOpen.current = mobileOpen;
+    }, [isMobile, mobileOpen]);
+    useEffect(() => {
+      if (!isMobile || !mobileOpen) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') closeMobile();
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isMobile, mobileOpen, closeMobile]);
+
     // ========== MODE CHANGE DETECTION & WARNING ==========
     // Initialize mode on first render
     useEffect(() => {
@@ -546,12 +582,26 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
     }, [ref]);
 
     return (
+      <>
+      {isMobile && !mobileOpen && (
+        <button type="button" ref={mobileTriggerRef} className="nav-sidebar-mobile-trigger"
+          aria-label="Open sidebar" aria-expanded={false} onClick={() => setMobileOpen(true)}>
+          Open navigation
+        </button>
+      )}
+      {isMobile && mobileOpen && overlay && (
+        <button type="button" className="nav-sidebar-overlay nav-sidebar-overlay--visible"
+          aria-label="Close sidebar" onClick={closeMobile} />
+      )}
       <aside
+        hidden={isMobile && !mobileOpen}
         ref={mergedRef}
-        className={`nav-sidebar nav-sidebar--${position} nav-sidebar--${renderCollapsed ? 'collapsed' : 'expanded'} nav-component ${className}`}
+        className={`nav-sidebar nav-sidebar--${position} nav-sidebar--${renderCollapsed && !isMobile ? 'collapsed' : 'expanded'} ${isMobile && mobileOpen ? 'nav-sidebar--mobile-open' : ''} nav-component ${className}`}
         style={{
           ...style,
-          '--wx-nav-sidebar-width': renderCollapsed ? collapsedWidth : expandedWidth,
+          '--wx-nav-sidebar-width': typeof (renderCollapsed && !isMobile ? collapsedWidth : expandedWidth) === 'number'
+            ? `${renderCollapsed && !isMobile ? collapsedWidth : expandedWidth}px`
+            : (renderCollapsed && !isMobile ? collapsedWidth : expandedWidth),
         } as React.CSSProperties}
         aria-label="Sidebar navigation"
         role="complementary"
@@ -572,27 +622,33 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
             </div>
           )}
 
-          {collapsible && (
+          {isMobile && mobileOpen ? (
+            <button type="button" ref={mobileCloseRef} className="nav-sidebar__toggle"
+              aria-label="Close sidebar" title="Close sidebar" onClick={closeMobile}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+                fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          ) : collapsible && !isMobile && (
             <button
               className="nav-sidebar__toggle"
               onClick={handleToggleCollapse}
               aria-label={renderCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={renderCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!renderCollapsed}
               type="button"
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="1.25rem"
-                height="1.25rem"
-                fill="currentColor"
-              >
-                {renderCollapsed ? (
-                  // Expand icon
-                  <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
-                ) : (
-                  // Collapse icon
-                  <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
-                )}
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+                fill="none" stroke="currentColor" strokeWidth="1.75"
+                strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <path d={position === 'right' ? 'M15 4v16' : 'M9 4v16'} />
+                <path d={
+                  position === 'right'
+                    ? (renderCollapsed ? 'M10 9l-3 3 3 3' : 'M7 9l3 3-3 3')
+                    : (renderCollapsed ? 'M14 9l3 3-3 3' : 'M17 9l-3 3 3 3')
+                } />
               </svg>
             </button>
           )}
@@ -602,10 +658,15 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
         {showDivider && <div className="nav-sidebar__divider" />}
 
         {/* Menu */}
-        <div className="nav-sidebar__content">
+        <div className="nav-sidebar__content" data-nav-theme={colorScheme}>
           <Menu
+            compactRail={renderCollapsed && !isMobile}
             items={items}
             {...menuProps}
+            onItemClick={(item) => {
+              menuProps.onItemClick?.(item);
+              if (isMobile && mobileOpen) closeMobile();
+            }}
             orientation="vertical"
             variant={variant}
             density={density}
@@ -624,6 +685,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
           </>
         )}
       </aside>
+      </>
     );
   }
 );

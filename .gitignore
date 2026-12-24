@@ -9,3 +9,4 @@ test-results/
 !.env.example
 .DS_Store
 *.log
+/packages/*/test-output.txt

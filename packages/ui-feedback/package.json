@@ -1,6 +1,6 @@
 {
   "name": "@waysnx/ui-feedback",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Feedback and overlay components from WaysNX - Modal, Toast, Drawer, Tooltip, Skeleton, Progress, Badge, and more",
   "type": "module",
   "main": "dist/index.cjs",
@@ -18,16 +18,23 @@
     "@waysnx/ui-i18n": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "^19.2.8",
+    "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
+    "@testing-library/jest-dom": "^6.5.0",
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/user-event": "^14.5.0",
+    "@vitejs/plugin-react": "^4.3.0",
     "copyfiles": "^2.4.1",
+    "jsdom": "^25.0.0",
     "tsup": "^8.5.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
   },
   "scripts": {
     "build": "tsup && npm run copy-css",
     "copy-css": "copyfiles -u 1 \"src/**/*.css\" dist",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "test": "vitest run"
   },
   "exports": {
     "./dist/index.css": "./dist/index.css",

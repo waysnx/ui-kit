@@ -17,7 +17,7 @@ When building ANY form in an application that uses this library, you MUST:
 
 ## Package info
 
-- **npm:** `@waysnx/ui-form-builder` v1.0.2
+- **npm:** `@waysnx/ui-form-builder` v1.1.0
 - **Peer deps:** `@waysnx/ui-core >=1.0.0`, `react >=18`, `react-dom >=18`
 - **CSS (required):**
   ```ts
@@ -36,9 +36,61 @@ When building ANY form in an application that uses this library, you MUST:
 
 **Functions:** `schemaToFormFields`, `resolveField`, `evaluateCondition`, `evaluateConditions`, `shouldShowField`, `shouldDisableField`, `shouldRequireField`
 
-**Types:** `JSONSchema`, `JSONSchemaProperty`, `FormFieldConfig`, `ControlCondition`, `FormLayout`, `GridRow`, `GridCell`, `CellSettings`, `RowSettings`, `LayoutSettings`, `LayoutButton`
+**Types:** `JSONSchema`, `JSONSchemaProperty`, `FormOption`, `OptionValue`, `FetchOptions`, `FormFieldConfig`, `ControlCondition`, `FormLayout`, `GridRow`, `GridCell`, `CellSettings`, `RowSettings`, `LayoutSettings`, `LayoutButton`
 
 ---
+
+## Selectable fields and component resolution
+
+Option data and component selection are resolved independently.
+
+Component priority is:
+
+1. schema `x-component`
+2. layout cell `controlType` when the schema has no `x-component`
+3. automatic inference from selectable data
+4. schema `type` and `format`
+
+For static data, the precedence is `options`, flat selectable `x-data`, then `enum` or `items.enum`. Static options use `{ label, value }`; enum values can be strings or numbers and `x-enum-labels` changes only their labels. Hierarchical data is not inferred as flat options and should be used with `x-component: 'tree'`.
+
+Default inference uses Select for scalar selectable fields and multi-select Select for array selectable fields. Radio is only used when explicitly configured. Explicit `select`, `radio`, `checkbox-group`, `multiselect`, and `autocomplete` controls remain their configured type even when options are empty or loading. `checkbox` is a single boolean control for boolean schema fields and a checkbox group for array fields.
+
+Standalone ui-core Select emits strings and string arrays by default. Form-builder Select and MultiSelect use `preserveValueType` so numeric IDs remain numbers and numeric/string IDs remain distinct. `x-placeholder` is passed to supported option controls. Autocomplete retains its label-based `onChange` contract; xref selection returns the display label, not the xref ID.
+
+```tsx
+const schema: JSONSchema = {
+  type: 'object',
+  properties: {
+    state: { type: 'string', options: [
+      { label: 'Active', value: 'active' },
+      { label: 'Inactive', value: 'inactive' },
+    ] },
+    tags: { type: 'array', items: { type: 'string', enum: ['ui', 'api'] } },
+    choice: { type: 'string', enum: ['a', 'b'], 'x-component': 'radio' },
+  },
+};
+```
+
+Layout cells can provide the same option settings (`options`, `x-data`, `x-enum-labels`, `x-xref-url`, `x-xref-id-prop`, `x-xref-display-prop`, `x-placeholder`, and `x-searchable`). This supports a normal string schema property with `controlType: 'select'` and layout-only options. A schema `x-component` takes precedence over the layout control type. Select and Radio keep scalar values; Checkbox Group and MultiSelect keep array values; boolean Checkbox keeps a boolean value.
+
+Static precedence determines the initial options passed to the control. If xref settings and a fetch callback are also present, the existing ui-core behavior is preserved: Select/MultiSelect loads xref data, while Radio, Checkbox Group, and Autocomplete load xref data when the static list is empty.
+
+### Dynamic xref options
+
+Provide an optional `fetchOptions` callback to `DynamicForm` or to `schemaToFormFields`:
+
+```tsx
+<DynamicForm
+  schema={schema}
+  formLayout={layout}
+  fetchOptions={async (url) => (await fetch(url)).json()}
+/>
+```
+
+The callback receives the configured `x-xref-url`. The existing ui-core controls perform the cached request and map each response item using `x-xref-id-prop` and `x-xref-display-prop`. The form builder does not add authentication headers or hardcode API behavior. `FormArray` passes the callback to nested fields.
+
+---
+
 
 ## DynamicForm — Minimal example
 
@@ -204,10 +256,11 @@ export function InvoiceForm() {
 | `input` | `password` | Password input |
 | `input` | `date` | DatePicker |
 | `textarea` | — | Textarea |
-| `select` | — | Dropdown (needs `enum` in schema or `x-data`) |
-| `multiselect` | — | Multi-select dropdown with checkboxes + Select All (needs `enum` in schema or `x-data`) |
+| `select` | — | Dropdown (uses `options`, flat `x-data`, `enum`, `items.enum`, or xref data) |
+| `multiselect` | — | Multi-select dropdown with checkboxes + Select All |
 | `autocomplete` | — | Searchable dropdown |
-| `checkbox` | — | Checkbox(es) |
+| `checkbox-group` | — | Checkbox group with array values |
+| `checkbox` | — | Boolean checkbox or array checkbox group |
 | `radio` | — | Radio group |
 | `toggle` | — | Switch/toggle |
 | `slider` | — | Range slider |
@@ -234,8 +287,121 @@ export function InvoiceForm() {
 | `x-columns` | `number` | Grid columns for radio/checkbox |
 | `x-rows` | `number` | Rows for textarea |
 | `x-searchable` | `boolean` | Searchable select |
+| `options` | `{ label, value }[]` | Static option list; takes precedence over flat `x-data` and enum |
+| `x-data` | `unknown[]` | Flat `{ label, value }` data; hierarchical data is not auto-treated as options |
+| `x-enum-labels` | `string[]` | Labels for enum values |
+| `x-xref-url` | `string` | Dynamic option URL |
+| `x-xref-id-prop` | `string` | Response property used as option value |
+| `x-xref-display-prop` | `string` | Response property used as option label |
+| `x-placeholder` | `string` | Field placeholder where supported |
 | `x-date-format` | `string` | e.g. `"dd/MM/yyyy"` |
 | `cssClass` | `string` | CSS class on cell |
+
+---
+
+## Column Layout — 12-column grid system
+
+Forms use a 12-column grid. Control field width with `x-col-size` (valid: 1–12). **Fields must be in the same FormLayout row to appear side by side.** Fields with sizes summing to 12 occupy the full available row width, including gaps. Fields with sizes summing to more than 12 wrap onto the next line.
+
+### Column-size resolution
+
+Column size is resolved with this priority:
+
+1. If `x-col-size` is explicitly set in FormLayout cell settings:
+   - Valid (integer 1–12) → use that value
+   - Invalid (0, 13, 4.5, -1, null) → default to 12
+
+2. If the FormLayout value is undefined or not provided, check schema property `x-col-size`:
+   - Valid (integer 1–12) → use that value
+   - Invalid → default to 12
+
+3. If neither is set → default to 12 (full width)
+
+Explicitly provided invalid FormLayout sizes do NOT fall back to schema values; they default to 12.
+
+### Schema-level sizing
+
+Add `x-col-size` to schema properties:
+
+```tsx
+{
+  type: 'object',
+  properties: {
+    firstName: { type: 'string', title: 'First Name', 'x-col-size': 6 },
+    lastName: { type: 'string', title: 'Last Name', 'x-col-size': 6 },
+  },
+}
+```
+
+Then place both in the same FormLayout row to display side by side:
+
+```tsx
+{
+  rows: [
+    {
+      cells: [
+        { settings: { fieldName: 'firstName' } },
+        { settings: { fieldName: 'lastName' } },
+      ],
+    },
+  ],
+  // ...
+}
+```
+
+Each appears 50% width because schema defines 6 columns each.
+
+### FormLayout-level sizing
+
+Override or add sizing in cell settings:
+
+```tsx
+{
+  rows: [
+    {
+      cells: [
+        { settings: { fieldName: 'firstName', 'x-col-size': 4 } },
+        { settings: { fieldName: 'lastName', 'x-col-size': 8 } },
+      ],
+    },
+  ],
+  settings: { /* ... */ },
+}
+```
+
+**FormLayout cell settings take precedence** over schema values. First Name uses 4 columns (approximately 33%), and Last Name uses 8 columns (approximately 67%), regardless of schema sizes. Actual field widths account for the row gap.
+
+### Nested grids
+
+Nested grids (field groups) also respect `x-col-size`:
+
+```tsx
+{
+  settings: { 'x-col-size': 6 },
+  nestedGrid: {
+    rows: [ /* ... */ ],
+    settings: { fieldGroup: 'Personal Information' },
+  },
+}
+```
+
+Place multiple nested grids in the same row with appropriate sizes to display side by side.
+
+### Common patterns
+
+| Sizes | Columns | Total |
+|-------|---------|-------|
+| 6, 6 | 50%, 50% | 12 |
+| 4, 4, 4 | 33%, 33%, 33% | 12 |
+| 3, 3, 3, 3 | 25%, 25%, 25%, 25% | 12 |
+| 8, 4 | 67%, 33% | 12 |
+| 9, 3 | 75%, 25% | 12 |
+| 5, 7 | ~42%, ~58% | 12 |
+| 3, 6, 3 | 25%, 50%, 25% | 12 |
+| 12 | 100% | 12 |
+| 6, 7 | ~50%, ~58% | 13 (wraps) |
+
+Percentages represent nominal column proportions. Actual column widths account for the existing 1rem row gap.
 
 ---
 

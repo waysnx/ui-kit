@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './Image.css';
 
 export interface ImageProps {
@@ -36,6 +36,10 @@ export function Image({
   testId,
 }: ImageProps) {
   const [imgSrc, setImgSrc] = useState(src);
+
+  useEffect(() => {
+    setImgSrc(src);
+  }, [src]);
 
   const classes = [
     'wx-image',
