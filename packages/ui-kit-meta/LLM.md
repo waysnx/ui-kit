@@ -13,7 +13,7 @@
 - **Styling:** CSS custom properties with the `--wx-` prefix. CSS is **side-effect based** — you must import each package's compiled CSS once.
 - **Registry:** Public npm — `https://registry.npmjs.org/`
 - **License:** Apache-2.0
-- **Version:** 1.0.4
+- **Version:** 1.0.5
 
 > The scope `@waysnx` resolves to the public npm registry by default. No auth/token is required to install published versions.
 
@@ -27,14 +27,14 @@
 npm install @waysnx/ui-kit react-datepicker @tanstack/react-table
 ```
 
-`@waysnx/ui-kit@1.0.4` bundles:
+`@waysnx/ui-kit@1.0.5` bundles:
 
 | Bundled package | Version | npm name |
 |---|---|---|
-| Core components | ^1.1.0 | `@waysnx/ui-core` |
-| Form builder | ^1.0.0 | `@waysnx/ui-form-builder` |
+| Core components | ^1.2.0 | `@waysnx/ui-core` |
+| Form builder | ^1.1.0 | `@waysnx/ui-form-builder` |
 | Layout | ^1.0.0 | `@waysnx/ui-layout` |
-| Feedback | ^1.0.0 | `@waysnx/ui-feedback` |
+| Feedback | ^1.1.0 | `@waysnx/ui-feedback` |
 | Grid builder | ^1.0.0 | `@waysnx/ui-grid-builder` |
 
 **Peer dependencies you must also install:** `react >=18`, `react-dom >=18`, `react-datepicker ^8.0.0`, `@tanstack/react-table ^8.0.0`.
@@ -44,11 +44,11 @@ npm install @waysnx/ui-kit react-datepicker @tanstack/react-table
 These are **not** included in the meta-package. Each peer-depends on some of the core packages above.
 
 ```bash
-npm install @waysnx/ui-navigation      # v1.0.1  menus, sidebar, breadcrumbs, command palette
+npm install @waysnx/ui-navigation      # v1.2.0  menus, sidebar, breadcrumbs, command palette
 npm install @waysnx/ui-dashboard       # v1.0.1  chart-agnostic dashboard framework
 npm install @waysnx/ui-security        # v1.0.1  auth, MFA, sessions, authorization gates
 npm install @waysnx/ui-accessibility   # v1.0.1  accessibility control center
-npm install @waysnx/ui-i18n            # v1.0.2  translations (no CSS)
+npm install @waysnx/ui-i18n            # v1.1.0  translations (no CSS)
 npm install @waysnx/ui-media            # v1.1.0  QR, media, color picker
 ```
 
@@ -114,7 +114,7 @@ import { Grid as DataGrid } from '@waysnx/ui-grid-builder';
 
 ## 5. Package export reference
 
-### 5.1 `@waysnx/ui-core` (v1.1.0)
+### 5.1 `@waysnx/ui-core` (v1.2.0)
 **Peer:** `react`, `react-dom`, `react-datepicker ^8`. **CSS:** `@waysnx/ui-core/dist/index.css`.
 
 Each component ships alongside a `<Name>Props` type. Some also export option types.
@@ -130,7 +130,7 @@ Key props:
 - **FileUpload:** `label?`, `accept?`, `multiple?`, `maxSize?` (bytes), `onChange?(files: File[] | string[])`, `onError?(error)`, `hint?`, `error?`, `disabled?`, `id?`, `className?`, `format?` (`'blob' | 'binary'`), `showPreview?`, `autoUpload?`, `browseButtonText?`, `uploadedFiles?: {name; url}[]`, `onUpload?(files)`, `onDelete?(file)`, `uploadStatus?` (`'idle' | 'uploading' | 'success' | 'error'`), `uploadProgress?` (0-100), `showLastModified?`, `testId?`.
 - **DatePicker:** `value?: Date | null`, `onChange?(date: Date | null)`, plus `label`/format options.
 
-### 5.2 `@waysnx/ui-form-builder` (v1.0.2)
+### 5.2 `@waysnx/ui-form-builder` (v1.1.0)
 **Peer:** `@waysnx/ui-core`, `react`, `react-dom`. **CSS:** `@waysnx/ui-form-builder/dist/index.css`.
 
 **Components:** `DynamicForm` (+`DynamicFormProps`), `FormArray` (+`FormArrayProps`).
@@ -146,7 +146,7 @@ Key props:
 
 Sample props: `Container{ maxWidth?: 'sm'|'md'|'lg'|'xl'|'full' }`, `Grid{ columns?: number | string }`, `Stack{ direction?: 'vertical'|'horizontal' }`, `Card{ title?, className?, testId? }`, `Stepper{ steps: StepItem[]; currentStep }`.
 
-### 5.4 `@waysnx/ui-feedback` (v1.0.1)
+### 5.4 `@waysnx/ui-feedback` (v1.1.0)
 **Peer:** `react`. **CSS:** `@waysnx/ui-feedback/dist/index.css`.
 
 **Components (+`Props`):** `Modal`, `ConfirmDialog`, `Toast`, `Tooltip`, `Drawer`, `Skeleton`, `Progress`, `CircularProgress`, `Badge`, `Alert`, `Spinner`, `EmptyState`.
@@ -166,7 +166,7 @@ Key props: `Modal{ open (required), onClose (required), ... }`, `Drawer{ open (r
 
 **GridAction:** `label`, `icon?`, `onClick(row)`, `variant?` (`'primary'|'secondary'|'destructive'|'ghost'`), `hidden?(row)`.
 
-### 5.6 `@waysnx/ui-navigation` (v1.0.1) — companion
+### 5.6 `@waysnx/ui-navigation` (v1.2.0) — companion
 **Peer:** `react`, `react-dom`. **CSS:** `@waysnx/ui-navigation/dist/index.css`.
 
 **Provider:** `NavigationProvider` (+`NavigationContextType`).
@@ -207,7 +207,7 @@ Key props: `Modal{ open (required), onClose (required), ... }`, `Drawer{ open (r
 
 **Types:** `User`, `Session`, `Permission`, `Role`, `AuthorizationContext`, `AuditEvent`, `LoginCredentials`, `PasswordPolicy`, `SecurityPolicy`, `RiskScore`, and more.
 
-### 5.9 `@waysnx/ui-i18n` (v1.0.1) — companion
+### 5.9 `@waysnx/ui-i18n` (v1.1.0) — companion
 **Peer:** `react`. **No dependencies, no CSS.**
 
 **Exports:** `TranslationProvider`, `useTranslation`, `withTranslation`, `defaultMessages`; locale packs `esMessages`, `frMessages`, `arMessages`; types `TranslationMessages`, `TranslationConfig`, `AllMessages`, and per-package message types (`UICoreMessages`, `UIFormBuilderMessages`, etc.).
@@ -530,4 +530,4 @@ npm view @waysnx/ui-kit dependencies
 npm view @waysnx/ui-core version
 ```
 
-If a version listed here differs from what `npm view` reports, trust `npm view` — this document reflects the versions at the time of writing (meta v1.0.1).
+If a version listed here differs from what `npm view` reports, trust `npm view` — this document reflects the versions at the time of writing (meta v1.0.5).
