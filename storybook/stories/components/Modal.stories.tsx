@@ -38,3 +38,22 @@ export const Default: Story = {
     );
   },
 };
+
+export const Stacked: Story = {
+  render: () => {
+    const [depth, setDepth] = useState(0);
+    return (
+      <>
+        <button onClick={() => setDepth(1)}>Edit profile</button>
+        <Modal open={depth >= 1} title="Profile" showCloseButton={false} onClose={() => setDepth(0)}>
+          <button onClick={() => setDepth(0)}>Cancel</button>
+          <button onClick={() => setDepth(2)}>Review changes</button>
+        </Modal>
+        <Modal open={depth === 2} title="Confirm changes" showCloseButton={false} onClose={() => setDepth(1)}>
+          <button onClick={() => setDepth(1)}>Go back</button>
+          <button onClick={() => setDepth(0)}>Save</button>
+        </Modal>
+      </>
+    );
+  },
+};

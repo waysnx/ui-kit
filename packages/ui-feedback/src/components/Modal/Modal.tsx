@@ -36,6 +36,72 @@ function tabStops(dialog: HTMLElement) {
   });
 }
 
+type ModalEntry = {
+  dialog: HTMLElement;
+  opener: HTMLElement | null;
+  options: React.RefObject<Pick<ModalProps, "onClose" | "closeOnEscape">>;
+};
+
+const stack: ModalEntry[] = [];
+let previousOverflow = "";
+
+function handleKeyDown(e: KeyboardEvent) {
+  const top = stack[stack.length - 1];
+  if (!top || e.defaultPrevented) return;
+  const { dialog, options } = top;
+  if (e.key === "Escape" && options.current?.closeOnEscape) options.current.onClose();
+  if (e.key !== "Tab") return;
+
+  const stops = tabStops(dialog);
+  const first = stops[0] ?? dialog;
+  const last = stops[stops.length - 1] ?? dialog;
+  const active = document.activeElement;
+  if (!dialog.contains(active) || active === dialog || active === (e.shiftKey ? first : last)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
+}
+
+function registerModal(dialog: HTMLElement, options: ModalEntry["options"]) {
+  if (stack.length === 0) {
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+  }
+
+  // Nested children can mount before their parent in the same React commit.
+  const child = stack.findIndex(entry => dialog.contains(entry.dialog));
+  const entry: ModalEntry = { dialog, options, opener: document.activeElement as HTMLElement | null };
+  if (child >= 0) {
+    entry.opener = stack[child].opener;
+    stack.splice(child, 0, entry);
+  } else {
+    stack.push(entry);
+    if (!dialog.contains(document.activeElement)) (tabStops(dialog)[0] ?? dialog).focus();
+  }
+
+  return () => {
+    const index = stack.indexOf(entry);
+    if (index < 0) return;
+    stack.splice(index, 1);
+    if (index < stack.length) {
+      // A lower dialog disappeared. Pass its return target to the one above.
+      stack[index].opener = entry.opener;
+      return;
+    }
+
+    const previous = stack[stack.length - 1]?.dialog;
+    if (!previous) {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      entry.opener?.focus();
+    } else {
+      if (previous.contains(entry.opener)) entry.opener?.focus();
+      if (!previous.contains(document.activeElement)) (tabStops(previous)[0] ?? previous).focus();
+    }
+  };
+}
+
 export function Modal({
   open,
   onClose,
@@ -56,42 +122,14 @@ export function Modal({
   const ref = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
 
+  const options = useRef({ closeOnEscape, onClose });
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const dialog = ref.current;
-      if (!dialog || e.defaultPrevented) return;
-      if (e.key === "Escape" && closeOnEscape) onClose();
-      if (e.key !== "Tab") return;
+    options.current = { closeOnEscape, onClose };
+  }, [closeOnEscape, onClose]);
 
-      const stops = tabStops(dialog);
-      const first = stops[0] ?? dialog;
-      const last = stops[stops.length - 1] ?? dialog;
-      const active = document.activeElement;
-      if (!dialog.contains(active) || active === dialog || active === (e.shiftKey ? first : last)) {
-        e.preventDefault();
-        (e.shiftKey ? last : first).focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, closeOnEscape]);
-
-  // Changing an inline onClose callback must not restore focus during edits.
+  // Updating a callback must never reorder the stack or reset focus.
   useEffect(() => {
-    if (!open) return;
-    const previousActiveElement = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const dialog = ref.current;
-    if (dialog && !dialog.contains(document.activeElement)) {
-      (tabStops(dialog)[0] ?? dialog).focus();
-    }
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      previousActiveElement?.focus();
-    };
+    if (open && ref.current) return registerModal(ref.current, options);
   }, [open]);
 
   if (!open) return null;

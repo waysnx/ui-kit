@@ -64,3 +64,32 @@ test.describe('Modal Component', () => {
     await expect(opener).toBeFocused();
   });
 });
+
+test('stacked dialogs trap focus and dismiss one level at a time', async ({ page }) => {
+  await page.goto('/iframe.html?id=components-modal--stacked&viewMode=story');
+  const opener = page.getByRole('button', { name: 'Edit profile' });
+  await opener.press('Enter');
+  const profile = page.getByRole('dialog', { name: 'Profile' });
+  const review = profile.getByRole('button', { name: 'Review changes' });
+  await review.press('Enter');
+  const confirm = page.getByRole('dialog', { name: 'Confirm changes' });
+  const back = confirm.getByRole('button', { name: 'Go back' });
+  const save = confirm.getByRole('button', { name: 'Save' });
+  await expect(confirm).toBeVisible();
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(save).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(save).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(confirm).toBeHidden();
+  await expect(profile).toBeVisible();
+  await expect(review).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(profile.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(profile).toBeHidden();
+  await expect(opener).toBeFocused();
+});

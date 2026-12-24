@@ -123,3 +123,124 @@ it('keeps title and description IDs unique, local and stable across rerenders', 
   rerender(view(' updated'));
   expect(references(' updated')).toEqual(ids);
 });
+
+it('cycles focus only in the top dialog in both directions', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Modal open title="Lower" onClose={vi.fn()}><button>Lower action</button></Modal>
+      <Modal open title="Upper" showCloseButton={false} onClose={vi.fn()}>
+        <button>First</button><button>Last</button>
+      </Modal>
+    </>
+  );
+  const first = screen.getByText('First');
+  const last = screen.getByText('Last');
+  expect(document.activeElement).toBe(first);
+  for (const target of [last, first, last, first]) {
+    await user.tab();
+    expect(document.activeElement).toBe(target);
+  }
+  await user.tab({ shift: true });
+  expect(document.activeElement).toBe(last);
+});
+
+it('reserves Escape for the top dialog and restores focus and scrolling in order', async () => {
+  const user = userEvent.setup();
+  const lower = vi.fn();
+  const upper = vi.fn();
+  const view = (depth: number, allowEscape = true) => (
+    <React.StrictMode>
+      <button>Opener</button>
+      <Modal open={depth > 0} title="Lower" showCloseButton={false} onClose={lower}>
+        <button>Back</button><button>Continue</button>
+      </Modal>
+      <Modal open={depth > 1} title="Upper" onClose={upper} closeOnEscape={allowEscape}>
+        Confirm
+      </Modal>
+    </React.StrictMode>
+  );
+  document.body.style.overflow = 'scroll';
+  const { rerender } = render(view(0));
+  const opener = screen.getByText('Opener');
+  opener.focus();
+  rerender(view(1));
+  await user.tab();
+  const trigger = screen.getByText('Continue');
+  expect(document.activeElement).toBe(trigger);
+  rerender(view(2, false));
+  await user.keyboard('{Escape}');
+  expect(lower).not.toHaveBeenCalled();
+  expect(upper).not.toHaveBeenCalled();
+  rerender(view(2));
+  await user.keyboard('{Escape}');
+  expect(upper).toHaveBeenCalledTimes(1);
+  expect(lower).not.toHaveBeenCalled();
+  rerender(view(1));
+  expect(document.activeElement).toBe(trigger);
+  expect(document.body.style.overflow).toBe('hidden');
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByText('Back'));
+  await user.tab({ shift: true });
+  expect(document.activeElement).toBe(trigger);
+  await user.keyboard('{Escape}');
+  expect(lower).toHaveBeenCalledTimes(1);
+  rerender(view(0));
+  expect(document.activeElement).toBe(opener);
+  expect(document.body.style.overflow).toBe('scroll');
+  await user.keyboard('{Escape}');
+  expect(lower).toHaveBeenCalledTimes(1);
+  expect(upper).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the top dialog active when a lower dialog unmounts first', () => {
+  const view = (lower: boolean, upper: boolean) => (
+    <>
+      <button>Launch</button>
+      {lower && <Modal open onClose={vi.fn()} title="Lower">Lower content</Modal>}
+      {upper && <Modal open onClose={vi.fn()} title="Upper">Upper content</Modal>}
+    </>
+  );
+  const { rerender } = render(view(false, false));
+  const launcher = screen.getByText('Launch');
+  launcher.focus();
+  rerender(view(true, true));
+  const active = document.activeElement;
+  rerender(view(false, true));
+  expect(document.activeElement).toBe(active);
+  expect(document.body.style.overflow).toBe('hidden');
+  rerender(view(false, false));
+  expect(document.activeElement).toBe(launcher);
+  expect(document.body.style.overflow).toBe('');
+});
+
+it('handles child-first mounting and removes the shared listener under Strict Mode', () => {
+  const add = vi.spyOn(document, 'addEventListener');
+  const remove = vi.spyOn(document, 'removeEventListener');
+  const outer = vi.fn();
+  const inner = vi.fn();
+  try {
+    const { unmount } = render(
+      <React.StrictMode>
+        <Modal open title="Parent" onClose={outer}>
+          <Modal open title="Child" onClose={inner} showCloseButton={false}>
+            <button>Child action</button>
+          </Modal>
+        </Modal>
+      </React.StrictMode>
+    );
+    expect(document.activeElement).toBe(screen.getByText('Child action'));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+    const listeners = () => add.mock.calls.filter(([type]) => type === 'keydown').length
+      - remove.mock.calls.filter(([type]) => type === 'keydown').length;
+    expect(listeners()).toBe(1);
+    unmount();
+    expect(listeners()).toBe(0);
+    expect(document.body.style.overflow).toBe('');
+  } finally {
+    add.mockRestore();
+    remove.mockRestore();
+  }
+});
