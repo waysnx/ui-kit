@@ -244,3 +244,49 @@ it('handles child-first mounting and removes the shared listener under Strict Mo
     remove.mockRestore();
   }
 });
+
+function expectActiveModal(name: string) {
+  const dialog = screen.getByRole('dialog', { name });
+  const active = document.querySelectorAll('[aria-modal="true"]');
+  expect(active).toHaveLength(1);
+  expect(active[0]).toBe(dialog);
+  expect(dialog.closest('[aria-hidden="true"], [inert]')).toBeNull();
+}
+
+it('moves aria-modal between siblings on open, close and unmount', () => {
+  const view = (lower: boolean, upper: boolean) => (
+    <>
+      {lower && <Modal open title="Lower" onClose={vi.fn()}>Details</Modal>}
+      <Modal open={upper} title="Upper" onClose={vi.fn()}>Confirm</Modal>
+    </>
+  );
+  const { rerender, unmount } = render(view(true, false));
+  expectActiveModal('Lower');
+  rerender(view(true, true));
+  expect(screen.getAllByRole('dialog')).toHaveLength(2);
+  expectActiveModal('Upper');
+  rerender(view(true, false));
+  expectActiveModal('Lower');
+  rerender(view(true, true));
+  rerender(view(false, true));
+  expectActiveModal('Upper');
+  unmount();
+  expect(document.querySelector('[aria-modal="true"]')).toBeNull();
+});
+
+it('keeps a nested active dialog accessible and restores its parent on unmount', () => {
+  const view = (nested: boolean) => (
+    <React.StrictMode>
+      <Modal open title="Parent" onClose={vi.fn()}>
+        {nested && <Modal open title="Child" onClose={vi.fn()}>Confirm</Modal>}
+      </Modal>
+    </React.StrictMode>
+  );
+  const { rerender } = render(view(true));
+  expect(screen.getAllByRole('dialog')).toHaveLength(2);
+  expectActiveModal('Child');
+  rerender(view(false));
+  expectActiveModal('Parent');
+  rerender(view(true));
+  expectActiveModal('Child');
+});

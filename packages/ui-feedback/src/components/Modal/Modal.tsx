@@ -76,7 +76,10 @@ function registerModal(dialog: HTMLElement, options: ModalEntry["options"]) {
     entry.opener = stack[child].opener;
     stack.splice(child, 0, entry);
   } else {
+    // Only the stack top owns aria-modal. A lower dialog may contain the active one.
+    stack[stack.length - 1]?.dialog.removeAttribute("aria-modal");
     stack.push(entry);
+    dialog.setAttribute("aria-modal", "true");
     if (!dialog.contains(document.activeElement)) (tabStops(dialog)[0] ?? dialog).focus();
   }
 
@@ -84,6 +87,7 @@ function registerModal(dialog: HTMLElement, options: ModalEntry["options"]) {
     const index = stack.indexOf(entry);
     if (index < 0) return;
     stack.splice(index, 1);
+    dialog.removeAttribute("aria-modal");
     if (index < stack.length) {
       // A lower dialog disappeared. Pass its return target to the one above.
       stack[index].opener = entry.opener;
@@ -96,6 +100,7 @@ function registerModal(dialog: HTMLElement, options: ModalEntry["options"]) {
       document.body.style.overflow = previousOverflow;
       entry.opener?.focus();
     } else {
+      previous.setAttribute("aria-modal", "true");
       if (previous.contains(entry.opener)) entry.opener?.focus();
       if (!previous.contains(document.activeElement)) (tabStops(previous)[0] ?? previous).focus();
     }
@@ -148,7 +153,6 @@ export function Modal({
       <div
         className={`wx-modal wx-modal-${size} ${className}`}
         role={role}
-        aria-modal="true"
         aria-labelledby={labelledBy}
         aria-label={labelledBy ? undefined : ariaLabel?.trim() || "Dialog"}
         aria-describedby={descriptionId}
