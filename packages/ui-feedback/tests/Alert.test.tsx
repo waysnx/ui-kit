@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, act } from '@testing-library/react';
+import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Alert } from '../src/components/Alert';
 import * as matchers from '@testing-library/jest-dom/matchers';
@@ -71,9 +71,7 @@ describe('Alert', () => {
       expect(alert).toBeInTheDocument();
 
       const closeButton = screen.getByRole('button', { name: /close alert/i });
-      act(() => {
-        closeButton.click();
-      });
+      fireEvent.click(closeButton);
 
       expect(alert).not.toBeInTheDocument();
     });
@@ -109,9 +107,7 @@ describe('Alert', () => {
       render(<Alert message="Test alert" />);
 
       const closeButton = screen.getByRole('button', { name: /close alert/i });
-      act(() => {
-        closeButton.click();
-      });
+      fireEvent.click(closeButton);
 
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
@@ -165,7 +161,7 @@ describe('Alert', () => {
       vi.advanceTimersByTime(1000);
 
       const closeButton = screen.getByRole('button', { name: /close alert/i });
-      closeButton.click();
+      fireEvent.click(closeButton);
 
       expect(handleClose).toHaveBeenCalledTimes(1);
 
@@ -322,9 +318,7 @@ describe('Alert', () => {
       );
 
       const closeButton = screen.getByRole('button', { name: /close alert/i });
-      act(() => {
-        closeButton.click();
-      });
+      fireEvent.click(closeButton);
 
       expect(handleClose).toHaveBeenCalledTimes(1);
     });
@@ -359,9 +353,7 @@ describe('Alert', () => {
       );
 
       const closeButton = screen.getByRole('button', { name: /close alert/i });
-      act(() => {
-        closeButton.click();
-      });
+      fireEvent.click(closeButton);
 
       expect(handleClose).toHaveBeenCalledTimes(1);
 
@@ -398,12 +390,12 @@ describe('Alert', () => {
 
       // Manually call dismissal via the button to simulate manual close
       const closeButton = container.querySelector('button.wx-alert-close') as HTMLButtonElement;
-      closeButton.click();
+      fireEvent.click(closeButton);
 
       expect(handleClose).toHaveBeenCalledTimes(1);
 
       // Attempting to dismiss again should not call onClose again
-      closeButton.click();
+      fireEvent.click(closeButton);
       expect(handleClose).toHaveBeenCalledTimes(1);
 
       // Even if timer fires, it should not call onClose a second time
@@ -677,9 +669,7 @@ describe('Alert', () => {
       );
 
       const closeButton = screen.getByRole('button', { name: /close alert/i });
-      act(() => {
-        closeButton.click();
-      });
+      fireEvent.click(closeButton);
 
       // Should fire exactly once despite StrictMode
       expect(handleClose).toHaveBeenCalledTimes(1);

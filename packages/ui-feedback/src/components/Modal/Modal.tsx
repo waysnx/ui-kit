@@ -17,6 +17,21 @@ export interface ModalProps {
   testId?: string;
 }
 
+function tabStops(dialog: HTMLElement) {
+  return Array.from(dialog.querySelectorAll<HTMLElement>(
+    'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]'
+  )).filter(el => {
+    if (el.tabIndex < 0 || el.matches(':disabled, input[type="hidden"]') ||
+        el.closest('[hidden], [inert]')) return false;
+    for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      if (node === dialog) break;
+    }
+    return true;
+  });
+}
+
 export function Modal({
   open,
   onClose,
@@ -35,9 +50,21 @@ export function Modal({
   const { t } = useTranslation();
 
   useEffect(() => {
-    if (!open || !closeOnEscape) return;
+    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      const dialog = ref.current;
+      if (!dialog || e.defaultPrevented) return;
+      if (e.key === "Escape" && closeOnEscape) onClose();
+      if (e.key !== "Tab") return;
+
+      const stops = tabStops(dialog);
+      const first = stops[0] ?? dialog;
+      const last = stops[stops.length - 1] ?? dialog;
+      const active = document.activeElement;
+      if (!dialog.contains(active) || active === dialog || active === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -49,12 +76,12 @@ export function Modal({
     const previousActiveElement = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const timer = setTimeout(() => {
-      if (document.activeElement === document.body) ref.current?.focus();
-    }, 0);
+    const dialog = ref.current;
+    if (dialog && !dialog.contains(document.activeElement)) {
+      (tabStops(dialog)[0] ?? dialog).focus();
+    }
 
     return () => {
-      clearTimeout(timer);
       document.body.style.overflow = previousOverflow;
       previousActiveElement?.focus();
     };

@@ -91,23 +91,12 @@ jobs:
         timeout-minutes: 20
         run: pnpm --filter playwright exec playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Diagnose P0 test command
-        run: |
-          echo "=== P0 Regression Test Scope ==="
-          echo "Browser: ${{ matrix.browser }}"
-          echo "Test file: tests/p0-regression.spec.ts"
-          echo "Command: pnpm --filter playwright exec playwright test --project=${{ matrix.browser }} tests/p0-regression.spec.ts"
-          echo ""
-          echo "=== Available Playwright test files ==="
-          ls -1 playwright/tests/*.spec.ts | wc -l
-          echo "Total test specs"
-          echo ""
-          echo "=== P0 regression test suite content ==="
-          head -20 playwright/tests/p0-regression.spec.ts
-
-      - name: Run P0 regression suite (${{ matrix.browser }})
+      - name: Run P0 and component regressions (${{ matrix.browser }})
         timeout-minutes: 30
-        run: pnpm --filter playwright exec playwright test --project=${{ matrix.browser }} tests/p0-regression.spec.ts
+        run: >
+          pnpm --filter playwright exec playwright test --project=${{ matrix.browser }}
+          tests/p0-regression.spec.ts tests/alert.spec.ts tests/menu.spec.ts
+          tests/modal.spec.ts tests/sidebar.spec.ts
         env:
           CI: true
       
@@ -153,14 +142,14 @@ jobs:
           path: playwright/playwright-report/
           retention-days: 7
 
-  # Vitest suites for ui-core and ui-media packages
+  # Vitest suites for component packages
   test:
     name: Vitest (${{ matrix.package }})
     runs-on: ubuntu-latest
     needs: validate
     strategy:
       matrix:
-        package: [ui-core, ui-media]
+        package: [ui-core, ui-media, ui-feedback, ui-navigation]
       fail-fast: false
     steps:
       - uses: actions/checkout@v7

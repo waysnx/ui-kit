@@ -57,6 +57,7 @@ describe('Nested navigation regression', () => {
     const user = userEvent.setup();
     const callback = vi.fn();
     const { rerender } = render(<Menu items={[{ id: 'x', label: 'X', hidden: true }]} onItemClick={callback} />);
+    expect(screen.queryByText('X')).toBeNull();
     rerender(<Menu items={[{ id: 'x', label: 'X', disabled: true, href: '#x' }]} onItemClick={callback} />);
     const control = screen.getByText('X').closest('a')!;
     expect(control.hasAttribute('href')).toBe(false);

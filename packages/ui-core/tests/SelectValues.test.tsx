@@ -15,6 +15,31 @@ afterEach(() => {
 });
 
 describe("Select option value types", () => {
+  it.each([false, true])("reflects external value changes (multiple=%s)", async multiple => {
+    const options = [{ label: "One", value: 1 }, { label: "Two", value: 2 }];
+    const view = (id: number) => (
+      <Select options={options} preserveValueType multiple={multiple}
+        value={multiple ? [id] : id} onChange={() => {}} />
+    );
+    const { rerender } = render(view(1));
+    const control = screen.getByRole("combobox");
+    if (multiple) {
+      await userEvent.setup().click(control);
+      const checked = (name: string) =>
+        (screen.getByRole("checkbox", { name }) as HTMLInputElement).checked;
+      expect(checked("One")).toBe(true);
+      expect(checked("Two")).toBe(false);
+      rerender(view(2));
+      expect(checked("One")).toBe(false);
+      expect(checked("Two")).toBe(true);
+      return;
+    }
+    expect(control.textContent).toContain("One");
+    rerender(view(2));
+    expect(control.textContent).toContain("Two");
+    expect(control.textContent).not.toContain("One");
+  });
+
   it("emits numeric scalar values as strings by default", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

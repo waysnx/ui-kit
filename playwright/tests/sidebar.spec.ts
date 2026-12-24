@@ -64,5 +64,13 @@ test.describe('Sidebar navigation', () => {
     await expect(open).toBeVisible();
     await expect(open).toBeFocused();
     await expect(sidebar).toBeHidden();
+
+    await open.click();
+    await expect(close).toBeFocused();
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await expect(sidebar.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 750 });
+    await expect(open).toBeVisible();
+    await expect(sidebar).toBeHidden();
   });
 });

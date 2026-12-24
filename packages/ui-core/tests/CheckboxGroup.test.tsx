@@ -21,6 +21,20 @@ describe("Checkbox group empty-option behavior", () => {
     expect(container.querySelector('input[type="checkbox"]')).toBeNull();
   });
 
+  it("remains grouped while loading and disables the loaded options", async () => {
+    let resolve!: (rows: { id: number; name: string }[]) => void;
+    const pending = new Promise<{ id: number; name: string }[]>(done => { resolve = done; });
+    const onChange = vi.fn();
+    render(<Checkbox disabled groupLabel="Permissions" options={[]} value={[]} onChange={onChange}
+      fetchOptions={() => pending} xrefUrl="/disabled-permissions" xrefIdProp="id" xrefDisplayProp="name" />);
+    expect(screen.getByText("select.loadingOptions").closest("fieldset")).toBeTruthy();
+    resolve([{ id: 1, name: "Read" }]);
+    const option = await screen.findByRole("checkbox", { name: "Read" });
+    expect(option.hasAttribute("disabled")).toBe(true);
+    option.click();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("stays a group when xref loading fails", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchOptions = vi.fn(async () => {
