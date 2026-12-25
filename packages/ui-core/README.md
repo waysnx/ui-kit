@@ -22,6 +22,10 @@ import "@waysnx/ui-core/dist/index.css";
 
 `@waysnx/ui-core` provides the foundational, reusable controls that the rest of the WaysNX UI Kit builds on. It covers text and number inputs, selection controls, date/time pickers, form primitives, and a comprehensive rich text editor with security-focused sanitization and extensibility. Install it directly when you only need core controls, or consume it transitively through `@waysnx/ui-kit`.
 
+## Date and time pickers
+
+When the first `DatePicker`, `DateRangePicker`, `DateTimePicker`, or `TimePicker` renders, UI Core loads the `react-datepicker` JavaScript on demand. All four pickers share the same request and reuse the loaded module. A `DynamicForm` without picker fields does not trigger this request. No custom bundler plugin is needed.
+
 ## Representative exports
 
 A representative selection of the components and utilities exported from this package:

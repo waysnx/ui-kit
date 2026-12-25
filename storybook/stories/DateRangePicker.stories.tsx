@@ -10,7 +10,15 @@ const meta = {
     layout: 'centered',
   },
   tags: ['autodocs'],
+  args: {
+    placeholder: 'Select date range',
+    dateFormat: 'MM/dd/yyyy',
+  },
   argTypes: {
+    dateFormat: {
+      control: 'text',
+      description: 'Display format. Try dd/MM/yyyy or yyyy-MM-dd.',
+    },
     placeholder: {
       control: 'text',
       description: 'Placeholder text',
@@ -33,45 +41,37 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function EditableDateRangePicker(args: React.ComponentProps<typeof DateRangePicker>) {
+  const [[startDate, endDate], setRange] = useState<[Date | null, Date | null]>([
+    args.startDate ?? null,
+    args.endDate ?? null,
+  ]);
+  return (
+    <DateRangePicker
+      {...args}
+      startDate={startDate}
+      endDate={endDate}
+      onChange={(next) => {
+        setRange(next);
+        args.onChange?.(next);
+      }}
+    />
+  );
+}
+
 export const Default: Story = {
-  args: {
-    placeholder: 'Select date range',
-  },
+  render: EditableDateRangePicker,
 };
 
 export const WithValue: Story = {
+  render: EditableDateRangePicker,
   args: {
-    placeholder: 'Select date range',
-    startDate: new Date('2026-03-01'),
-    endDate: new Date('2026-03-31'),
+    startDate: new Date(2026, 2, 1),
+    endDate: new Date(2026, 2, 31),
+    dateFormat: 'dd/MM/yyyy',
   },
 };
 
 export const Disabled: Story = {
-  args: {
-    placeholder: 'Select date range',
-    disabled: true,
-  },
-};
-
-export const Interactive: Story = {
-  render: () => {
-    const [startDate, setStartDate] = useState<Date | null>(null);
-    const [endDate, setEndDate] = useState<Date | null>(null);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '300px' }}>
-        <DateRangePicker
-          placeholder="Select date range"
-          startDate={startDate}
-          endDate={endDate}
-          onChange={([start, end]) => { setStartDate(start); setEndDate(end); }}
-        />
-        {startDate && endDate && (
-          <p style={{ fontSize: '12px', color: '#666' }}>
-            Range: {startDate.toLocaleDateString()} - {endDate.toLocaleDateString()}
-          </p>
-        )}
-      </div>
-    );
-  },
+  args: { disabled: true },
 };

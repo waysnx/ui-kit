@@ -1,6 +1,21 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('TimePicker Component', () => {
+  for (const story of ['default', 'with-value']) {
+    test(`TimePicker updates the displayed selection in ${story}`, async ({ page }) => {
+      await page.goto(`/iframe.html?id=components-timepicker--${story}&viewMode=story`);
+      const input = page.getByRole('textbox');
+      await expect(input).toBeEnabled({ timeout: 15000 });
+      await expect(input).toHaveValue(story === 'default' ? '' : '14:30');
+      await input.click();
+      const time = story === 'default' ? /^3:15 PM$/ : /^15:15$/;
+      await page.locator('.react-datepicker__time-list-item').filter({ hasText: time }).click();
+      await expect(input).toHaveValue(story === 'default'
+        ? '3:15 PM'
+        : '15:15');
+    });
+  }
+
   test('TimePicker story loads', async ({ page }) => {
     await page.goto('/iframe.html?path=/story/components-timepicker--default');
     await page.waitForLoadState('domcontentloaded');
@@ -21,12 +36,10 @@ test.describe('TimePicker Component', () => {
   test('TimePicker is keyboard accessible', async ({ page }) => {
     await page.goto('/iframe.html?path=/story/components-timepicker--default');
     await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(2000);
-    
-    const input = page.locator('input:visible').first();
+    const input = page.getByRole('textbox').first();
+    await expect(input).toBeEnabled({ timeout: 15000 });
     await input.focus();
-    const isFocused = await input.evaluate((el) => el === document.activeElement);
-    expect(isFocused).toBe(true);
+    await expect(input).toBeFocused();
   });
 
   test('TimePicker has semantic HTML', async ({ page }) => {

@@ -10,7 +10,21 @@ const meta = {
     layout: 'centered',
   },
   tags: ['autodocs'],
+  args: {
+    placeholder: 'Select date and time',
+    dateFormat: 'MM/dd/yyyy h:mm aa',
+    timeIntervals: 15,
+  },
   argTypes: {
+    dateFormat: {
+      control: 'text',
+      description: 'Display format. Try dd/MM/yyyy HH:mm or yyyy-MM-dd h:mm aa.',
+    },
+    timeIntervals: {
+      control: 'select',
+      options: [5, 10, 15, 30, 60],
+      description: 'Minutes between available times.',
+    },
     placeholder: {
       control: 'text',
       description: 'Placeholder text',
@@ -33,42 +47,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function EditableDateTimePicker(args: React.ComponentProps<typeof DateTimePicker>) {
+  const [value, setValue] = useState(args.value ?? null);
+  return (
+    <DateTimePicker
+      {...args}
+      value={value}
+      onChange={(next) => {
+        setValue(next);
+        args.onChange?.(next);
+      }}
+    />
+  );
+}
+
 export const Default: Story = {
-  args: {
-    placeholder: 'Select date and time',
-  },
+  render: EditableDateTimePicker,
 };
 
 export const WithValue: Story = {
+  render: EditableDateTimePicker,
   args: {
-    placeholder: 'Select date and time',
-    value: new Date('2026-03-31T14:30:00'),
+    value: new Date(2026, 2, 31, 14, 30),
+    dateFormat: 'dd/MM/yyyy HH:mm',
   },
 };
 
 export const Disabled: Story = {
-  args: {
-    placeholder: 'Select date and time',
-    disabled: true,
-  },
-};
-
-export const Interactive: Story = {
-  render: () => {
-    const [dateTime, setDateTime] = useState<Date | null>(null);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '300px' }}>
-        <DateTimePicker
-          placeholder="Select date and time"
-          value={dateTime}
-          onChange={(dt) => setDateTime(dt)}
-        />
-        {dateTime && (
-          <p style={{ fontSize: '12px', color: '#666' }}>
-            Selected: {dateTime.toLocaleString()}
-          </p>
-        )}
-      </div>
-    );
-  },
+  args: { disabled: true },
 };

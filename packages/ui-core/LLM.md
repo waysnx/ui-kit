@@ -21,6 +21,19 @@ Base UI primitives — 25+ components including Input, Button, Select, DatePicke
 
 ---
 
+## Date and time pickers
+
+`DatePicker`, `DateRangePicker`, `DateTimePicker`, and `TimePicker` share one dynamic import of `react-datepicker`. Loading starts when the first picker renders. Keep the peer dependency and CSS imports. No application-level lazy-loading wrapper or Vite alias is needed.
+
+Use the following formats to keep the input and time dropdown on the same clock.
+
+| Component | Prop | 12-hour (default) | 24-hour example |
+|-----------|------|-------------------|-----------------|
+| `DateTimePicker` | `dateFormat` | `MM/dd/yyyy h:mm aa` | `dd/MM/yyyy HH:mm` |
+| `TimePicker` | `timeFormat` | `h:mm aa` | `HH:mm` |
+
+For example, the same afternoon time appears as `2:30 PM` or `14:30`. Both components use `timeIntervals` to set the minutes between options (default `15`).
+
 ## Exported components
 
 Each exports the component + a `<Name>Props` interface.

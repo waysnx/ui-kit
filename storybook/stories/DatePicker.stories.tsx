@@ -10,7 +10,15 @@ const meta = {
     layout: 'centered',
   },
   tags: ['autodocs'],
+  args: {
+    placeholder: 'Select a date',
+    dateFormat: 'MM/dd/yyyy',
+  },
   argTypes: {
+    dateFormat: {
+      control: 'text',
+      description: 'Display format. Try dd/MM/yyyy, yyyy-MM-dd or dd MMM yyyy.',
+    },
     placeholder: {
       control: 'text',
       description: 'Placeholder text',
@@ -33,42 +41,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function EditableDatePicker(args: React.ComponentProps<typeof DatePicker>) {
+  const [date, setDate] = useState(args.value ?? null);
+  return (
+    <DatePicker
+      {...args}
+      value={date}
+      onChange={(next) => {
+        setDate(next);
+        args.onChange?.(next);
+      }}
+    />
+  );
+}
+
 export const Default: Story = {
-  args: {
-    placeholder: 'Select a date',
-  },
+  render: EditableDatePicker,
 };
 
 export const WithValue: Story = {
+  render: EditableDatePicker,
   args: {
-    placeholder: 'Select a date',
-    value: new Date('2026-03-31'),
+    value: new Date(2026, 2, 31),
+    dateFormat: 'dd/MM/yyyy',
   },
 };
 
 export const Disabled: Story = {
-  args: {
-    placeholder: 'Select a date',
-    disabled: true,
-  },
-};
-
-export const Interactive: Story = {
-  render: () => {
-    const [date, setDate] = useState<Date | null>(null);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '300px' }}>
-        <DatePicker
-          placeholder="Select a date"
-          value={date}
-          onChange={(d) => setDate(d)}
-        />
-        {date && (
-          <p style={{ fontSize: '12px', color: '#666' }}>
-            Selected: {date.toLocaleDateString()}
-          </p>
-        )}
-      </div>
-    );
-  },
+  args: { disabled: true },
 };

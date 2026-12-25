@@ -1,6 +1,22 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('DatePicker Component', () => {
+  for (const story of ['default', 'with-value']) {
+    test(`DatePicker displays the selected day in ${story}`, async ({ page }) => {
+      await page.goto(`/iframe.html?id=components-datepicker--${story}&viewMode=story`);
+      const input = page.getByRole('textbox').first();
+      await expect(input).toBeEnabled({ timeout: 15000 });
+      for (const day of ['15', '16']) {
+        await input.click();
+        await page.locator(`.react-datepicker__day--0${day}:not(.react-datepicker__day--outside-month)`).click();
+        const expected = story === 'with-value'
+          ? `${day}/03/2026`
+          : new RegExp(`^\\d{2}/${day}/\\d{4}$`);
+        await expect(input).toHaveValue(expected);
+      }
+    });
+  }
+
   test('DatePicker story loads', async ({ page }) => {
     await page.goto('/iframe.html?path=/story/components-datepicker--default');
     await page.waitForLoadState('domcontentloaded');
@@ -21,12 +37,10 @@ test.describe('DatePicker Component', () => {
   test('DatePicker is keyboard accessible', async ({ page }) => {
     await page.goto('/iframe.html?path=/story/components-datepicker--default');
     await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(2000);
-    
-    const input = page.locator('input:visible').first();
+    const input = page.getByRole('textbox').first();
+    await expect(input).toBeEnabled({ timeout: 15000 });
     await input.focus();
-    const isFocused = await input.evaluate((el) => el === document.activeElement);
-    expect(isFocused).toBe(true);
+    await expect(input).toBeFocused();
   });
 
   test('DatePicker has semantic HTML', async ({ page }) => {

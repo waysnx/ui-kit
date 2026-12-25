@@ -10,7 +10,21 @@ const meta = {
     layout: 'centered',
   },
   tags: ['autodocs'],
+  args: {
+    placeholder: 'Select a time',
+    timeFormat: 'h:mm aa',
+    timeIntervals: 15,
+  },
   argTypes: {
+    timeFormat: {
+      control: 'text',
+      description: 'Display format. Try HH:mm or h:mm aa.',
+    },
+    timeIntervals: {
+      control: 'select',
+      options: [5, 10, 15, 30, 60],
+      description: 'Minutes between available times.',
+    },
     placeholder: {
       control: 'text',
       description: 'Placeholder text',
@@ -33,42 +47,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function EditableTimePicker(args: React.ComponentProps<typeof TimePicker>) {
+  const [value, setValue] = useState(args.value ?? null);
+  return (
+    <TimePicker
+      {...args}
+      value={value}
+      onChange={(next) => {
+        setValue(next);
+        args.onChange?.(next);
+      }}
+    />
+  );
+}
+
 export const Default: Story = {
-  args: {
-    placeholder: 'Select a time',
-  },
+  render: EditableTimePicker,
 };
 
 export const WithValue: Story = {
+  render: EditableTimePicker,
   args: {
-    placeholder: 'Select a time',
-    value: new Date('2026-03-31T14:30:00'),
+    value: new Date(2026, 2, 31, 14, 30),
+    timeFormat: 'HH:mm',
   },
 };
 
 export const Disabled: Story = {
-  args: {
-    placeholder: 'Select a time',
-    disabled: true,
-  },
-};
-
-export const Interactive: Story = {
-  render: () => {
-    const [time, setTime] = useState<Date | null>(null);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '300px' }}>
-        <TimePicker
-          placeholder="Select a time"
-          value={time}
-          onChange={(t) => setTime(t)}
-        />
-        {time && (
-          <p style={{ fontSize: '12px', color: '#666' }}>
-            Selected: {time.toLocaleTimeString()}
-          </p>
-        )}
-      </div>
-    );
-  },
+  args: { disabled: true },
 };
