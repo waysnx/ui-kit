@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { useState } from 'react';
-import { Tree, type TreeNode } from '@waysnx/ui-core';
+import { DefaultTree } from './tree-examples/DefaultTree';
+import defaultSource from './tree-examples/DefaultTree.tsx?raw';
+import { Tree, type TreeProps } from '@waysnx/ui-core';
 import { TestBadge } from './TestBadge';
+import Actions, { sampleTreeData } from './tree-examples/NodeActions';
+import actionsSource from './tree-examples/NodeActions.tsx?raw';
+import Remote, { departments } from './tree-examples/DynamicData';
+import remoteSource from './tree-examples/DynamicData.tsx?raw';
+import { DepartmentIcon } from './tree-examples/DepartmentIcon';
+import iconSource from './tree-examples/DepartmentIcon.tsx?raw';
 
 const meta = {
   title: 'Components/Tree',
@@ -15,10 +22,25 @@ const meta = {
       control: 'text',
       description: 'Tree label',
     },
+    selectionMode: { control: 'select', options: ['checkbox', 'none', 'single', 'multiple'] },
+    cascadeSelection: { control: 'boolean', description: 'Link parent and child checkboxes' },
+    disabled: { control: 'boolean' },
+    readOnly: { control: 'boolean', description: 'Allow browsing without editing' },
+    selectableOnlyLeaves: { control: 'boolean' },
+    defaultExpandAll: { control: 'boolean', description: 'Changing this resets the Default preview' },
+    expandOnClick: { control: 'boolean' },
+    showExpandAll: { control: 'boolean' },
+    showLines: { control: 'boolean' },
+    showIcons: { control: 'boolean' },
+    searchable: { control: 'boolean' },
+    size: { control: 'select', options: ['sm', 'md', 'lg'] },
+    maxHeight: { control: { type: 'number', min: 50, step: 25 }, description: 'Scroll area height limit in pixels' },
+    loading: { control: 'boolean' },
+    actionDisplay: { control: 'select', options: ['hover', 'always', 'menu'], description: 'Try in Node Actions' },
   },
   decorators: [
-    (Story) => (
-      <div>
+    (Story, context) => (
+      <div data-tree-story={context.id} style={{ width: "min(420px, 90vw)" }}>
         <TestBadge componentName="Tree" />
         <Story />
       </div>
@@ -29,133 +51,100 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const sampleTreeData: TreeNode[] = [
-  {
-    value: '1',
-    name: 'Root',
-    options: [
-      {
-        value: '1-1',
-        name: 'Child 1',
-        options: [
-          { value: '1-1-1', name: 'Grandchild 1' },
-          { value: '1-1-2', name: 'Grandchild 2' },
-        ],
+// Docs mounts every example together. Keep each automatic axe scan on its own preview.
+const previewChecks = (story: string, code?: string) => ({
+  docs: {
+    source: code ? { code, language: 'tsx', type: 'code' } : {
+      language: 'tsx',
+      transform: (jsx: string, { args }: { args: TreeProps }) => {
+        // Storybook omits false booleans, including props whose Tree default is true.
+        const explicitFalse = (['defaultExpandAll', 'cascadeSelection', 'showLines'] as const)
+          .filter(key => args[key] === false && !jsx.includes(key + '='))
+          .map(key => ' ' + key + '={false}').join('');
+        const imports = story === 'default'
+          ? defaultSource.replace("import { DepartmentIcon } from './DepartmentIcon';", iconSource)
+          : "import { Tree } from '@waysnx/ui-core';";
+        return [
+          imports,
+          story === 'nested-tree' ? iconSource : '',
+          'export default function Example() {',
+          '  return (',
+          // Production builds can shorten component names in the generated JSX.
+          jsx.replace(/<([\w$]+)(?=[\s/>])/g, (tag, name) => {
+            if (name === Tree.name || name === 'Tree') return '<Tree' + explicitFalse;
+            if (name === DefaultTree.name || name === 'DefaultTree') return '<DefaultTree' + explicitFalse;
+            if (name === DepartmentIcon.name) return '<DepartmentIcon';
+            return tag;
+          }).split('\n').map(line => '    ' + line).join('\n'),
+          '  );',
+          '}',
+        ].join('\n');
       },
-      {
-        value: '1-2',
-        name: 'Child 2',
-        options: [
-          { value: '1-2-1', name: 'Grandchild 3' },
-        ],
-      },
-    ],
+    },
   },
-];
-
-const fileSystemData: TreeNode[] = [
-  {
-    value: 'root',
-    name: 'Project',
-    options: [
-      {
-        value: 'src',
-        name: 'src',
-        options: [
-          { value: 'components', name: 'components' },
-          { value: 'pages', name: 'pages' },
-          { value: 'utils', name: 'utils' },
-        ],
-      },
-      {
-        value: 'public',
-        name: 'public',
-        options: [
-          { value: 'images', name: 'images' },
-          { value: 'fonts', name: 'fonts' },
-        ],
-      },
-      { value: 'package.json', name: 'package.json' },
-      { value: 'tsconfig.json', name: 'tsconfig.json' },
-    ],
-  },
-];
+  a11y: { element: `[data-tree-story="components-tree--${story}"]` },
+});
 
 export const Default: Story = {
+  parameters: previewChecks('default'),
   args: {
-    data: sampleTreeData,
+    data: sampleTreeData, label: 'Permissions', selectionMode: 'checkbox',
+    cascadeSelection: true, disabled: false, readOnly: false, selectableOnlyLeaves: false,
+    defaultExpandAll: true, expandOnClick: false, showExpandAll: false, showLines: true,
+    showIcons: false, searchable: false, size: 'md', loading: false,
   },
+  argTypes: { actionDisplay: { table: { disable: true } } },
+  render: args => <DefaultTree {...args} />,
 };
 
-export const FileSystem: Story = {
-  args: {
-    data: fileSystemData,
-  },
-};
-
-export const WithLabel: Story = {
-  args: {
-    data: sampleTreeData,
-    label: 'File Tree',
-  },
-};
-
-export const Interactive: Story = {
+export const SelectionModes: Story = {
+  parameters: previewChecks('selection-modes'),
   args: { data: sampleTreeData },
-  render: () => {
-    const [data, setData] = useState<TreeNode[]>(sampleTreeData);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '300px' }}>
-        <Tree
-          data={data}
-          onChange={(updated) => setData(updated)}
-        />
-      </div>
-    );
+  render: args => <>{(['none', 'single', 'multiple', 'checkbox'] as const).map(mode =>
+    <Tree key={mode} {...args} label={mode} selectionMode={mode} defaultExpandedKeys={['1']} />)}</>,
+};
+
+export const NestedTree: Story = {
+  parameters: previewChecks('nested-tree'),
+  args: {
+    showIcons: true, label: 'Departments', data: [{
+      value: 0, name: 'Organization', icon: <DepartmentIcon />,
+      options: [{
+        value: 1, name: 'Finance', icon: <DepartmentIcon />,
+        options: [{
+          value: 2, name: 'Payroll', icon: <DepartmentIcon />,
+          options: [
+            { value: 3, name: 'International payroll processing and reporting', icon: <DepartmentIcon document /> },
+            { value: 4, name: 'Accounting', icon: <DepartmentIcon document /> },
+          ],
+        }],
+      }],
+    }],
   },
 };
 
-export const LargeTree: Story = {
-  args: { data: [] },
-  render: () => {
-    const largeData: TreeNode[] = [
-      {
-        value: 'root',
-        name: 'Organization',
-        options: [
-          {
-            value: 'dept1',
-            name: 'Engineering',
-            options: [
-              {
-                value: 'team1',
-                name: 'Frontend',
-                options: [
-                  { value: 'member1', name: 'Alice' },
-                  { value: 'member2', name: 'Bob' },
-                ],
-              },
-              {
-                value: 'team2',
-                name: 'Backend',
-                options: [
-                  { value: 'member3', name: 'Charlie' },
-                  { value: 'member4', name: 'Diana' },
-                ],
-              },
-            ],
-          },
-          {
-            value: 'dept2',
-            name: 'Design',
-            options: [
-              { value: 'designer1', name: 'Eve' },
-              { value: 'designer2', name: 'Frank' },
-            ],
-          },
-        ],
-      },
-    ];
-    return <Tree data={largeData} />;
-  },
+export const Permissions: Story = {
+  parameters: previewChecks('permissions'),
+  args: { data: [{ value: 0, name: 'Users', options: [
+    { value: 1, name: 'View' }, { value: 2, name: 'Edit' }, { value: 3, name: 'Delete', disabled: true },
+  ] }], defaultValue: [1] },
+  render: args => <><Tree {...args} label="Editable" /><Tree {...args} label="Read only" readOnly />
+    <Tree {...args} label="Disabled" disabled /></>,
+};
+
+export const SearchAndExpansion: Story = {
+  parameters: previewChecks('search-and-expansion'),
+  args: { data: sampleTreeData, searchable: true, showExpandAll: true, defaultExpandAll: false, maxHeight: 180 },
+};
+
+export const NodeActions: Story = {
+  parameters: previewChecks('node-actions', actionsSource),
+  args: { data: sampleTreeData, selectionMode: 'single', actionDisplay: 'hover' },
+  render: args => <Actions {...args} />,
+};
+
+export const DynamicData: Story = {
+  parameters: previewChecks('dynamic-data', remoteSource),
+  args: { data: departments },
+  render: args => <Remote {...args} />,
 };

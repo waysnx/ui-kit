@@ -520,3 +520,41 @@ All field types show an inline error message (red border + text below the field)
 The error text is the same string that would appear in the error summary (`"Field Label — This field is required"`), with the label prefix stripped — only the error message part is shown inline.
 
 Inline errors are cleared automatically when the user changes the field value.
+
+## Tree fields
+
+Set `x-component` to `tree` and supply nested `x-data` using unique string or numeric values, names and optional child `options`. Existing schemas submit the updated hierarchy. Use `x-tree-config.valueMode` of `ids` for selected IDs or `leaves` for leaf IDs. Use an array schema for checkboxes and multiple selection and a scalar schema for single selection. Set the field default or form data for edit and reset values.
+
+```json
+{
+  "type": "array",
+  "items": { "type": "number" },
+  "default": [1],
+  "x-component": "tree",
+  "x-data": [{ "value": 0, "name": "Users", "options": [
+    { "value": 1, "name": "View" }, { "value": 2, "name": "Edit" }
+  ] }],
+  "x-tree-config": { "valueMode": "leaves", "searchable": true, "showExpandAll": true }
+}
+```
+
+Use `readOnly` to allow browsing without editing. JSON configuration covers selection, expansion, search and presentation.
+
+### Selection values in DynamicForm
+
+| `x-tree-config.valueMode` | Submitted field value |
+|---|---|
+| `nodes` (default) | Updated hierarchy with checked flags after a change |
+| `ids` | One ID for single selection or an array including fully checked branches for cascading checkboxes |
+| `leaves` | Array of leaf IDs for checkbox or multiple selection. Parent bulk checking remains available in checkbox mode. |
+
+For the example above, selecting Users checks View and Edit. The field submits `[1, 2]` with `leaves` or `[0, 1, 2]` with `ids`. To prevent direct branch selection, add `"selectableOnlyLeaves": true`. For a single department use a scalar field with `"selectionMode": "single"` and `"valueMode": "ids"`.
+
+The supported JSON settings inside `x-tree-config` are grouped below.
+
+- Selection options include `valueMode`, `selectionMode`, `cascadeSelection` and `selectableOnlyLeaves`.
+- Expansion options include `defaultExpandAll`, `defaultExpandedKeys`, `expandOnClick` and `showExpandAll`.
+- Display options include `showLines`, `showIcons`, `maxHeight` and `size`.
+- Search and messages use `searchable`, `searchPlaceholder`, `emptyMessage` and `noResultsMessage`.
+
+String icons render as text. For React icons, custom rendering, row action callbacks or lazy loading, use the standalone Tree. See **Components / DynamicForm / Tree Permissions** in Storybook.

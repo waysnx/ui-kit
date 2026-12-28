@@ -481,7 +481,9 @@ function DynamicFormInner({
 
     const isVisible = shouldShowField(merged['x-show-when'], formData);
     if (!isVisible) return null;
-    const isDisabled = isFormReadonly || settings.disabled || shouldDisableField(merged['x-disable-when'], formData);
+    const browseTree = isFormReadonly && merged['x-component'] === 'tree';
+    if (browseTree) merged.readOnly = true;
+    const isDisabled = (isFormReadonly && !browseTree) || settings.disabled || shouldDisableField(merged['x-disable-when'], formData);
     const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
     const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);
     const fieldError = formErrors.find(e => e.fieldName === settings.fieldName)?.message.split(' — ')[1];

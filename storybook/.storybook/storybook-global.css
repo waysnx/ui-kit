@@ -502,6 +502,15 @@
    Dark Mode Support (if Storybook dark theme is enabled)
    --------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
+  [data-tree-story] {
+    --test-badge-bg: #253148;
+    --test-badge-text: #f1f5f9;
+    --test-badge-muted: #cbd5e1;
+    --test-badge-chip: #172033;
+    --test-badge-border: #64748b;
+    color: var(--test-badge-text);
+    color-scheme: dark;
+  }
   .sb-show-main {
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
   }

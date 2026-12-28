@@ -287,7 +287,17 @@ export function resolveField(
     useFormFieldLabel = false;
   }
   else if (customComponent === 'tree') {
-    component = <Tree data={property['x-data'] || []} onChange={onChange} />;
+    const { valueMode = 'nodes', ...config } = property['x-tree-config'] ?? {};
+    const source = property['x-data'] ?? EMPTY_VALUE_ARRAY;
+    const legacy = valueMode === 'nodes';
+    const data = legacy && arrayValue.length && arrayValue.every(item => item && typeof item === 'object' && 'name' in item)
+      ? arrayValue : source;
+    component = <Tree {...config} data={data} ariaLabel={ariaLabel || label}
+      disabled={disabled} readOnly={property.readOnly}
+      returnOnlyLeaves={valueMode === 'leaves'}
+      value={legacy ? undefined : value ?? null}
+      onChange={legacy ? onChange : undefined}
+      onValueChange={legacy ? undefined : onChange} />;
   }
   else if (customComponent === 'link') {
     component = <Link label={label} href={property['x-href'] || normalizedValue || undefined} target={property['x-target'] || undefined} disabled={isDisabled} />;

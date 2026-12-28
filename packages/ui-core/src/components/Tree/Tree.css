@@ -1,70 +1,133 @@
 .wx-tree-wrapper {
-  font-size: 14px;
+  --tree-gap: var(--wx-spacing-sm, 8px);
+  --tree-indent: var(--wx-tree-indent, 1.25rem);
+  --tree-control: 1.625rem;
+  font: inherit;
+  font-size: var(--wx-font-size-sm, 14px);
+  color: var(--wx-color-text, inherit);
+  color: light-dark(var(--wx-color-text, #1e293b), var(--wx-tree-text-dark, #e2e8f0));
+  background-color: light-dark(transparent, var(--wx-tree-surface-dark, #172033));
+  color-scheme: light dark;
+  min-width: 0;
 }
-
-.wx-tree-label-header {
-  font-weight: 500;
-  margin-bottom: 12px;
-  color: var(--wx-color-text, #333);
-}
-
-.wx-tree {
-  list-style: none;
-  padding-left: 0;
-  margin: 0;
-}
-
-.wx-tree > li {
-  margin-bottom: 16px;
-}
-
-.wx-tree-node {
+/* Respect explicit app themes before falling back to the system preference. */
+[data-theme="light"] .wx-tree-wrapper { color-scheme: light; }
+[data-theme="dark"] .wx-tree-wrapper { color-scheme: dark; }
+.wx-tree-wrapper[data-size="sm"] { --tree-control: 1.5rem; font-size: var(--wx-font-size-xs, 12px); }
+.wx-tree-wrapper[data-size="lg"] { --tree-control: 2rem; font-size: var(--wx-font-size-md, 16px); }
+.wx-tree-label-header { font-weight: 500; margin-block-end: var(--tree-gap); }
+.wx-tree, .wx-tree-children { list-style: none; margin: 0; padding: 0; }
+.wx-tree-children { margin-inline-start: calc(var(--tree-control) / 2); }
+.wx-tree-children > li {
+  --branch-length: var(--tree-indent);
   position: relative;
+  padding-inline-start: var(--branch-length);
 }
-
-.wx-tree-node-content {
+/* Extend the line so leaf labels sit one indent past the parent label. */
+.wx-tree-children > li:not([aria-expanded]) {
+  --branch-length: calc(var(--tree-indent) + var(--tree-control) / 2);
+}
+.wx-tree-wrapper[data-lines="true"] .wx-tree-children > li::before,
+.wx-tree-wrapper[data-lines="true"] .wx-tree-children > li::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  border-inline-start: 1px solid var(--wx-color-border, currentColor);
+  border-inline-start-color: light-dark(var(--wx-color-border, #e2e8f0), var(--wx-tree-border-dark, #64748b));
+  height: 100%;
+  pointer-events: none;
+}
+.wx-tree-wrapper[data-lines="true"] .wx-tree-children > li::after {
+  width: var(--branch-length);
+  height: calc(var(--tree-control) / 2 + 4px);
+  border-block-end: 1px solid var(--wx-color-border, currentColor);
+  border-block-end-color: light-dark(var(--wx-color-border, #e2e8f0), var(--wx-tree-border-dark, #64748b));
+}
+.wx-tree-wrapper[data-lines="true"] .wx-tree-children > li:last-child::before { display: none; }
+.wx-tree-node-content, .wx-tree-actions, .wx-tree-action-list, .wx-tree-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--tree-gap);
+}
+.wx-tree-node-content {
+  min-height: var(--tree-control);
   padding: 4px 0;
-}
-
-.wx-tree-checkbox {
-  width: 16px;
-  height: 16px;
+  border-radius: var(--wx-radius-md, 6px);
   cursor: pointer;
-  accent-color: var(--wx-color-primary);
 }
-
-.wx-tree-label {
-  color: var(--wx-color-text, #333);
-  user-select: none;
+.wx-tree-node-content[data-disabled="true"] { opacity: .6; cursor: default; }
+.wx-tree-node-content[data-disabled="false"]:hover, .wx-tree-wrapper button:enabled:hover {
+  background: var(--wx-color-surface-hover, color-mix(in srgb, currentColor 8%, transparent));
+  background-color: light-dark(var(--wx-color-surface-hover, #f1f5f9), var(--wx-tree-hover-dark, #334155));
 }
-
-.wx-tree-children {
-  list-style: none;
-  margin-bottom: 8px;
-  border-left: 1px solid var(--wx-color-border, #d1d5db);
-  padding-left: 0;
-  margin-left: 22px;
-  margin-top: 5px;
+.wx-tree .wx-tree-node-content[data-selected="true"] {
+  background: color-mix(in srgb, var(--wx-color-primary, currentColor) 16%, transparent);
 }
-
-.wx-tree-children > li {
-  position: relative;
-  padding-left: 20px;
+.wx-tree [role="treeitem"]:focus { outline: none; }
+.wx-tree [role="treeitem"]:focus-visible > .wx-tree-node-content, .wx-tree-wrapper button:focus-visible {
+  outline: 2px solid var(--wx-color-primary, currentColor);
+  outline-offset: -2px;
 }
-
-.wx-tree-children > li::before {
-  content: '';
-  position: absolute;
-  background-color: var(--wx-color-border, #d1d5db);
-  width: 20px;
-  height: 1px;
-  left: 0;
-  top: 12px;
+.wx-tree-label { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: none; }
+.wx-tree-checkbox { margin: 0; width: 1rem; height: 1rem; flex: none; accent-color: var(--wx-color-primary); }
+.wx-tree-checkbox:enabled { cursor: pointer; }
+.wx-tree-wrapper button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--tree-control);
+  min-height: var(--tree-control);
+  border: 0;
+  border-radius: var(--wx-radius-sm, 4px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
-
-.wx-tree-last-level {
-  border-left-color: transparent;
+.wx-tree-wrapper button:disabled { cursor: default; opacity: .6; }
+.wx-tree-wrapper button[data-variant="destructive"] {
+  color: var(--wx-color-destructive, #dc2626);
+  color: light-dark(var(--wx-color-destructive, #dc2626), var(--wx-tree-destructive-dark, #fca5a5));
+}
+.wx-tree-expand-btn { flex: 0 0 var(--tree-control); padding: 0; }
+/* Leaf rows need only the flex gap between the connector and the first control or label. */
+.wx-tree-spacer { flex: 0 0 0; }
+.wx-tree-expand-btn:dir(rtl) svg { transform: scaleX(-1); }
+.wx-tree-expand-btn[aria-expanded="true"] svg { transform: rotate(90deg); }
+.wx-tree-actions { margin-inline-start: auto; }
+.wx-tree-action-list { flex-wrap: wrap; gap: 2px; }
+.wx-tree-actions[data-display="menu"] .wx-tree-action-list {
+  flex-direction: column;
+  align-items: stretch;
+  border: 1px solid var(--wx-color-border, currentColor);
+  border-color: light-dark(var(--wx-color-border, #e2e8f0), var(--wx-tree-border-dark, #64748b));
+  border-radius: var(--wx-radius-md, 6px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .wx-tree-node-content:not(:hover):not(:focus-within) .wx-tree-actions[data-display="hover"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  [role="treeitem"]:focus > .wx-tree-node-content .wx-tree-actions[data-display="hover"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.wx-tree-wrapper > input[type="search"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--tree-gap);
+  margin-block-end: var(--tree-gap);
+  border-radius: var(--wx-radius-md, 6px);
+  border: 1px solid var(--wx-color-border, currentColor);
+  background: var(--wx-color-surface, transparent);
+  background-color: light-dark(var(--wx-color-surface, #fff), var(--wx-tree-input-dark, #1e293b));
+  border-color: light-dark(var(--wx-color-border, #e2e8f0), var(--wx-tree-border-dark, #64748b));
+  color: inherit;
+  font: inherit;
+}
+.wx-tree-wrapper > input[type="search"]::placeholder {
+  color: light-dark(var(--wx-color-text-muted, #64748b), var(--wx-tree-muted-dark, #cbd5e1));
 }
