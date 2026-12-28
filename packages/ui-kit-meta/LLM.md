@@ -13,7 +13,7 @@
 - **Styling:** CSS custom properties with the `--wx-` prefix. CSS is **side-effect based** — you must import each package's compiled CSS once.
 - **Registry:** Public npm — `https://registry.npmjs.org/`
 - **License:** Apache-2.0
-- **Version:** 1.0.5
+- **Version:** 1.0.6
 
 > The scope `@waysnx` resolves to the public npm registry by default. No auth/token is required to install published versions.
 
@@ -27,12 +27,12 @@
 npm install @waysnx/ui-kit react-datepicker @tanstack/react-table
 ```
 
-`@waysnx/ui-kit@1.0.5` bundles:
+`@waysnx/ui-kit@1.0.6` bundles:
 
 | Bundled package | Version | npm name |
 |---|---|---|
-| Core components | ^1.2.0 | `@waysnx/ui-core` |
-| Form builder | ^1.1.0 | `@waysnx/ui-form-builder` |
+| Core components | ^1.3.0 | `@waysnx/ui-core` |
+| Form builder | ^1.2.0 | `@waysnx/ui-form-builder` |
 | Layout | ^1.0.0 | `@waysnx/ui-layout` |
 | Feedback | ^1.1.0 | `@waysnx/ui-feedback` |
 | Grid builder | ^1.0.0 | `@waysnx/ui-grid-builder` |
@@ -114,7 +114,7 @@ import { Grid as DataGrid } from '@waysnx/ui-grid-builder';
 
 ## 5. Package export reference
 
-### 5.1 `@waysnx/ui-core` (v1.2.0)
+### 5.1 `@waysnx/ui-core` (v1.3.0)
 **Peer:** `react`, `react-dom`, `react-datepicker ^8`. **CSS:** `@waysnx/ui-core/dist/index.css`.
 
 Each component ships alongside a `<Name>Props` type. Some also export option types.
@@ -130,7 +130,7 @@ Key props:
 - **FileUpload:** `label?`, `accept?`, `multiple?`, `maxSize?` (bytes), `onChange?(files: File[] | string[])`, `onError?(error)`, `hint?`, `error?`, `disabled?`, `id?`, `className?`, `format?` (`'blob' | 'binary'`), `showPreview?`, `autoUpload?`, `browseButtonText?`, `uploadedFiles?: {name; url}[]`, `onUpload?(files)`, `onDelete?(file)`, `uploadStatus?` (`'idle' | 'uploading' | 'success' | 'error'`), `uploadProgress?` (0-100), `showLastModified?`, `testId?`.
 - **DatePicker:** `value?: Date | null`, `onChange?(date: Date | null)`, plus `label`/format options.
 
-### 5.2 `@waysnx/ui-form-builder` (v1.1.0)
+### 5.2 `@waysnx/ui-form-builder` (v1.2.0)
 **Peer:** `@waysnx/ui-core`, `react`, `react-dom`. **CSS:** `@waysnx/ui-form-builder/dist/index.css`.
 
 **Components:** `DynamicForm` (+`DynamicFormProps`), `FormArray` (+`FormArrayProps`).
@@ -530,4 +530,4 @@ npm view @waysnx/ui-kit dependencies
 npm view @waysnx/ui-core version
 ```
 
-If a version listed here differs from what `npm view` reports, trust `npm view` — this document reflects the versions at the time of writing (meta v1.0.5).
+If a version listed here differs from what `npm view` reports, trust `npm view` — this document reflects the versions at the time of writing (meta v1.0.6).
