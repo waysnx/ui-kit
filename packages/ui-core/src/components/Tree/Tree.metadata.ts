@@ -29,6 +29,7 @@ export default {
     "Use this component when displaying hierarchical data with parent-child relationships.",
     "Use this component when users need to navigate and expand nested structures.",
     "Use this component when selecting across multiple hierarchy levels is needed.",
+    "For controlled lazy leaf selection, change selectionResetKey with value on reset to discard pending branch checks.",
     "Use this component when visual representation of hierarchy improves comprehension."
   ],
 

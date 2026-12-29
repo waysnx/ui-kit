@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Tree, type TreeNode } from '../src/components/Tree';
 import { resolveField } from '../../ui-form-builder/src/DynamicField';
 
@@ -288,4 +288,79 @@ it.each([true, false])('reports the selected node once when loading returns no c
   await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
   expect(box('Departments').checked).toBe(true);
   expect(change.mock.calls).toEqual([[[]], [[10]]]);
+});
+
+function deferredChildren() {
+  let resolve!: (children: TreeNode[]) => void;
+  const promise = new Promise<TreeNode[]>(done => { resolve = done; });
+  return { load: () => promise, resolve };
+}
+
+const teams = [{ name: 'East', value: 1 }, { name: 'West', value: '1' }];
+
+it('distinguishes empty controlled feedback from a reset during a request', async () => {
+  const request = deferredChildren();
+  const change = vi.fn();
+  const field = (key: number) => <Tree data={departments} value={[]} selectionResetKey={key}
+    loadChildren={request.load} returnOnlyLeaves onValueChange={change} />;
+  const { rerender } = render(field(0));
+  fireEvent.click(box('Departments'));
+  expandBranch('Departments');
+  rerender(field(0));
+  expect(box('Departments').checked).toBe(true);
+  rerender(field(1));
+  expect(box('Departments').checked).toBe(false);
+  await act(async () => request.resolve(teams));
+  for (const name of ['Departments', 'East', 'West']) expect(box(name).checked).toBe(false);
+  expect(change.mock.calls).toEqual([[[]]]);
+});
+
+it('resets loaded controlled leaves without losing the child cache', async () => {
+  const request = deferredChildren();
+  const change = vi.fn();
+  const field = (key: number, value: (number | string)[]) => <Tree data={departments}
+    value={value} selectionResetKey={key} loadChildren={request.load} returnOnlyLeaves onValueChange={change} />;
+  const { rerender } = render(field(0, []));
+  fireEvent.click(box('Departments'));
+  expandBranch('Departments');
+  await act(async () => request.resolve(teams));
+  expect(change.mock.calls).toEqual([[[]], [[1, '1']]]);
+  rerender(field(0, change.mock.calls[1][0]));
+  for (const name of ['Departments', 'East', 'West']) expect(box(name).checked).toBe(true);
+  rerender(field(1, []));
+  for (const name of ['Departments', 'East', 'West']) expect(box(name).checked).toBe(false);
+  expect(change.mock.calls).toEqual([[[]], [[1, '1']]]);
+});
+
+it('discards a pending selection and late children when a source reuses the same ID', async () => {
+  const old = deferredChildren(), current = deferredChildren();
+  const change = vi.fn();
+  const { rerender } = render(<LazySelection controlled load={old.load} change={change} />);
+  fireEvent.click(box('Departments'));
+  expandBranch('Departments');
+  rerender(<LazySelection controlled source={[{ ...departments[0], name: 'Replacement' }]}
+    load={current.load} change={change} />);
+  await act(async () => current.resolve(teams));
+  await act(async () => old.resolve([{ name: 'Stale', value: 99 }]));
+  expect(screen.queryByText('Stale')).toBeNull();
+  for (const name of ['Replacement', 'East', 'West']) expect(box(name).checked).toBe(false);
+  expect(change.mock.calls).toEqual([[[]]]);
+});
+
+it('preserves a new controlled form selection when an earlier request completes after reset', async () => {
+  const request = deferredChildren();
+  const change = vi.fn();
+  const field = (selectionResetKey: string, value: string[]) => resolveField('items', {
+    type: 'array', 'x-component': 'tree', 'x-data': departments,
+    'x-tree-config': { valueMode: 'leaves', loadChildren: request.load, selectionResetKey },
+  }, value, change, true).component;
+  const { rerender } = render(<>{field('before', [])}</>);
+  fireEvent.click(box('Departments'));
+  expandBranch('Departments');
+  rerender(<>{field('after', ['1'])}</>);
+  await act(async () => request.resolve(teams));
+  expect(box('East').checked).toBe(false);
+  expect(box('West').checked).toBe(true);
+  expect(box('Departments').indeterminate).toBe(true);
+  expect(change.mock.calls).toEqual([[[]]]);
 });

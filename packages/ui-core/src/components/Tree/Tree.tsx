@@ -43,6 +43,8 @@ export interface TreeProps {
   testId?: string;
   selectionMode?: 'checkbox' | 'single' | 'multiple' | 'none';
   value?: Key | Key[] | null;
+  /** Change alongside controlled value to discard pending lazy checks, even when value stays []. */
+  selectionResetKey?: string | number;
   defaultValue?: Key | Key[] | null;
   onValueChange?: (value: Key | Key[] | null) => void;
   cascadeSelection?: boolean;
@@ -85,7 +87,9 @@ export function Tree(props: TreeProps) {
   const [search, setSearch] = useState('');
   const [focusKey, setFocusKey] = useState<Key>();
   const [menu, setMenu] = useState<Key>();
-  const [local, setLocal] = useState<{ data: TreeNode[]; ids: Set<Key>; pending: Key[] }>();
+  const [local, setLocal] = useState<{
+    data: TreeNode[]; ids: Set<Key>; pending: Key[]; resetKey?: string | number;
+  }>();
   const [defaults] = useState(() => props.defaultValue);
   const [expanded, setExpanded] = useState<Set<Key> | undefined>(() =>
     defaultExpandedKeys ? new Set(defaultExpandedKeys) : undefined);
@@ -100,7 +104,9 @@ export function Tree(props: TreeProps) {
   const cascade = mode === 'checkbox' && props.cascadeSelection !== false;
   const initial = defaults !== undefined ? keys(defaults) : new Set(all.filter(n => n.checked).map(n => n.value));
   const trackLazy = cascade && props.returnOnlyLeaves && !!loadChildren;
-  const pending = trackLazy && local?.data === data ? local.pending : [];
+  const resetKey = value === undefined ? undefined : props.selectionResetKey;
+  const pendingValid = trackLazy && local?.data === data && Object.is(local.resetKey, resetKey);
+  const pending = pendingValid ? local.pending : [];
   const input = value !== undefined ? keys(value) : local?.data === data ? local.ids : initial;
   // A controlled leaf-only value cannot represent checked, unloaded branches.
   const selectedKeys = pending.length ? new Set([...input, ...pending]) : input;
@@ -114,11 +120,11 @@ export function Tree(props: TreeProps) {
 
   function remember(next: Set<Key>) {
     const waiting = trackLazy ? all.filter(n => unloaded(n) && next.has(n.value)).map(n => n.value) : [];
-    setLocal({ data, ids: next, pending: waiting });
+    setLocal({ data, ids: next, pending: waiting, resetKey });
   }
 
   React.useLayoutEffect(() => {
-    if (local?.pending.length && (!trackLazy || local.data !== data)) {
+    if (local?.pending.length && !pendingValid) {
       setLocal(undefined);
       return;
     }

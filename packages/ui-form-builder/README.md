@@ -241,6 +241,7 @@ For the example above, selecting Users checks View and Edit. The field submits `
 The supported JSON settings inside `x-tree-config` are grouped below.
 
 - Selection options include `valueMode`, `selectionMode`, `cascadeSelection` and `selectableOnlyLeaves`.
+- For a controlled lazy Tree in `leaves` mode, change `x-tree-config.selectionResetKey` (string or number) when resetting the field value, even if it is already `[]`. Keep the key stable during ordinary updates. This clears pending branch checks without clearing loaded children.
 - Expansion options include `defaultExpandAll`, `defaultExpandedKeys`, `expandOnClick` and `showExpandAll`.
 - Display options include `showLines`, `showIcons`, `maxHeight` and `size`.
 - Search and messages use `searchable`, `searchPlaceholder`, `emptyMessage` and `noResultsMessage`.
