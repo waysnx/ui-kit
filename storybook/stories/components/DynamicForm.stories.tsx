@@ -3,6 +3,8 @@ import { Modal } from '@waysnx/ui-feedback';
 import type { Meta, StoryObj } from '@storybook/react';
 import { DynamicForm, DEFAULT_LAYOUT_SETTINGS } from '@waysnx/ui-form-builder';
 import type { JSONSchema, FormLayout } from '@waysnx/ui-form-builder';
+import PermissionsForm from '../tree-examples/TreePermissions';
+import permissionsSource from '../tree-examples/TreePermissions.tsx?raw';
 import { TestBadge } from '../TestBadge';
 
 const meta = {
@@ -384,4 +386,9 @@ export const NestedGridLayout: Story = {
       </div>
     );
   },
+};
+
+export const TreePermissions: Story = {
+  parameters: { docs: { source: { code: permissionsSource, language: 'tsx', type: 'code' } } },
+  render: () => <PermissionsForm />,
 };

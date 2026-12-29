@@ -1,7 +1,7 @@
 export default {
-  purpose: "Display hierarchical data with expandable nodes and checkboxes for selection.",
+  purpose: "Browse, search and select hierarchical data with optional node actions.",
 
-  description: "A hierarchical tree component that displays nested data with expand/collapse controls. Each node can have child nodes that are toggled into view with expand buttons. Integrated checkboxes allow selecting individual nodes or entire subtrees. Maintains parent-child relationships for tri-state checking of parent nodes.",
+  description: "Expandable hierarchy with tri-state checkboxes, single, multiple or display-only modes, controlled values, keyboard navigation, lazy loading and configurable actions. Node values must be unique within the tree.",
 
   functionalAreas: [
     "Visualization",
@@ -29,6 +29,7 @@ export default {
     "Use this component when displaying hierarchical data with parent-child relationships.",
     "Use this component when users need to navigate and expand nested structures.",
     "Use this component when selecting across multiple hierarchy levels is needed.",
+    "For controlled lazy leaf selection, change selectionResetKey with value on reset to discard pending branch checks.",
     "Use this component when visual representation of hierarchy improves comprehension."
   ],
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import ReactDatePicker from 'react-datepicker';
+import ReactDatePicker from '../LazyCalendar';
 import 'react-datepicker/dist/react-datepicker.css';
 import './DateTimePicker.css';
 import { warn } from '../../dev';
@@ -22,6 +22,12 @@ export interface DateTimePickerProps {
   ariaLabel?: string;
   ariaDescribedBy?: string;
   testId?: string;
+}
+
+// Keep date tokens and quoted text (e.g. 'at') out of the time list.
+function getTimeFormat(dateFormat: string) {
+  const pattern = dateFormat.replace(/'[^']*'/g, ' ');
+  return pattern.match(/(?:HH?|hh?|kk?|KK?)(?:[:.]?mm?)(?:[:.]ss?)?(?:\s*[aAbB]+)?|p+/)?.[0];
 }
 
 export function DateTimePicker({
@@ -69,6 +75,7 @@ export function DateTimePicker({
           minDate={minDate}
           maxDate={maxDate}
           dateFormat={dateFormat}
+          timeFormat={getTimeFormat(dateFormat)}
           showTimeSelect
           timeIntervals={timeIntervals}
           className={`wx-datetimepicker-input ${error ? 'wx-datetimepicker-input-error' : ''} ${className || ''}`}

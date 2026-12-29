@@ -14,12 +14,25 @@ Base UI primitives — 25+ components including Input, Button, Select, DatePicke
 
 ## Package info
 
-- **npm:** `@waysnx/ui-core` v1.2.0
+- **npm:** `@waysnx/ui-core` v1.3.0
 - **Peer deps:** `react >=18`, `react-dom >=18`, `react-datepicker ^8.0.0`
 - **CSS (required):** `import '@waysnx/ui-core/dist/index.css'`
 - **Also import:** `import 'react-datepicker/dist/react-datepicker.css'` (for DatePicker)
 
 ---
+
+## Date and time pickers
+
+`DatePicker`, `DateRangePicker`, `DateTimePicker`, and `TimePicker` share one dynamic import of `react-datepicker`. Loading starts when the first picker renders. Keep the peer dependency and CSS imports. No application-level lazy-loading wrapper or Vite alias is needed.
+
+Use the following formats to keep the input and time dropdown on the same clock.
+
+| Component | Prop | 12-hour (default) | 24-hour example |
+|-----------|------|-------------------|-----------------|
+| `DateTimePicker` | `dateFormat` | `MM/dd/yyyy h:mm aa` | `dd/MM/yyyy HH:mm` |
+| `TimePicker` | `timeFormat` | `h:mm aa` | `HH:mm` |
+
+For example, the same afternoon time appears as `2:30 PM` or `14:30`. Both components use `timeIntervals` to set the minutes between options (default `15`).
 
 ## Exported components
 
@@ -625,3 +638,76 @@ All `--wx-font-size-*` tokens use `calc(Xpx * var(--wx-accessibility-font-scale,
 - **Radio** — Uses `<fieldset>` internally but resets browser border/padding to `none`. No unwanted box styling. Pass `error` prop to show a red border around the group and an error text below.
 - **Checkbox** — In group mode uses `<fieldset>`. Pass `error` prop to show a red border around the group and an error text below.
 - **Select** — All three render modes (single, searchable single, multi) support the `error` prop — adds `wx-select-error` class for red border and renders `wx-select-error-text` below the trigger.
+
+## Tree
+
+Use unique string or numeric IDs within a tree. Numeric `1` and string `"1"` are distinct. Nodes require `value` and `name`. Optional fields include `options` for children, `checked`, `disabled`, `selectable`, `icon` and `hasChildren`. Events preserve extra node data.
+
+| selectionMode | Interaction | onValueChange |
+|---|---|---|
+| `checkbox` (default) | Check branches or leaves. Mixed parents indicate partial selection. | Array including fully checked parents by default |
+| `single` | Highlight one row at a time | One ID |
+| `multiple` | Toggle rows independently without modifier keys | Array of IDs |
+| `none` | Browse and activate rows without selecting | No selection event |
+
+### Example with icons and actions
+
+```tsx
+import { Tree, type TreeNode } from '@waysnx/ui-core';
+
+const departments: TreeNode[] = [{
+  value: 10, name: 'Finance', icon: <span>F</span>,
+  options: [{ value: 11, name: 'Payroll', icon: <span>P</span> }],
+}];
+
+export function DepartmentTree() {
+  return (
+    <Tree
+      label="Departments"
+      data={departments}
+      selectionMode="single"
+      showIcons
+      searchable
+      maxHeight={300}
+      actions={[
+        { name: 'add', label: 'Add', icon: <span>+</span> },
+        { name: 'edit', label: 'Edit' },
+        { name: 'delete', label: 'Delete', variant: 'destructive', hidden: node => node.value === 10 },
+      ]}
+      onNodeClick={({ node, path }) => console.log(node.name, path)}
+      onAction={({ action, node }) => console.log(action, node.value)}
+      onExpandChange={(keys, event) => console.log(keys, event?.expanded)}
+      onValueChange={value => console.log(value)}
+      onChange={nodes => console.log(nodes)}
+    />
+  );
+}
+```
+
+Use React elements such as SVGs for individual node and action icons. Plain strings render as text. `showIcons` controls node icons only. Actions without icons display their labels. Action variants are `primary`, `secondary`, `ghost` and `destructive`. Use `hidden(node)` or `disabled(node)` for conditional availability. The application owns confirmation, persistence and data replacement.
+
+### Events and state
+
+Clicking Payroll emits `onNodeClick` with the original node, its Finance parent, `level: 1`, `path: [10, 11]`, `isLeaf: true` and `expanded: false`. Roots have level zero and a null parent. Clicking Edit emits `onAction` with the same context and `action: 'edit'`. It does not select or expand the row. Use `onValueChange` for the new selection and `onChange` for the updated hierarchy.
+
+- Set `cascadeSelection={false}` for independent checks. Use `selectableOnlyLeaves` to prevent branch selection or `returnOnlyLeaves` to allow parent bulk checking while returning only leaf IDs.
+- For controlled selection, update `value` when `onValueChange` fires. Use `null` or `[]` to clear it. Without `value`, initial selection comes from `defaultValue` or node checks. Replace `data` immutably and use controlled selection to retain choices across replacements.
+- Use `expandedKeys` with `onExpandChange` for controlled expansion. Bulk expansion sends only the keys. Searching filters loaded names and temporarily opens matching paths. Clearing search restores expansion and retains selections.
+- For lazy loading, set `hasChildren: true`, omit `options` or use `options: []` and supply `loadChildren(node)` returning a promise of nodes. Failed loads offer retry. Keep the data reference stable while loading. Replacing the data clears the child cache.
+- With controlled `returnOnlyLeaves`, keep `selectionResetKey` (optional string or number) stable during normal updates. To reset, set `value` to the desired IDs and change the key in the same render, for example `setIds([]); setResetKey(k => k + 1);`. An empty array alone can also mean a checked branch is still loading. Changing the key cancels pending checks while preserving expansion and cached children. It has no effect on uncontrolled Trees.
+- Without `maxHeight`, the tree grows with visible rows. Set `maxHeight={300}` or `maxHeight="50vh"` to scroll only the list. Search and expansion controls stay above it.
+- Arrow keys navigate, Home and End jump, Space toggles selection and Enter activates. Tab reaches actions and Escape closes their menu. Read-only trees allow browsing. Disabled trees block editing and navigation controls.
+
+### Theme
+
+The wrapper follows the system color scheme. Use an ancestor with `data-theme="light"` or `data-theme="dark"` to choose explicitly. Override CSS variables on a wrapper class. Shared `--wx-color-primary` controls the checkbox accent, focus and selection tint. `--wx-tree-indent` controls nesting indentation.
+
+| Dark theme variable | Default | Applies to |
+|---|---|---|
+| `--wx-tree-text-dark` | `#e2e8f0` | Heading, labels and inherited icon color |
+| `--wx-tree-surface-dark` | `#172033` | Tree background |
+| `--wx-tree-hover-dark` | `#334155` | Row and button hover |
+| `--wx-tree-border-dark` | `#64748b` | Connectors, search border and action menu |
+| `--wx-tree-input-dark` | `#1e293b` | Search input |
+| `--wx-tree-muted-dark` | `#cbd5e1` | Search placeholder |
+| `--wx-tree-destructive-dark` | `#fca5a5` | Destructive action text and icons |

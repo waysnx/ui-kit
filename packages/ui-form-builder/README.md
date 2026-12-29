@@ -208,3 +208,42 @@ Multiple nested grids with appropriate sizes can appear side by side in the same
 ## Documentation
 
 Full API and schema reference: https://uikit.waysnx.tech
+
+## Tree fields
+
+Set `x-component` to `tree` and supply nested `x-data` using unique string or numeric values, names and optional child `options`. Existing schemas submit the updated hierarchy. Use `x-tree-config.valueMode` of `ids` for selected IDs or `leaves` for leaf IDs. Use an array schema for checkboxes and multiple selection and a scalar schema for single selection. Set the field default or form data for edit and reset values.
+
+```json
+{
+  "type": "array",
+  "items": { "type": "number" },
+  "default": [1],
+  "x-component": "tree",
+  "x-data": [{ "value": 0, "name": "Users", "options": [
+    { "value": 1, "name": "View" }, { "value": 2, "name": "Edit" }
+  ] }],
+  "x-tree-config": { "valueMode": "leaves", "searchable": true, "showExpandAll": true }
+}
+```
+
+Use `readOnly` to allow browsing without editing. JSON configuration covers selection, expansion, search and presentation.
+
+### Selection values in DynamicForm
+
+| `x-tree-config.valueMode` | Submitted field value |
+|---|---|
+| `nodes` (default) | Updated hierarchy with checked flags after a change |
+| `ids` | One ID for single selection or an array including fully checked branches for cascading checkboxes |
+| `leaves` | Array of leaf IDs for checkbox or multiple selection. Parent bulk checking remains available in checkbox mode. |
+
+For the example above, selecting Users checks View and Edit. The field submits `[1, 2]` with `leaves` or `[0, 1, 2]` with `ids`. To prevent direct branch selection, add `"selectableOnlyLeaves": true`. For a single department use a scalar field with `"selectionMode": "single"` and `"valueMode": "ids"`.
+
+The supported JSON settings inside `x-tree-config` are grouped below.
+
+- Selection options include `valueMode`, `selectionMode`, `cascadeSelection` and `selectableOnlyLeaves`.
+- For a lazy Tree in `leaves` mode, calling `reset()` on the API exposed by `onFormReady` automatically clears pending branch checks, even when the value is already `[]`. For a separate field reset, change `x-tree-config.selectionResetKey` (string or number) with the field value. Keep the key stable during ordinary updates.
+- Expansion options include `defaultExpandAll`, `defaultExpandedKeys`, `expandOnClick` and `showExpandAll`.
+- Display options include `showLines`, `showIcons`, `maxHeight` and `size`.
+- Search and messages use `searchable`, `searchPlaceholder`, `emptyMessage` and `noResultsMessage`.
+
+String icons render as text. For React icons, custom rendering, row action callbacks or lazy loading, use the standalone Tree. See **Components / DynamicForm / Tree Permissions** in Storybook.

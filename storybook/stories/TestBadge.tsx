@@ -54,7 +54,8 @@ export const TestBadge: React.FC<TestBadgeProps> = ({
         gap: '12px',
         alignItems: 'center',
         padding: '12px',
-        backgroundColor: '#f5f5f5',
+        backgroundColor: 'var(--test-badge-bg, #f5f5f5)',
+        color: 'var(--test-badge-text, inherit)',
         borderRadius: '8px',
         marginBottom: '16px',
         borderLeft: `4px solid ${status === 'success' ? '#28a745' : '#ffc107'}`,
@@ -62,7 +63,7 @@ export const TestBadge: React.FC<TestBadgeProps> = ({
     >
       <div>
         <strong>Playwright Tests</strong>
-        <div style={{ fontSize: '12px', color: '#666', marginTop: '4px' }}>
+        <div style={{ fontSize: '12px', color: 'var(--test-badge-muted, #666)', marginTop: '4px' }}>
           {passed}/{total} passed ({passRate}%)
         </div>
       </div>
@@ -73,8 +74,8 @@ export const TestBadge: React.FC<TestBadgeProps> = ({
             key={browser}
             style={{
               padding: '4px 8px',
-              backgroundColor: '#fff',
-              border: '1px solid #ddd',
+              backgroundColor: 'var(--test-badge-chip, #fff)',
+              border: '1px solid var(--test-badge-border, #ddd)',
               borderRadius: '4px',
               fontSize: '12px',
             }}

@@ -29,6 +29,11 @@ export interface JSONSchemaProperty {
 
   // Component selection
   'x-component'?: string;
+  'x-tree-config'?: Pick<import('@waysnx/ui-core').TreeProps,
+    'selectionMode' | 'selectionResetKey' | 'cascadeSelection' | 'selectableOnlyLeaves' | 'defaultExpandAll' |
+    'defaultExpandedKeys' | 'expandOnClick' | 'showExpandAll' | 'showLines' | 'showIcons' |
+    'searchable' | 'searchPlaceholder' | 'maxHeight' | 'size' | 'emptyMessage' | 'noResultsMessage'
+  > & { valueMode?: 'nodes' | 'ids' | 'leaves' };
 
   // Data & options
   options?: FormOption[];

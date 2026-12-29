@@ -45,13 +45,13 @@ const PUBLISHABLE_PACKAGES = new Set([
 
 // Expected versions for packages (allows different versions per package)
 const EXPECTED_VERSIONS = {
-  '@waysnx/ui-core': '1.2.0',          // Typed Select values and checkbox group handling
+  '@waysnx/ui-core': '1.3.0',          // Tree enhancements and lazy calendar loading
   '@waysnx/ui-i18n': '1.1.0',          // Required alert.close key in full message types
   '@waysnx/ui-media': '1.1.0',         // ColorPicker enhancement
   '@waysnx/ui-navigation': '1.2.0',    // Compact navigation and responsive Sidebar
-  '@waysnx/ui-form-builder': '1.1.0',  // Typed options, translations and nested xref support
+  '@waysnx/ui-form-builder': '1.2.0',  // Tree field configuration and selected ID support
   '@waysnx/ui-feedback': '1.1.0',      // Alert dismissal and accessible Modal naming
-  '@waysnx/ui-kit': '1.0.5',           // Refresh bundled core, form builder and feedback packages
+  '@waysnx/ui-kit': '1.0.6',           // Refresh bundled core and form builder packages
   // All others default to 1.0.1
 };
 

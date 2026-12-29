@@ -1,5 +1,5 @@
 import React from 'react';
-import ReactDatePicker from 'react-datepicker';
+import ReactDatePicker from '../LazyCalendar';
 import 'react-datepicker/dist/react-datepicker.css';
 import './TimePicker.css';
 import { warn } from '../../dev';
@@ -67,6 +67,7 @@ export function TimePicker({
           timeIntervals={timeIntervals}
           timeCaption="Time"
           dateFormat={timeFormat}
+          timeFormat={timeFormat}
           className={`wx-timepicker-input ${error ? 'wx-timepicker-input-error' : ''} ${className || ''}`}
           popperPlacement="bottom-start"
           wrapperClassName="wx-timepicker-react-wrapper"
