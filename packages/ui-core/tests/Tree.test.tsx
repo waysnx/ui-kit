@@ -196,3 +196,96 @@ it('allows bulk selection while submitting leaf IDs only', () => {
   fireEvent.click(box('Root'));
   expect(change).toHaveBeenCalledWith([2, '2']);
 });
+
+const departments: TreeNode[] = [{ name: 'Departments', value: 10, hasChildren: true, options: [] }];
+const expandBranch = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
+
+function LazySelection({ controlled, load, change, source = departments, cascade = true }: {
+  controlled: boolean;
+  load: (node: TreeNode) => Promise<TreeNode[]>;
+  change: (ids: (string | number)[]) => void;
+  source?: TreeNode[];
+  cascade?: boolean;
+}) {
+  const [value, setValue] = React.useState<(string | number)[]>([]);
+  return <Tree data={source} loadChildren={load} returnOnlyLeaves cascadeSelection={cascade}
+    value={controlled ? value : undefined} onValueChange={ids => {
+      if (!Array.isArray(ids)) throw new Error('Expected leaf IDs');
+      change(ids);
+      if (controlled) setValue(ids);
+    }} />;
+}
+
+it.each([true, false])('synchronizes lazy leaf checks and clears them (controlled=%s)', async controlled => {
+  const change = vi.fn();
+  const load = async () => [
+    { name: 'Sales', value: 1 }, { name: 'Support', value: '1' },
+    { name: 'Locked', value: 2, disabled: true }, { name: 'Heading', value: 3, selectable: false },
+  ];
+  const view = <LazySelection controlled={controlled} load={load} change={change} />;
+  const { rerender } = render(view);
+  fireEvent.click(box('Departments'));
+  expect(box('Departments').checked).toBe(true);
+  expect(change.mock.calls).toEqual([[[]]]);
+  expandBranch('Departments');
+  await screen.findByText('Sales');
+  expect(box('Sales').checked).toBe(true);
+  expect(box('Support').checked).toBe(true);
+  expect(box('Locked').checked).toBe(false);
+  expect(box('Heading').checked).toBe(false);
+  rerender(<LazySelection controlled={controlled} load={load} change={change} />);
+  expandBranch('Departments');
+  expandBranch('Departments');
+  expect(box('Departments').checked).toBe(true);
+  expect(change.mock.calls).toEqual([[[]], [[1, '1']]]);
+  fireEvent.click(box('Departments'));
+  expect(box('Sales').checked).toBe(false);
+  expect(box('Support').checked).toBe(false);
+  expect(change.mock.calls).toEqual([[[]], [[1, '1']], [[]]]);
+});
+
+it.each([true, false])('carries pending selection into nested branches through retry (controlled=%s)', async controlled => {
+  const change = vi.fn();
+  const load = vi.fn().mockResolvedValueOnce([
+    { name: 'Sales', value: 1 }, { name: 'Teams', value: 2, hasChildren: true, options: [] },
+  ]).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([{ name: 'East', value: 3 }]);
+  render(<LazySelection controlled={controlled} load={load} change={change} />);
+  fireEvent.click(box('Departments'));
+  expandBranch('Departments');
+  await screen.findByText('Teams');
+  expect(box('Teams').checked).toBe(true);
+  expandBranch('Teams');
+  const retry = await screen.findByRole('button', { name: /retry/i });
+  expect(change.mock.calls).toEqual([[[]], [[1]]]);
+  fireEvent.click(retry);
+  await screen.findByText('East');
+  expect(box('Sales').checked).toBe(true);
+  expect(box('East').checked).toBe(true);
+  expect(change.mock.calls).toEqual([[[]], [[1]], [[1, 3]]]);
+  fireEvent.click(box('Departments'));
+  expect(box('East').checked).toBe(false);
+  expect(change).toHaveBeenLastCalledWith([]);
+});
+
+it.each(['uncheck', 'replace', 'independent'])('does not cascade after %s', async action => {
+  const change = vi.fn();
+  const load = async () => [{ name: 'Sales', value: 1 }];
+  const { rerender } = render(<LazySelection controlled load={load} change={change} cascade={action !== 'independent'} />);
+  fireEvent.click(box('Departments'));
+  if (action === 'uncheck') fireEvent.click(box('Departments'));
+  if (action === 'replace') rerender(<LazySelection controlled load={load} change={change} source={[...departments]} />);
+  expandBranch('Departments');
+  await screen.findByText('Sales');
+  expect(box('Sales').checked).toBe(false);
+  expect(change.mock.calls).toEqual(action === 'uncheck' ? [[[]], [[]]] : [[[]]]);
+});
+
+it.each([true, false])('reports the selected node once when loading returns no children (controlled=%s)', async controlled => {
+  const change = vi.fn();
+  render(<LazySelection controlled={controlled} load={async () => []} change={change} />);
+  fireEvent.click(box('Departments'));
+  expandBranch('Departments');
+  await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
+  expect(box('Departments').checked).toBe(true);
+  expect(change.mock.calls).toEqual([[[]], [[10]]]);
+});

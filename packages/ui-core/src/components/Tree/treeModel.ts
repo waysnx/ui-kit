@@ -30,7 +30,7 @@ export function selection(nodes: TreeNode[], selected: Set<Key>, cascade: boolea
     if (cascade && eligible.length) {
       if (eligible.every(child => checked.has(child.value))) checked.add(node.value);
       else if (eligible.some(child => checked.has(child.value) || mixed.has(child.value))) mixed.add(node.value);
-    } else if (active) checked.add(node.value);
+    } else if (own || (active && node.selectable !== false)) checked.add(node.value);
     return !!eligible.length || node.selectable !== false;
   }
   nodes.forEach(node => visit(node, false));

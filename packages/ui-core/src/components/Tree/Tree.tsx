@@ -85,7 +85,7 @@ export function Tree(props: TreeProps) {
   const [search, setSearch] = useState('');
   const [focusKey, setFocusKey] = useState<Key>();
   const [menu, setMenu] = useState<Key>();
-  const [local, setLocal] = useState<{ data: TreeNode[]; ids: Set<Key> }>();
+  const [local, setLocal] = useState<{ data: TreeNode[]; ids: Set<Key>; pending: Key[] }>();
   const [defaults] = useState(() => props.defaultValue);
   const [expanded, setExpanded] = useState<Set<Key> | undefined>(() =>
     defaultExpandedKeys ? new Set(defaultExpandedKeys) : undefined);
@@ -99,9 +99,37 @@ export function Tree(props: TreeProps) {
   const branch = (node: TreeNode) => !!node.options?.length || unloaded(node);
   const cascade = mode === 'checkbox' && props.cascadeSelection !== false;
   const initial = defaults !== undefined ? keys(defaults) : new Set(all.filter(n => n.checked).map(n => n.value));
+  const trackLazy = cascade && props.returnOnlyLeaves && !!loadChildren;
+  const pending = trackLazy && local?.data === data ? local.pending : [];
   const input = value !== undefined ? keys(value) : local?.data === data ? local.ids : initial;
+  // A controlled leaf-only value cannot represent checked, unloaded branches.
+  const selectedKeys = pending.length ? new Set([...input, ...pending]) : input;
   const { checked, mixed } = selection(nodes, mode === 'none' ? new Set() :
-    mode === 'single' ? new Set([...input].slice(0, 1)) : input, cascade);
+    mode === 'single' ? new Set([...input].slice(0, 1)) : selectedKeys, cascade);
+
+  function selectedIds(next: Set<Key>) {
+    return all.filter(n => next.has(n.value) &&
+      (!(selectableOnlyLeaves || props.returnOnlyLeaves) || !branch(n))).map(n => n.value);
+  }
+
+  function remember(next: Set<Key>) {
+    const waiting = trackLazy ? all.filter(n => unloaded(n) && next.has(n.value)).map(n => n.value) : [];
+    setLocal({ data, ids: next, pending: waiting });
+  }
+
+  React.useLayoutEffect(() => {
+    if (local?.pending.length && (!trackLazy || local.data !== data)) {
+      setLocal(undefined);
+      return;
+    }
+    // Consume successful loads once, carrying the intent into nested lazy branches.
+    const resolved = pending.filter(key => Array.isArray(results.get(key)));
+    if (!resolved.length) return;
+    remember(checked);
+    // An empty response turns the pending branch itself into a leaf.
+    const ids = selectedIds(checked);
+    if (ids.some(key => !input.has(key) || resolved.includes(key))) props.onValueChange?.(ids);
+  });
 
   // Unloaded branches start closed so the default never fetches a whole hierarchy.
   const open = expandedKeys ? new Set(expandedKeys) : expanded ??
@@ -136,10 +164,9 @@ export function Tree(props: TreeProps) {
     if (disabled || node.disabled || readOnly || mode === 'none' ||
         node.selectable === false || (selectableOnlyLeaves && !isLeaf)) return;
     const next = mode === 'single' ? new Set([node.value]) : toggle(nodes, node.value, checked, cascade);
-    if (value === undefined) setLocal({ data, ids: next });
+    if (value === undefined || trackLazy) remember(next);
     props.onChange?.(withChecks(nodes, next));
-    const ids = all.filter(n => next.has(n.value) && (!(selectableOnlyLeaves || props.returnOnlyLeaves) || !branch(n))).map(n => n.value);
-    props.onValueChange?.(mode === 'single' ? node.value : ids);
+    props.onValueChange?.(mode === 'single' ? node.value : selectedIds(next));
   }
 
   function activate(event: TreeNodeEvent) {
