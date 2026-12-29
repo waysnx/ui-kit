@@ -97,6 +97,8 @@ jobs:
           pnpm --filter playwright exec playwright test --project=${{ matrix.browser }}
           tests/p0-regression.spec.ts tests/alert.spec.ts tests/menu.spec.ts
           tests/modal.spec.ts tests/sidebar.spec.ts
+          tests/datepicker.spec.ts tests/daterangepicker.spec.ts tests/datetimepicker.spec.ts
+          tests/timepicker.spec.ts tests/tree.spec.ts
         env:
           CI: true
       

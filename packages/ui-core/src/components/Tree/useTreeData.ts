@@ -37,7 +37,8 @@ export function useTreeData(data: TreeNode[], load: TreeProps['loadChildren']) {
   function merge(nodes: TreeNode[]): TreeNode[] {
     return nodes.map(node => {
       const result = results.get(node.value);
-      const options = node.options ?? (Array.isArray(result) ? result : undefined);
+      // Only a completed request can turn an empty placeholder into a leaf.
+      const options = node.options?.length ? node.options : Array.isArray(result) ? result : undefined;
       return options ? { ...node, options: merge(options), hasChildren: options.length > 0 } : node;
     });
   }

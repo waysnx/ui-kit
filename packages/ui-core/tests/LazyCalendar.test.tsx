@@ -5,7 +5,10 @@ import { DateRangePicker } from '../src/components/DateRangePicker';
 import { TimePicker } from '../src/components/TimePicker';
 import { DateTimePicker } from '../src/components/DateTimePicker';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 it('shares the calendar across picker types and preserves current props during loading', async () => {
   const date = new Date(2026, 11, 24, 10, 30);
@@ -37,6 +40,26 @@ it('shares the calendar across picker types and preserves current props during l
   fireEvent.change(day, { target: { value: '12/25/2026' } });
   expect(change.mock.calls[0][0]).toEqual(new Date(2026, 11, 25));
 }, 15000);
+
+it.each([
+  ['MM/dd/yyyy h:mm aa', '2:30 PM'],
+  ['dd/MM/yyyy HH:mm', '14:30'],
+  ['yyyy-MM-dd h:mm aa', '2:30 PM'],
+  ["yyyy-MM-dd 'HH:mm' h:mm aa", '2:30 PM'],
+])('uses only the time tokens from %s in the time list', async (dateFormat, expected) => {
+  // jsdom has no layout observer for the calendar popup.
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+  render(<DateTimePicker label="Visit" hint="Local time" dateFormat={dateFormat}
+    value={new Date(2026, 2, 10, 14, 30)} />);
+  await act(async () => { await vi.dynamicImportSettled(); });
+  const input = screen.getByRole('textbox', { name: 'Visit', description: 'Local time' });
+  fireEvent.click(input);
+  expect(document.querySelector('.react-datepicker__time-list-item--selected')?.textContent).toBe(expected);
+});
 
 it('allows retry after a failed calendar download without submitting the form', async () => {
   vi.resetModules();

@@ -97,11 +97,46 @@ it('supports controlled expansion and multiple selection without checkboxes', ()
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 
-it('loads once on demand, retries errors and ignores a stale result', async () => {
+it('loads an empty placeholder once across repeated expansion and selects the result', async () => {
+  let finish!: (items: TreeNode[]) => void;
+  const load = vi.fn(() => new Promise<TreeNode[]>(resolve => { finish = resolve; }));
+  const change = vi.fn();
+  const lazy = [{ name: 'Departments', value: 10, hasChildren: true, options: [] }];
+  render(<Tree data={lazy} loadChildren={load} returnOnlyLeaves onValueChange={change} />);
+  const toggle = () => fireEvent.click(screen.getByRole('button'));
+  expect(load).not.toHaveBeenCalled();
+  toggle();
+  toggle();
+  toggle();
+  expect(load).toHaveBeenCalledTimes(1);
+  finish([{ name: 'Sales', value: 11 }]);
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Sales' }));
+  expect(change).toHaveBeenCalledWith([11]);
+  toggle();
+  expect(screen.queryByText('Sales')).toBeNull();
+  toggle();
+  expect(box('Sales').checked).toBe(true);
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(lazy[0].options).toEqual([]);
+});
+
+it('treats a completed empty response as a leaf and preserves other unloaded branches', async () => {
+  const load = vi.fn().mockResolvedValue([]);
+  const lazy = [1, 2].map(value => ({ name: 'Branch ' + value, value, hasChildren: true, options: [] }));
+  render(<Tree data={lazy} loadChildren={load} />);
+  fireEvent.click(screen.getByRole('button', { name: /Branch 1/ }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Branch 1/ })).toBeNull());
+  expect(screen.getByRole('treeitem', { name: 'Branch 1' }).hasAttribute('aria-expanded')).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: /Branch 2/ }));
+  await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+it.each([{ options: undefined }, { options: [] }])('retries and ignores stale responses with options %j', async ({ options }) => {
   let finish!: (items: TreeNode[]) => void;
   const load = vi.fn().mockRejectedValueOnce(new Error()).mockImplementationOnce(() =>
     new Promise<TreeNode[]>(resolve => { finish = resolve; }));
-  const lazy = [{ name: 'Remote', value: 10, hasChildren: true }];
+  const lazy = [{ name: 'Remote', value: 10, hasChildren: true, options }];
   const { rerender } = render(<Tree data={lazy} loadChildren={load} />);
   expect(load).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button'));
@@ -127,6 +162,20 @@ it('keeps form node output compatible and supports typed leaf values and reset',
   expect(change).toHaveBeenLastCalledWith([2, '2']);
   rerender(<>{field([], true)}</>);
   expect(box('A').checked).toBe(false);
+});
+
+it('loads an empty branch through the form field and emits typed IDs', async () => {
+  const change = vi.fn();
+  const loadChildren = vi.fn().mockResolvedValue([{ name: 'Sales', value: '10' }]);
+  const field = resolveField('items', {
+    type: 'array', 'x-component': 'tree',
+    'x-data': [{ name: 'Departments', value: 10, hasChildren: true, options: [] }],
+    'x-tree-config': { valueMode: 'ids', loadChildren },
+  }, [], change, true).component;
+  render(<>{field}</>);
+  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Sales' }));
+  expect(change).toHaveBeenCalledWith([10, '10']);
 });
 
 it('moves focus between visible items and collapses the focused branch', () => {

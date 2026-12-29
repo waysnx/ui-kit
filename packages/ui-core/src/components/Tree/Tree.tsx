@@ -95,7 +95,8 @@ export function Tree(props: TreeProps) {
   if (byId.size !== all.length) throw new Error('Tree requires unique node values within each tree.');
   const query = searchable ? search.trim().toLocaleLowerCase() : '';
   const filtered = filterTree(nodes, query);
-  const branch = (node: TreeNode) => !!node.options?.length || !!(node.hasChildren && !node.options && loadChildren);
+  const unloaded = (node: TreeNode) => !!(loadChildren && node.hasChildren && !node.options?.length);
+  const branch = (node: TreeNode) => !!node.options?.length || unloaded(node);
   const cascade = mode === 'checkbox' && props.cascadeSelection !== false;
   const initial = defaults !== undefined ? keys(defaults) : new Set(all.filter(n => n.checked).map(n => n.value));
   const input = value !== undefined ? keys(value) : local?.data === data ? local.ids : initial;
@@ -253,7 +254,7 @@ export function Tree(props: TreeProps) {
         </div>
         {expanded && <ul className="wx-tree-children" role="group">
           {item.options?.map(child => renderItem(child, node, path))}
-          {!node.options && loadChildren && <li role="none">
+          {unloaded(node) && <li role="none">
             {results.get(key) === 'error' ?
               <button type="button" disabled={blocked} onClick={() => request(node)}>
                 {t('general.error')} — {t('communication.message.retry')}
