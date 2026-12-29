@@ -328,6 +328,7 @@ function DynamicFormInner({
   const [formData, setFormData] = useState<Record<string, any>>(
     () => initialData || createInitialData(schema),
   );
+  const [resetGeneration, setResetGeneration] = useState(0);
   const [formErrors, setFormErrors] = useState<Array<{ fieldName: string; message: string }>>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const requiredFields = useMemo(() => schema.required || [], [schema]);
@@ -406,7 +407,10 @@ function DynamicFormInner({
   React.useEffect(() => {
     onFormReady?.({
       getData: () => formData,
-      reset: () => setFormData(initialData || createInitialData(schema)),
+      reset: () => {
+        setFormData(initialData || createInitialData(schema));
+        setResetGeneration(generation => generation + 1);
+      },
       validate: () => {
         if (formRef.current) markAllTouched(formRef.current);
         return isFormValid(formData);
@@ -483,6 +487,14 @@ function DynamicFormInner({
     if (!isVisible) return null;
     const browseTree = isFormReadonly && merged['x-component'] === 'tree';
     if (browseTree) merged.readOnly = true;
+    const treeConfig = merged['x-tree-config'];
+    if (merged['x-component'] === 'tree' && treeConfig?.valueMode === 'leaves') {
+      // A pending branch and a reset can both have an empty leaf value.
+      merged['x-tree-config'] = {
+        ...treeConfig,
+        selectionResetKey: JSON.stringify([resetGeneration, treeConfig.selectionResetKey]),
+      };
+    }
     const isDisabled = (isFormReadonly && !browseTree) || settings.disabled || shouldDisableField(merged['x-disable-when'], formData);
     const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
     const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);

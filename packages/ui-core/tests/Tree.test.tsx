@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Tree, type TreeNode } from '../src/components/Tree';
 import { resolveField } from '../../ui-form-builder/src/DynamicField';
+import { DynamicForm } from '../../ui-form-builder/src/DynamicForm';
+import { DEFAULT_LAYOUT_SETTINGS } from '../../ui-form-builder/src/types';
 
 afterEach(cleanup);
 const data: TreeNode[] = [{ value: 0, name: 'Root', options: [
@@ -297,6 +299,49 @@ function deferredChildren() {
 }
 
 const teams = [{ name: 'East', value: 1 }, { name: 'West', value: '1' }];
+
+it('clears pending lazy checks on every DynamicForm reset but keeps them during ordinary edits', async () => {
+  const request = deferredChildren();
+  const loadChildren = vi.fn(request.load);
+  const change = vi.fn(), submit = vi.fn();
+  let form!: { reset: () => void };
+  const schema = {
+    type: 'object' as const,
+    properties: {
+      items: {
+        type: 'array', 'x-component': 'tree', 'x-data': departments, default: [],
+        'x-tree-config': { valueMode: 'leaves' as const, selectionResetKey: 'external', loadChildren },
+      },
+      note: { type: 'string', title: 'Note' },
+    },
+  };
+  const formLayout = {
+    rows: ['items', 'note'].map(fieldName => ({ cells: [{ settings: { fieldName } }] })),
+    settings: {
+      ...DEFAULT_LAYOUT_SETTINGS,
+      buttons: [{ label: 'Submit', name: 'submit', type: 'submit' as const, appearance: 'primary' }],
+    },
+  };
+  render(<DynamicForm schema={schema} formLayout={formLayout} onFormReady={api => { form = api; }}
+    onFieldChange={change} onSubmit={submit} />);
+  fireEvent.click(box('Departments'));
+  expandBranch('Departments');
+  expect(loadChildren).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'edited' } });
+  expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('edited');
+  expect(box('Departments').checked).toBe(true);
+  act(() => form.reset());
+  expect(box('Departments').checked).toBe(false);
+  fireEvent.click(box('Departments'));
+  expect(box('Departments').checked).toBe(true);
+  act(() => form.reset());
+  await act(async () => request.resolve(teams));
+  for (const name of ['Departments', 'East', 'West']) expect(box(name).checked).toBe(false);
+  expect(loadChildren).toHaveBeenCalledTimes(1);
+  expect(change.mock.calls.filter(([name]) => name === 'items').map(([, ids]) => ids)).toEqual([[], []]);
+  fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+  expect(submit.mock.calls[0][0].items).toEqual([]);
+});
 
 it('distinguishes empty controlled feedback from a reset during a request', async () => {
   const request = deferredChildren();
