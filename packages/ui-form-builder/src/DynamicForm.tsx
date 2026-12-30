@@ -391,17 +391,19 @@ function DynamicFormInner({
   const errorsRef = useRef(getValidationErrors);
   errorsRef.current = getValidationErrors;
 
+  const resetForm = useCallback(() => {
+    const next = initialDataRef.current || createInitialData(schemaRef.current);
+    dataRef.current = next;
+    setFormData(next);
+    setFormErrors([]);
+    setResetGeneration(generation => generation + 1);
+  }, []);
+
   // Keep the exposed API valid for callers that retain the original handle.
   React.useEffect(() => {
     readyRef.current?.({
       getData: () => dataRef.current,
-      reset: () => {
-        const next = initialDataRef.current || createInitialData(schemaRef.current);
-        dataRef.current = next;
-        setFormData(next);
-        setFormErrors([]);
-        setResetGeneration(generation => generation + 1);
-      },
+      reset: resetForm,
       validate: () => {
         const errors = errorsRef.current(dataRef.current);
         setFormErrors(errors);
@@ -537,11 +539,16 @@ function DynamicFormInner({
     const field = resolveCell(cell);
     if (!field) return null;
     const colSize = resolveColumnSize(cell);
+    // Reset component-local touched/error state when loading or resetting.
+    // Tree keeps its expansion state and receives selectionResetKey separately.
+    const name = cell.settings.fieldName;
+    const isTree = cell.settings.controlType === 'tree' || (name && schema.properties[name]?.['x-component'] === 'tree');
+    const fieldKey = isTree ? index : `${index}-${resetGeneration}`;
     if (cell.settings.controlType === 'hidden') {
-      return <React.Fragment key={index}>{field.component}</React.Fragment>;
+      return <React.Fragment key={fieldKey}>{field.component}</React.Fragment>;
     }
     return (
-      <div key={index} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`}
+      <div key={fieldKey} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`}
         onBlurCapture={(event) => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           const name = cell.settings.fieldName;
@@ -624,6 +631,7 @@ function DynamicFormInner({
       ref={formRef} 
       className={`wx-dynamic-form ${formClass} ${layout.settings.cssClass || ''}`} 
       onSubmit={handleSubmit} 
+      onReset={(event) => { event.preventDefault(); resetForm(); }}
       noValidate
       aria-label={formLabel}
       data-testid={testId}
