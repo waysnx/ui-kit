@@ -7,7 +7,7 @@ Data grid component from WaysNX — sortable, filterable, paginated grid with co
 ## Installation
 
 ```bash
-npm install @waysnx/ui-grid-builder
+npm install @waysnx/ui-grid-builder @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` and `react-dom` (>=18) and `@tanstack/react-table` (^8) as peer dependencies.

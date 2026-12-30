@@ -186,7 +186,7 @@ Key props: `Modal{ open (required), onClose (required), ... }`, `Drawer{ open (r
 > This dashboard framework is **chart-agnostic** — bring your own chart library and render it inside `ChartWidget`.
 
 ### 5.8 `@waysnx/ui-security` (v1.0.1) — companion
-**Peer:** `react`, `react-dom`. **Deps:** `@waysnx/ui-core`, `@waysnx/ui-feedback`, `@waysnx/ui-layout`, `@waysnx/ui-i18n`. **CSS:** `@waysnx/ui-security/dist/index.css`.
+**Peer:** `react`, `react-dom`. **Deps:** `@waysnx/ui-core`, `@waysnx/ui-feedback`, `@waysnx/ui-layout`. **CSS:** `@waysnx/ui-security/dist/index.css`.
 
 **Providers/hooks:** `AuthenticationProvider`/`useAuthentication`, `SessionProvider`/`useSession`, `AuthorizationProvider`/`useAuthorization`, `MFAProvider`/`useMFA`; plus `useAuth`, `useIdleDetection`, `usePasswordValidation`, `useSecureStorage`, `useBiometricAuth`, `useOTP`.
 

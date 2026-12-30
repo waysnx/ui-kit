@@ -132,7 +132,18 @@ function validatePackageJson(pkg, pkgName, dir) {
     success(`    no hardcoded auth tokens`);
   }
 
-  // Check workspace:* dependencies are resolvable
+  // A pinned runtime dependency can give components a different translation context.
+  const i18n = '@waysnx/ui-i18n';
+  if (pkg.dependencies?.[i18n]) {
+    error(`    ${pkgName}: declare ui-i18n as a shared peer, not a runtime dependency`);
+  }
+  if (pkg.peerDependencies?.[i18n] || pkg.devDependencies?.[i18n]) {
+    if (pkg.peerDependencies?.[i18n] !== 'workspace:^' || pkg.devDependencies?.[i18n] !== 'workspace:^') {
+      error(`    ${pkgName}: use workspace:^ for both ui-i18n peer and development dependencies`);
+    }
+  }
+
+  // Check workspace dependencies are resolvable
   const allDeps = {
     ...pkg.dependencies,
     ...pkg.devDependencies,

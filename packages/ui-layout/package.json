@@ -12,12 +12,11 @@
   "keywords": ["react", "ui", "layout", "sidebar", "page", "grid", "tabs", "accordion", "breadcrumb", "stepper", "card", "panel", "waysnx"],
   "author": "WaysNX Technologies",
   "peerDependencies": {
+    "@waysnx/ui-i18n": "workspace:^",
     "react": ">=18"
   },
-  "dependencies": {
-    "@waysnx/ui-i18n": "workspace:*"
-  },
   "devDependencies": {
+    "@waysnx/ui-i18n": "workspace:^",
     "@types/react": "^19.2.8",
     "@types/react-dom": "^19.2.3",
     "copyfiles": "^2.4.1",

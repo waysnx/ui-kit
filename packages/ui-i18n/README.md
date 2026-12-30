@@ -26,6 +26,14 @@ Requires `react` (>=18) as a peer dependency.
 
 See the documentation site for the complete, authoritative API reference.
 
+## Shared installation
+
+Install one compatible `@waysnx/ui-i18n` 1.x release (at least 1.1.0) at the application root. Libraries using translations declare it as a peer. Update those libraries together and use `npm ls @waysnx/ui-i18n` or `pnpm why @waysnx/ui-i18n` to check for incompatible nested versions.
+
+Wrap the application once. Change both `locale` and `messages` when switching languages. The locale controls direction and locale metadata. Supply a message pack or overrides for translated text. Missing keys fall back to English. The core re-export and direct package import use the same context.
+
+Compatible CommonJS and ES module builds share the React context identity. Provider values remain local to each tree. In development, a missing provider or multiple loaded entries can log a diagnostic.
+
 ## Usage
 
 ```tsx

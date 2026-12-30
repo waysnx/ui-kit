@@ -12,13 +12,12 @@
   "keywords": ["react", "navigation", "menu", "sidebar", "breadcrumb", "tabs", "drawer", "command-palette", "enterprise", "waysnx"],
   "author": "WaysNX Technologies",
   "peerDependencies": {
+    "@waysnx/ui-i18n": "workspace:^",
     "react": ">=18",
     "react-dom": ">=18"
   },
-  "dependencies": {
-    "@waysnx/ui-i18n": "workspace:*"
-  },
   "devDependencies": {
+    "@waysnx/ui-i18n": "workspace:^",
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.5.0",

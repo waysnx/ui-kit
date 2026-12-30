@@ -26,17 +26,18 @@
   ],
   "author": "WaysNX Technologies",
   "peerDependencies": {
+    "@waysnx/ui-i18n": "workspace:^",
     "react": ">=18",
     "react-datepicker": "^8.0.0",
     "react-dom": ">=18"
   },
   "dependencies": {
-    "@waysnx/ui-i18n": "workspace:*",
     "dompurify": "^3.3.1",
     "react-imask": "^7.6.1",
     "react-number-format": "^5.4.4"
   },
   "devDependencies": {
+    "@waysnx/ui-i18n": "workspace:^",
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.5.0",

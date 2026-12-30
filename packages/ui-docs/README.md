@@ -7,7 +7,7 @@ Enterprise-grade documentation framework from WaysNX — renders documentation f
 ## Installation
 
 ```bash
-npm install @waysnx/ui-docs
+npm install @waysnx/ui-docs @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` and `react-dom` (>=18) as peer dependencies.

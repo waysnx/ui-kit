@@ -14,7 +14,7 @@ Shared i18n provider for all WaysNX UI Kit packages. Wrap your app with `Transla
 
 - **npm:** `@waysnx/ui-i18n` v1.1.0 (companion package — NOT in `@waysnx/ui-kit` meta, but re-exported by `@waysnx/ui-core`)
 - **Upgrading to 1.1.0:** Complete `UIFeedbackMessages` and `AllMessages` dictionaries must include `alert.close` (default: "Close alert"). Partial `TranslationMessages` overrides need no changes.
-- **Install:** `npm install @waysnx/ui-i18n` (or get it via `@waysnx/ui-core` / `@waysnx/ui-kit`)
+- **Install:** `npm install @waysnx/ui-i18n@^1.1.0` at the application root. Keep a single compatible peer. Supply both locale and messages when switching languages.
 - **Peer deps:** `react >=18`
 - **CSS:** None (this package ships no CSS)
 

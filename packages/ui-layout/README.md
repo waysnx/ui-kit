@@ -7,7 +7,7 @@ Comprehensive layout components from WaysNX — page structure, layout utilities
 ## Installation
 
 ```bash
-npm install @waysnx/ui-layout
+npm install @waysnx/ui-layout @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` (>=18) as a peer dependency.

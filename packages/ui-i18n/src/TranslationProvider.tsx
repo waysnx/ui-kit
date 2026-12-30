@@ -21,7 +21,19 @@ interface TranslationContextType {
   messages: AllMessages;
 }
 
-const TranslationContext = createContext<TranslationContextType | null>(null);
+// ESM and CommonJS may both be loaded by the same application. Share only
+// the React context identity across compatible builds, never the user's messages.
+const contextKey = Symbol.for('@waysnx/ui-i18n/TranslationContext/v1');
+const registry = globalThis as typeof globalThis & {
+  [contextKey]?: React.Context<TranslationContextType | null>;
+  process?: { env?: { NODE_ENV?: string } };
+};
+const development = registry.process?.env?.NODE_ENV === 'development';
+if (development && registry[contextKey]) {
+  console.warn('[WaysNX] Multiple ui-i18n entries loaded. Check your dependencies and module formats.');
+}
+const TranslationContext = registry[contextKey] ??= createContext<TranslationContextType | null>(null);
+let warnedMissingProvider = false;
 
 export interface TranslationProviderProps {
   children: React.ReactNode;
@@ -113,6 +125,10 @@ export function useTranslation(): TranslationContextType {
 
   // Fallback for usage without a provider (no breaking change)
   if (!context) {
+    if (development && !warnedMissingProvider) {
+      warnedMissingProvider = true;
+      console.warn('[WaysNX] No TranslationProvider found. Using default English messages.');
+    }
     return {
       locale: 'en',
       direction: 'ltr',

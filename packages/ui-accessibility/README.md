@@ -7,7 +7,7 @@ Enterprise-grade accessibility control center for WaysNX UI Kit — centralized 
 ## Installation
 
 ```bash
-npm install @waysnx/ui-accessibility
+npm install @waysnx/ui-accessibility @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` and `react-dom` (>=18) as peer dependencies.

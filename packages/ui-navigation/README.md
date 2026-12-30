@@ -7,7 +7,7 @@ Enterprise-grade navigation framework from WaysNX — menus, sidebars, breadcrum
 ## Installation
 
 ```bash
-npm install @waysnx/ui-navigation
+npm install @waysnx/ui-navigation @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` and `react-dom` (>=18) as peer dependencies.

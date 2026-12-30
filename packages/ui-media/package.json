@@ -16,7 +16,6 @@
     "react-dom": ">=18"
   },
   "dependencies": {
-    "@waysnx/ui-i18n": "workspace:*",
     "dompurify": "^3.3.1",
     "qrcode": "^1.5.4"
   },

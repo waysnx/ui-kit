@@ -7,7 +7,7 @@ Enterprise-grade dashboard framework from WaysNX — widgets, layout system, and
 ## Installation
 
 ```bash
-npm install @waysnx/ui-dashboard
+npm install @waysnx/ui-dashboard @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` and `react-dom` (>=18) as peer dependencies.

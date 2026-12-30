@@ -7,7 +7,7 @@ Feedback and overlay components from WaysNX — Modal, Toast, Drawer, Tooltip, S
 ## Installation
 
 ```bash
-npm install @waysnx/ui-feedback
+npm install @waysnx/ui-feedback @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` (>=18) as a peer dependency.

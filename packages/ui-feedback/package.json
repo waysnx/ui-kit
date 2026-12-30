@@ -12,12 +12,11 @@
   "keywords": ["react", "ui", "modal", "dialog", "toast", "feedback", "tooltip", "drawer", "skeleton", "progress", "badge", "waysnx"],
   "author": "WaysNX Technologies",
   "peerDependencies": {
+    "@waysnx/ui-i18n": "workspace:^",
     "react": ">=18"
   },
-  "dependencies": {
-    "@waysnx/ui-i18n": "workspace:*"
-  },
   "devDependencies": {
+    "@waysnx/ui-i18n": "workspace:^",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@testing-library/jest-dom": "^6.5.0",

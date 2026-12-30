@@ -7,7 +7,7 @@ Core UI components from WaysNX — inputs, buttons, date pickers, form controls,
 ## Installation
 
 ```bash
-npm install @waysnx/ui-core
+npm install @waysnx/ui-core @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` and `react-dom` (>=18) as peer dependencies, plus `react-datepicker` (^8) for the date/time components.

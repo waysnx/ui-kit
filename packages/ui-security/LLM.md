@@ -14,7 +14,7 @@ Enterprise-grade security components — pre-built auth UIs, MFA flows, session 
 
 - **npm:** `@waysnx/ui-security` v1.0.1 (companion package — NOT included in `@waysnx/ui-kit` meta)
 - **Install:** `npm install @waysnx/ui-security`
-- **Deps:** `@waysnx/ui-core`, `@waysnx/ui-feedback`, `@waysnx/ui-layout`, `@waysnx/ui-i18n`
+- **Deps:** `@waysnx/ui-core`, `@waysnx/ui-feedback`, `@waysnx/ui-layout`
 - **Peer deps:** `react >=18`, `react-dom >=18`
 - **CSS (required):** `import '@waysnx/ui-security/dist/index.css'`
 

@@ -7,7 +7,7 @@ The aggregate WaysNX UI Kit package — install the primary libraries through on
 ## Installation
 
 ```bash
-npm install @waysnx/ui-kit
+npm install @waysnx/ui-kit @waysnx/ui-i18n@^1.1.0
 ```
 
 Requires `react` and `react-dom` (>=18) as peer dependencies, plus `react-datepicker` (^8) and `@tanstack/react-table` (^8) for the date and grid capabilities of the bundled libraries.

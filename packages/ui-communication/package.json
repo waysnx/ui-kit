@@ -19,7 +19,6 @@
     "@waysnx/ui-feedback": "workspace:*"
   },
   "dependencies": {
-    "@waysnx/ui-i18n": "workspace:*",
     "dompurify": "^3.3.1"
   },
   "devDependencies": {
