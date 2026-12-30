@@ -9,6 +9,7 @@ for (const [folder, symbol] of [
   ['ui-core', 'Button'],
   ['ui-form-builder', 'DynamicForm'],
   ['ui-security', 'AccessDenied'],
+  ['ui-docs', 'MarkdownRenderer'],
   ['ui-kit-meta', 'Button'],
 ]) {
   const cwd = path.join(packages, folder);

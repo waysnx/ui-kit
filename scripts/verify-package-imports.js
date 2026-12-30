@@ -24,6 +24,8 @@ function importsOf(dir, manifest) {
   return imports;
 }
 
+// These dependencies are intentionally bundled by tsup for CommonJS compatibility.
+const bundled = { '@waysnx/ui-docs': new Set(['react-markdown']) };
 let checked = 0;
 function fail(name, message) {
   console.error(name + ': ' + message);
@@ -49,7 +51,7 @@ for (const folder of fs.readdirSync(root)) {
   for (const name of Object.keys(declared)) {
     // Renderer peers and aggregate pass-through peers are part of the consumer contract.
     if (peers[name] && (name === 'react-dom' || pkg.name === '@waysnx/ui-kit')) continue;
-    if (!imports.has(name)) fail(pkg.name, 'unused dependency ' + name);
+    if (!imports.has(name) && !bundled[pkg.name]?.has(name)) fail(pkg.name, 'unused dependency ' + name);
     if (name.startsWith('@waysnx/') && pkg.name !== '@waysnx/ui-kit' && !peers[name]) {
       fail(pkg.name, 'use a shared peer for ' + name);
     }

@@ -10,6 +10,7 @@ export default defineConfig({
   minify: true,
   outDir: 'dist',
   external: ['react', 'react-dom'],
+  noExternal: ['react-markdown'],
   exclude: ['**/*.metadata.ts'],
   shims: true,
   treeshake: true,

@@ -6,7 +6,9 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { dracula } from 'react-syntax-highlighter/dist/esm/styles/prism';
+// The published CommonJS subpath has no matching TypeScript declaration.
+// @ts-expect-error Types are provided for the package's styles/prism entry.
+import { dracula } from 'react-syntax-highlighter/dist/cjs/styles/prism/index.js';
 
 export interface MarkdownRendererProps {
   content: string;
