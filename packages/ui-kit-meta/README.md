@@ -37,3 +37,14 @@ export function Example() {
 ## Documentation
 
 Refer to the individual package READMEs for library-specific details, and the documentation site for the complete reference: https://uikit.waysnx.tech
+
+## Grid exports and styles
+
+The aggregate exports the layout grid as `Grid` and the data grid as `DataGrid`. Their corresponding types are `GridProps` and `DataGridProps`.
+
+```tsx
+import { Grid, DataGrid } from "@waysnx/ui-kit";
+import "@waysnx/ui-kit/styles.css";
+```
+
+The stylesheet includes the five bundled libraries. Applications already importing their individual stylesheets can continue using those imports.

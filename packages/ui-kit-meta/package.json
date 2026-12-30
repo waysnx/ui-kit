@@ -3,10 +3,28 @@
   "version": "1.0.6",
   "description": "WaysNX UI Kit aggregate - a curated core set of five libraries (ui-core, ui-form-builder, ui-layout, ui-feedback, ui-grid-builder) in one install; other libraries install directly",
   "license": "Apache-2.0",
-  "keywords": ["react", "ui", "components", "form-builder", "layout", "feedback", "waysnx"],
+  "keywords": [
+    "react",
+    "ui",
+    "components",
+    "form-builder",
+    "layout",
+    "feedback",
+    "waysnx"
+  ],
   "author": "WaysNX Technologies",
-  "publishConfig": { "access": "public" },
-  "files": ["index.js", "index.d.ts", "README.md", "LLM.md"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md",
+    "LLM.md",
+    "index.cjs",
+    "index.d.cts",
+    "styles.css"
+  ],
   "dependencies": {
     "@waysnx/ui-core": "workspace:^",
     "@waysnx/ui-form-builder": "workspace:^",
@@ -23,5 +41,22 @@
   "type": "module",
   "main": "./index.js",
   "types": "./index.d.ts",
-  "repository": { "type": "git", "url": "https://github.com/waysnx/ui-kit", "directory": "packages/ui-kit-meta" }
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/waysnx/ui-kit",
+    "directory": "packages/ui-kit-meta"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./index.d.ts",
+        "default": "./index.js"
+      },
+      "require": {
+        "types": "./index.d.cts",
+        "default": "./index.cjs"
+      }
+    },
+    "./styles.css": "./styles.css"
+  }
 }
