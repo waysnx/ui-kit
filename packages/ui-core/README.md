@@ -12,7 +12,7 @@ npm install @waysnx/ui-core @waysnx/ui-i18n@^1.1.0
 
 Requires `react` and `react-dom` (>=18) as peer dependencies, plus `react-datepicker` (^8) for the date/time components.
 
-If your bundler does not import package CSS automatically, include the stylesheet:
+Import the core stylesheet once in your application entry point. It includes the calendar styles for all four date and time pickers. Node.js can load the JavaScript entry points without a CSS loader.
 
 ```ts
 import "@waysnx/ui-core/dist/index.css";

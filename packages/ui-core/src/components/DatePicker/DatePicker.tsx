@@ -1,6 +1,5 @@
 import React from 'react';
 import ReactDatePicker from '../LazyCalendar';
-import 'react-datepicker/dist/react-datepicker.css';
 import './DatePicker.css';
 import { warn } from '../../dev';
 import { useTranslation } from '@waysnx/ui-i18n';

@@ -20,6 +20,7 @@
     "react-datepicker": "^8.0.0",
     "@tanstack/react-table": "^8.0.0"
   },
+  "type": "module",
   "main": "./index.js",
   "types": "./index.d.ts",
   "repository": { "type": "git", "url": "https://github.com/waysnx/ui-kit", "directory": "packages/ui-kit-meta" }
