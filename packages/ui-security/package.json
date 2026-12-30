@@ -16,10 +16,10 @@
     "react-dom": ">=18"
   },
   "dependencies": {
-    "@waysnx/ui-core": "workspace:*",
-    "@waysnx/ui-feedback": "workspace:*",
-    "@waysnx/ui-layout": "workspace:*",
-    "@waysnx/ui-media": "workspace:*",
+    "@waysnx/ui-core": "workspace:^",
+    "@waysnx/ui-feedback": "workspace:^",
+    "@waysnx/ui-layout": "workspace:^",
+    "@waysnx/ui-media": "workspace:^",
     "dompurify": "^3.3.1"
   },
   "devDependencies": {

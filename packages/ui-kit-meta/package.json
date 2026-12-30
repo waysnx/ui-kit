@@ -8,11 +8,11 @@
   "publishConfig": { "access": "public" },
   "files": ["index.js", "index.d.ts", "README.md", "LLM.md"],
   "dependencies": {
-    "@waysnx/ui-core": "workspace:*",
-    "@waysnx/ui-form-builder": "workspace:*",
-    "@waysnx/ui-layout": "workspace:*",
-    "@waysnx/ui-feedback": "workspace:*",
-    "@waysnx/ui-grid-builder": "workspace:*"
+    "@waysnx/ui-core": "workspace:^",
+    "@waysnx/ui-form-builder": "workspace:^",
+    "@waysnx/ui-layout": "workspace:^",
+    "@waysnx/ui-feedback": "workspace:^",
+    "@waysnx/ui-grid-builder": "workspace:^"
   },
   "peerDependencies": {
     "react": ">=18",

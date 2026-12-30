@@ -14,9 +14,9 @@
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18",
-    "@waysnx/ui-core": "workspace:*",
-    "@waysnx/ui-layout": "workspace:*",
-    "@waysnx/ui-feedback": "workspace:*"
+    "@waysnx/ui-core": "workspace:^",
+    "@waysnx/ui-layout": "workspace:^",
+    "@waysnx/ui-feedback": "workspace:^"
   },
   "dependencies": {
     "dompurify": "^3.3.1"

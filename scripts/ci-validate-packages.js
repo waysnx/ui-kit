@@ -12,7 +12,7 @@
  * - Package names follow @waysnx/* convention
  * - package.json files are valid JSON
  * - No hardcoded npm auth tokens in package.json
- * - workspace:* dependencies are resolvable to known packages
+ * - Internal dependencies use workspace:^ and resolve to known packages
  */
 
 const fs = require('fs');
@@ -137,25 +137,20 @@ function validatePackageJson(pkg, pkgName, dir) {
   if (pkg.dependencies?.[i18n]) {
     error(`    ${pkgName}: declare ui-i18n as a shared peer, not a runtime dependency`);
   }
-  if (pkg.peerDependencies?.[i18n] || pkg.devDependencies?.[i18n]) {
-    if (pkg.peerDependencies?.[i18n] !== 'workspace:^' || pkg.devDependencies?.[i18n] !== 'workspace:^') {
-      error(`    ${pkgName}: use workspace:^ for both ui-i18n peer and development dependencies`);
-    }
+  if (Boolean(pkg.peerDependencies?.[i18n]) !== Boolean(pkg.devDependencies?.[i18n])) {
+    error(`    ${pkgName}: declare ui-i18n in both peer and development dependencies`);
   }
 
-  // Check workspace dependencies are resolvable
-  const allDeps = {
-    ...pkg.dependencies,
-    ...pkg.devDependencies,
-    ...pkg.peerDependencies,
-  };
-
+  // Check each section separately so a dev dependency cannot mask an incorrect peer.
   let hasWorkspaceDeps = false;
-  for (const [depName, depVersion] of Object.entries(allDeps)) {
-    if (depVersion.startsWith('workspace:')) {
+  for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    for (const [name, range] of Object.entries(pkg[section] || {})) {
+      if (!PUBLISHABLE_PACKAGES.has(name) && !range.startsWith('workspace:')) continue;
       hasWorkspaceDeps = true;
-      if (!PUBLISHABLE_PACKAGES.has(depName)) {
-        error(`    ${pkgName}: workspace dependency ${depName} not found in publishable set`);
+      if (!PUBLISHABLE_PACKAGES.has(name)) {
+        error(`    ${pkgName}: unknown workspace dependency ${name}`);
+      } else if (range !== 'workspace:^') {
+        error(`    ${pkgName}: ${section}.${name} must use workspace:^ (found ${range})`);
       }
     }
   }

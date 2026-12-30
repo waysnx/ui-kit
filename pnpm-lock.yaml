@@ -14,37 +14,37 @@ importers:
         specifier: ^8.21.3
         version: 8.21.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@waysnx/ui-accessibility':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-accessibility
       '@waysnx/ui-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-core
       '@waysnx/ui-dashboard':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-dashboard
       '@waysnx/ui-feedback':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-feedback
       '@waysnx/ui-form-builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-form-builder
       '@waysnx/ui-grid-builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-grid-builder
       '@waysnx/ui-i18n':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-i18n
       '@waysnx/ui-kit':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-kit-meta
       '@waysnx/ui-layout':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-layout
       '@waysnx/ui-navigation':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-navigation
       '@waysnx/ui-security':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../../packages/ui-security
       react:
         specifier: ^19.1.0
@@ -112,13 +112,13 @@ importers:
   packages/ui-communication:
     dependencies:
       '@waysnx/ui-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-core
       '@waysnx/ui-feedback':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-feedback
       '@waysnx/ui-layout':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-layout
       dompurify:
         specifier: ^3.3.1
@@ -441,7 +441,7 @@ importers:
   packages/ui-form-builder:
     dependencies:
       '@waysnx/ui-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-core
       react:
         specifier: '>=18'
@@ -522,19 +522,19 @@ importers:
         specifier: ^8.0.0
         version: 8.21.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@waysnx/ui-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-core
       '@waysnx/ui-feedback':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-feedback
       '@waysnx/ui-form-builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-form-builder
       '@waysnx/ui-grid-builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-grid-builder
       '@waysnx/ui-layout':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-layout
       react:
         specifier: '>=18'
@@ -715,16 +715,16 @@ importers:
   packages/ui-security:
     dependencies:
       '@waysnx/ui-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-core
       '@waysnx/ui-feedback':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-feedback
       '@waysnx/ui-layout':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-layout
       '@waysnx/ui-media':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui-media
       dompurify:
         specifier: ^3.3.1
@@ -801,58 +801,58 @@ importers:
         specifier: ^8.21.3
         version: 8.21.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@waysnx/ui-accessibility':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-accessibility
       '@waysnx/ui-communication':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-communication
       '@waysnx/ui-core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-core
       '@waysnx/ui-dashboard':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-dashboard
       '@waysnx/ui-data':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-data
       '@waysnx/ui-diagnostics':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-diagnostics
       '@waysnx/ui-docs':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-docs
       '@waysnx/ui-feedback':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-feedback
       '@waysnx/ui-files':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-files
       '@waysnx/ui-form-builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-form-builder
       '@waysnx/ui-grid-builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-grid-builder
       '@waysnx/ui-i18n':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-i18n
       '@waysnx/ui-layout':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-layout
       '@waysnx/ui-maps':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-maps
       '@waysnx/ui-media':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-media
       '@waysnx/ui-navigation':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-navigation
       '@waysnx/ui-security':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-security
       '@waysnx/ui-visualization':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../packages/ui-visualization
       react:
         specifier: ^19.2.0

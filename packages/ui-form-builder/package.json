@@ -25,7 +25,7 @@
   ],
   "author": "WaysNX Technologies",
   "peerDependencies": {
-    "@waysnx/ui-core": "workspace:*",
+    "@waysnx/ui-core": "workspace:^",
     "react": ">=18",
     "react-dom": ">=18"
   },
