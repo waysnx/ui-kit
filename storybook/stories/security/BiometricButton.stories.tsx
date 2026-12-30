@@ -25,7 +25,10 @@ const meta = {
     label: { control: 'text', description: 'Button label' },
   },
   args: {
-    onAuthenticate: fn(),
+    // Demo only. Applications supply their own server-verified provider.
+    authenticate: async () => ({ success: true }),
+    onAuthSuccess: fn(),
+    onAuthError: fn(),
     label: 'Authenticate',
     biometricType: 'fingerprint',
   },
@@ -35,6 +38,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const ProviderUnavailable: Story = {
+  args: { authenticate: undefined },
+};
 
 export const FaceRecognition: Story = {
   args: { biometricType: 'face', label: 'Face ID' },

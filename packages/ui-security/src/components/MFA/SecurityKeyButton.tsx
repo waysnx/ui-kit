@@ -4,10 +4,13 @@
  * Button to authenticate using hardware security key (FIDO2/WebAuthn).
  */
 
-import React, { useState } from 'react';
+import { useVerifiedAction, type VerifiedResult } from '../../hooks/useVerifiedAction';
+import React from 'react';
 import { Button } from '@waysnx/ui-core';
 
 export interface SecurityKeyButtonProps {
+  /** Resolves only after application-side verification. */
+  authenticate?: (challenge: string) => Promise<VerifiedResult>;
   /**
    * Button label
    */
@@ -46,6 +49,7 @@ export interface SecurityKeyButtonProps {
  * SecurityKeyButton - Authenticate using FIDO2/WebAuthn security key
  */
 export const SecurityKeyButton: React.FC<SecurityKeyButtonProps> = ({
+  authenticate,
   label = 'Insert Security Key',
   variant = 'primary',
   size = 'md',
@@ -55,9 +59,7 @@ export const SecurityKeyButton: React.FC<SecurityKeyButtonProps> = ({
   loadingLabel = 'Waiting for security key...',
   challenge,
 }) => {
-  const [isLoading, setIsLoading] = useState(false);
   const [isSupported, setIsSupported] = React.useState(true);
-  const [message, setMessage] = React.useState<string>('');
 
   React.useEffect(() => {
     // Check if WebAuthn is supported
@@ -65,60 +67,22 @@ export const SecurityKeyButton: React.FC<SecurityKeyButtonProps> = ({
     setIsSupported(isWebAuthnSupported);
   }, []);
 
-  const handleSecurityKeyAuth = async () => {
-    setIsLoading(true);
-    setMessage('');
-
-    try {
-      // Check WebAuthn support
-      if (!window.PublicKeyCredential) {
-        throw new Error('Security key authentication is not supported on this device');
-      }
-
-      if (!challenge) {
-        throw new Error('Server challenge is required');
-      }
-
-      // In production, this would implement full WebAuthn get() flow
-      // For now, show placeholder
-      setMessage('Please touch your security key...');
-
-      // Simulate security key interaction
-      await new Promise(resolve => setTimeout(resolve, 2000));
-
-      const result = {
-        success: true,
-        type: 'security-key',
-        timestamp: new Date(),
-      };
-
-      onAuthSuccess?.(result);
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Security key authentication failed');
-      console.error('Security key auth error:', err);
-      setMessage('');
-      onAuthError?.(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { pending, run } = useVerifiedAction(
+    authenticate && challenge ? () => authenticate(challenge) : undefined,
+    onAuthSuccess, onAuthError,
+  );
 
   return (
     <div>
       <Button
-        onClick={handleSecurityKeyAuth}
+        type="button"
+        onClick={run}
         variant={variant}
-        disabled={disabled || isLoading || !isSupported}
-        title={!isSupported ? 'Security key authentication not supported' : undefined}
+        disabled={disabled || pending || !isSupported || !authenticate || !challenge}
+        title={!authenticate ? 'Authentication provider unavailable' : !isSupported ? 'Security key authentication not supported' : undefined}
       >
-        🔒 {isLoading ? loadingLabel : label}
+        🔒 {pending ? loadingLabel : label}
       </Button>
-
-      {message && (
-        <span style={{ display: 'block', fontSize: '0.875rem', color: 'var(--wx-color-info, #2563eb)', marginTop: 8, textAlign: 'center' }}>
-          {message}
-        </span>
-      )}
     </div>
   );
 };

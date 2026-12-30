@@ -4,10 +4,13 @@
  * Okta SSO login button.
  */
 
+import { useVerifiedAction, type VerifiedResult } from '../../hooks/useVerifiedAction';
 import React from 'react';
 import { Button } from '@waysnx/ui-core';
 
 export interface OktaLoginButtonProps {
+  /** Resolves only after application-side verification. */
+  authenticate?: () => Promise<VerifiedResult>;
   /**
    * Okta Client ID
    */
@@ -38,6 +41,7 @@ export interface OktaLoginButtonProps {
  * OktaLoginButton - Okta SSO login button
  */
 export const OktaLoginButton: React.FC<OktaLoginButtonProps> = ({
+  authenticate,
   clientId,
   domain,
   onSuccess,
@@ -45,33 +49,18 @@ export const OktaLoginButton: React.FC<OktaLoginButtonProps> = ({
   variant = 'outline',
   isLoading = false,
 }) => {
-  const handleClick = async () => {
-    if (!clientId || !domain) {
-      onError?.(new Error('Okta Client ID and domain are required'));
-      return;
-    }
-
-    // In production, integrate with Okta SDK
-    try {
-      const response = {
-        success: true,
-        provider: 'okta',
-        token: 'mock-token',
-      };
-      onSuccess?.(response);
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Okta login failed');
-      onError?.(err);
-    }
-  };
+  const { pending, run } = useVerifiedAction(
+    authenticate,
+    onSuccess, onError,
+  );
 
   return (
     <Button
-      onClick={handleClick}
+      type="button"
+      onClick={run}
+      title={!authenticate ? 'Authentication provider unavailable' : undefined}
       variant={variant}
-      disabled={isLoading || !clientId || !domain}
-     
-     
+      disabled={isLoading || pending || !clientId || !domain || !authenticate}
     >
       [lock] Continue with Okta
     </Button>

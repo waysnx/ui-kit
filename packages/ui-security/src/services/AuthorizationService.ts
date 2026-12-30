@@ -13,10 +13,10 @@
  * });
  * 
  * // Check permission
- * const canCreate = authzService.hasPermission('user123', 'user.create');
+ * const canCreate = await authzService.hasPermission('user123', 'user.create');
  * 
  * // Check role
- * const isAdmin = authzService.hasRole('user123', 'admin');
+ * const isAdmin = await authzService.hasRole('user123', 'admin');
  * 
  * // Evaluate access
  * const access = await authzService.evaluateAccess({
@@ -44,6 +44,8 @@ import {
   FeatureAccessRequest,
   ScopeCheckRequest,
   PolicyCondition,
+  FeatureAudience,
+  FeatureCondition,
 } from '../types/authorization';
 
 /**
@@ -82,7 +84,6 @@ export class AuthorizationService {
   private maxCacheSize: number;
 
   // Cache storage
-  private permissionCache = new Map<string, CacheEntry<Map<string, boolean>>>();
   private roleCache = new Map<string, CacheEntry<string[]>>();
   private contextCache = new Map<string, CacheEntry<AuthorizationContext>>();
   private featureFlagCache = new Map<string, CacheEntry<FeatureFlagDefinition>>();
@@ -131,58 +132,27 @@ export class AuthorizationService {
    * Check permission with detailed result
    */
   async checkPermission(request: PermissionCheckRequest): Promise<AccessEvaluationResult> {
-    const permissionName = typeof request.permission === 'string'
-      ? request.permission
-      : request.permission.id;
+    try {
+      const permission = typeof request.permission === 'string' ? request.permission : request.permission.id;
+      if (!request.userId || !permission) return { allowed: false, reason: 'Missing user or permission' };
 
-    // Check cache first
-    if (this.enableCaching) {
-      const cached = this.getCachedPermission(request.userId, permissionName);
-      if (cached !== undefined) {
-        return {
-          allowed: cached,
-          reason: cached ? 'Permission granted' : 'Permission denied',
-        };
+      // Cache the user context, never the decision: resources and conditions vary by request.
+      const context = await this.getAuthorizationContext(request.userId);
+      const policy = this.evaluatePolicy(request, permission, context.roles);
+      if (policy) return policy;
+      if (context.permissions.includes(permission)) {
+        return { allowed: true, reason: 'Direct permission granted' };
       }
-    }
-
-    // Evaluate permission through roles and policies
-    const context = await this.getAuthorizationContext(request.userId);
-    
-    // Check direct permissions
-    if (context.permissions.includes(permissionName)) {
-      this.cachePermission(request.userId, permissionName, true);
-      return {
-        allowed: true,
-        reason: 'Direct permission granted',
-      };
-    }
-
-    // Check through roles
-    for (const roleId of context.roles) {
-      const role = this.roles.get(roleId);
-      if (role?.permissions.includes(permissionName)) {
-        this.cachePermission(request.userId, permissionName, true);
-        return {
-          allowed: true,
-          reason: `Permission granted through role: ${roleId}`,
-        };
+      for (const roleId of context.roles) {
+        if (this.roles.get(roleId)?.permissions.includes(permission)) {
+          return { allowed: true, reason: 'Permission granted through role: ' + roleId };
+        }
       }
+      return { allowed: false, reason: 'Permission denied: insufficient privileges',
+        deniedBy: ['direct_check', 'role_check', 'policy_check'] };
+    } catch {
+      return { allowed: false, reason: 'Permission evaluation failed' };
     }
-
-    // Check policies
-    const policyMatch = await this.evaluatePolicy(request.userId, permissionName, request);
-    if (policyMatch.allowed) {
-      this.cachePermission(request.userId, permissionName, true);
-      return policyMatch;
-    }
-
-    this.cachePermission(request.userId, permissionName, false);
-    return {
-      allowed: false,
-      reason: 'Permission denied: insufficient privileges',
-      deniedBy: ['direct_check', 'role_check', 'policy_check'],
-    };
   }
 
   /**
@@ -299,7 +269,7 @@ export class AuthorizationService {
       if (this.enableCaching) {
         const cached = this.getCachedFeature(featureKey);
         if (cached) {
-          return this.evaluateFeatureFlag(cached, userId, organizationId);
+          return await this.evaluateFeatureFlag(cached, userId, organizationId);
         }
       }
 
@@ -310,7 +280,7 @@ export class AuthorizationService {
       }
 
       // Evaluate feature
-      const enabled = this.evaluateFeatureFlag(feature, userId, organizationId);
+      const enabled = await this.evaluateFeatureFlag(feature, userId, organizationId);
       
       if (this.enableCaching) {
         this.cacheFeature(featureKey, feature);
@@ -412,6 +382,7 @@ export class AuthorizationService {
    * Register feature flag
    */
   registerFeature(feature: FeatureFlagDefinition): void {
+    this.featureFlagCache.delete(feature.key);
     this.features.set(feature.key, feature);
   }
 
@@ -426,7 +397,6 @@ export class AuthorizationService {
    * Clear all caches
    */
   clearCache(): void {
-    this.permissionCache.clear();
     this.roleCache.clear();
     this.contextCache.clear();
     this.featureFlagCache.clear();
@@ -438,7 +408,6 @@ export class AuthorizationService {
    */
   clearUserCache(userId: string): void {
     // Clear all caches that contain this user
-    this.permissionCache.delete(userId);
     this.roleCache.delete(userId);
     this.contextCache.delete(userId);
   }
@@ -448,13 +417,12 @@ export class AuthorizationService {
    */
   getCacheStats() {
     return {
-      permissionCache: this.permissionCache.size,
+      permissionCache: 0,
       roleCache: this.roleCache.size,
       contextCache: this.contextCache.size,
       featureFlagCache: this.featureFlagCache.size,
       policyCache: this.policyCache.size,
-      totalCacheSize: 
-        this.permissionCache.size + 
+      totalCacheSize:
         this.roleCache.size + 
         this.contextCache.size + 
         this.featureFlagCache.size + 
@@ -467,54 +435,34 @@ export class AuthorizationService {
   /**
    * Evaluate policy for permission
    */
-  private async evaluatePolicy(
-    _userId: string,
-    permission: string,
-    context?: any
-  ): Promise<AccessEvaluationResult> {
+  private evaluatePolicy(
+    request: PermissionCheckRequest, permission: string, roles: string[]
+  ): AccessEvaluationResult | undefined {
+    let grant: AccessEvaluationResult | undefined;
+    const fields = { ...request.context, userId: request.userId, permission,
+      resource: request.resource, resourceId: request.resourceId };
     for (const policy of this.policies.values()) {
-      if (policy.actions.includes(permission) || policy.actions.includes('*')) {
-        if (this.evaluatePolicyConditions(policy.conditions || [], context)) {
-          if (policy.effect === 'allow') {
-            return {
-              allowed: true,
-              reason: `Policy ${policy.id} grants access`,
-              matchedPolicies: [policy.id],
-            };
-          } else if (policy.effect === 'deny') {
-            return {
-              allowed: false,
-              reason: `Policy ${policy.id} denies access`,
-              deniedBy: [policy.id],
-            };
-          }
-        }
+      if (!policy.actions.includes(permission) && !policy.actions.includes('*')) continue;
+      const principal = policy.principal;
+      if (principal !== undefined && principal !== '*' && principal !== request.userId && !roles.includes(principal)) continue;
+      if (!request.resource && !policy.resources.includes('*')) return { allowed: false, reason: 'Missing resource' };
+      if (!policy.resources.includes('*') && (!request.resource || !policy.resources.includes(request.resource))) continue;
+      const checks = policy.conditions?.map(c => this.evaluateCondition(c, fields)) ?? [];
+      if (checks.includes(undefined)) return { allowed: false, reason: 'Incomplete or invalid policy condition' };
+      if (checks.includes(false)) continue;
+      // A matching deny overrides grants regardless of registration order.
+      if (policy.effect !== 'allow') {
+        return { allowed: false, reason: 'Policy denied access', deniedBy: [policy.id] };
       }
+      grant = { allowed: true, reason: 'Policy granted access', matchedPolicies: [policy.id] };
     }
-
-    return {
-      allowed: false,
-      reason: 'No matching policy found',
-    };
+    return grant;
   }
 
-  /**
-   * Evaluate policy conditions
-   */
-  private evaluatePolicyConditions(conditions: PolicyCondition[] | undefined, context?: any): boolean {
-    if (!conditions || conditions.length === 0) {
-      return true;
-    }
-
-    return conditions.every(condition => this.evaluateCondition(condition, context));
-  }
-
-  /**
-   * Evaluate single condition
-   */
-  private evaluateCondition(condition: PolicyCondition, context?: any): boolean {
-    if (!context || !(condition.field in context)) {
-      return true;
+  private evaluateCondition(condition: PolicyCondition | FeatureCondition, context: Record<string, unknown>): boolean | undefined {
+    if (!condition.field || !Object.prototype.hasOwnProperty.call(context, condition.field) ||
+        context[condition.field] == null || condition.value == null) {
+      return undefined;
     }
 
     const value = context[condition.field];
@@ -527,27 +475,27 @@ export class AuthorizationService {
       case 'contains':
         return String(value).includes(condition.value);
       case 'in':
-        return Array.isArray(condition.value) && condition.value.includes(value);
+        return Array.isArray(condition.value) ? condition.value.includes(value) : undefined;
       case 'regex':
         try {
           return new RegExp(condition.value).test(String(value));
         } catch {
-          return false;
+          return undefined;
         }
       default:
-        return false;
+        return undefined;
     }
   }
 
   /**
    * Evaluate feature flag for user
    */
-  private evaluateFeatureFlag(
+  private async evaluateFeatureFlag(
     feature: FeatureFlagDefinition,
     userId?: string,
     organizationId?: string
-  ): boolean {
-    if (!feature.enabled) {
+  ): Promise<boolean> {
+    if (feature.enabled !== true) {
       return false;
     }
 
@@ -561,16 +509,16 @@ export class AuthorizationService {
 
     // Check audiences
     if (feature.audiences && feature.audiences.length > 0) {
-      return feature.audiences.some(audience => 
-        this.matchesAudience(audience, userId, organizationId)
-      );
+      const needsRoles = feature.audiences.some(a => a.type === 'role-based');
+      const roles = needsRoles && userId ? (await this.getAuthorizationContext(userId)).roles : [];
+      if (!feature.audiences.some(a => this.matchesAudience(a, roles, userId, organizationId))) return false;
     }
 
     // Check conditions
     if (feature.conditions && feature.conditions.length > 0) {
       const context = { userId, organizationId };
       return feature.conditions.every(condition => 
-        this.evaluateCondition(condition as any, context)
+        this.evaluateCondition(condition, context) === true
       );
     }
 
@@ -580,29 +528,17 @@ export class AuthorizationService {
   /**
    * Check if user matches feature audience
    */
-  private matchesAudience(audience: any, userId?: string, organizationId?: string): boolean {
-    if (audience.type === 'public') {
-      return true;
+  private matchesAudience(audience: FeatureAudience, roles: string[], userId?: string, organizationId?: string): boolean {
+    if (audience.condition) return false; // No expression evaluator is configured.
+    if (audience.userIds && (!userId || !audience.userIds.includes(userId))) return false;
+    if (audience.organizationIds && (!organizationId || !audience.organizationIds.includes(organizationId))) return false;
+    switch (audience.type) {
+      case 'public': return true;
+      case 'authenticated': return !!userId;
+      case 'role-based': return !!userId && !!audience.roles?.some(role => roles.includes(role));
+      case 'custom': return !!(audience.userIds?.length || audience.organizationIds?.length);
+      default: return false;
     }
-
-    if (audience.type === 'authenticated' && userId) {
-      return true;
-    }
-
-    if (audience.type === 'role-based' && audience.roles) {
-      // This would need actual role checking
-      return true;
-    }
-
-    if (audience.userIds && userId && audience.userIds.includes(userId)) {
-      return true;
-    }
-
-    if (audience.organizationIds && organizationId && audience.organizationIds.includes(organizationId)) {
-      return true;
-    }
-
-    return false;
   }
 
   /**
@@ -619,51 +555,6 @@ export class AuthorizationService {
   }
 
   // Cache helper methods
-
-  /**
-   * Get cached permission
-   */
-  private getCachedPermission(userId: string, permission: string): boolean | undefined {
-    const entry = this.permissionCache.get(userId);
-    if (!entry) {
-      return undefined;
-    }
-
-    if (Date.now() > entry.expiresAt) {
-      this.permissionCache.delete(userId);
-      return undefined;
-    }
-
-    return entry.data.get(permission);
-  }
-
-  /**
-   * Cache permission
-   */
-  private cachePermission(userId: string, permission: string, allowed: boolean): void {
-    if (!this.enableCaching) {
-      return;
-    }
-
-    let entry = this.permissionCache.get(userId);
-    if (!entry) {
-      entry = {
-        data: new Map(),
-        expiresAt: Date.now() + this.cacheTTL,
-      };
-      this.permissionCache.set(userId, entry);
-    }
-
-    entry.data.set(permission, allowed);
-
-    // Enforce max cache size
-    if (this.permissionCache.size > this.maxCacheSize) {
-      const firstKey = this.permissionCache.keys().next().value;
-      if (firstKey) {
-        this.permissionCache.delete(firstKey);
-      }
-    }
-  }
 
   /**
    * Get cached roles

@@ -2,7 +2,31 @@
 
 > 🤖 **AI agents & LLMs:** See **LLM.md** (shipped with this package) for a structured integration guide — authentication, authorization, and security utilities.
 
-Enterprise-grade security components from WaysNX — authentication, authorization, MFA, secure inputs, and session management.
+Security UI components from WaysNX — authentication, authorization, MFA, secure inputs, and session management.
+
+## Authentication provider migration
+
+Login buttons no longer produce sample tokens. Supply an `authenticate` callback that performs the application’s sign-in flow and waits for server verification. Without it, the button is disabled. The provider owns cancellation and timeouts. Reject the promise or return `{ success: false }` on failure. Only an explicit `success: true` triggers the success callback.
+
+```tsx
+import { GoogleLoginButton } from '@waysnx/ui-security';
+
+function SignIn({ clientId, signIn, refreshSession, showError }: {
+  clientId: string;
+  signIn: () => Promise<{ success: boolean }>;
+  refreshSession: () => void;
+  showError: (error: Error) => void;
+}) {
+  return <GoogleLoginButton clientId={clientId} authenticate={signIn}
+    onSuccess={refreshSession} onError={showError} />;
+}
+```
+
+- Google, GitHub and Microsoft require a client ID. Auth0 and Okta also require a domain. Configure the OAuth SDK in the application.
+- `SecurityKeyButton` passes the server challenge to `authenticate`. `BiometricButton` passes the selected biometric type. Both retain `onAuthSuccess` and `onAuthError`. Pass a verification function to `useBiometricAuth(verify)` for the hook API.
+- `AuthenticationProvider` uses `authService` for login. On `MFA_REQUIRED`, request a code and call `verifyMFA(code)` on the same provider. Registration requires `registerUser(email, password, username?)` returning a verified, signed-in user. For registration flows that require email confirmation, handle enrollment separately.
+- `MFAProvider` accepts a partial `service` with setupMFA, verifyMFA, disableMFA, regenerateBackupCodes, addTrustedDevice and removeTrustedDevice. Missing operations reject. Verification must return the boolean `true` to pass.
+- `AuthorizationService` checks each request against its current context. Provide explicit resource names or `["*"]` in policy resources. Pass condition fields in `checkPermission({ userId, permission, resource, context })`. A matching deny takes precedence. Role audiences require assigned roles and must also satisfy feature conditions. Enforce authorization independently on the server.
 
 ## Installation
 

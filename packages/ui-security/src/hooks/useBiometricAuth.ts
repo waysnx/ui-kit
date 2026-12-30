@@ -30,7 +30,7 @@ export interface BiometricAuthResult {
 /**
  * useBiometricAuth - Hook for biometric authentication
  */
-export const useBiometricAuth = () => {
+export const useBiometricAuth = (verify?: (options: BiometricAuthOptions) => Promise<BiometricAuthResult>) => {
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isSupported, _setIsSupported] = useState<boolean>(() => {
     return typeof window !== 'undefined' && window.PublicKeyCredential !== undefined;
@@ -38,7 +38,7 @@ export const useBiometricAuth = () => {
   const [error, setError] = useState<Error | null>(null);
 
   const authenticate = useCallback(
-    async (_options: BiometricAuthOptions = {}): Promise<BiometricAuthResult> => {
+    async (options: BiometricAuthOptions = {}): Promise<BiometricAuthResult> => {
       setIsAuthenticating(true);
       setError(null);
 
@@ -58,14 +58,9 @@ export const useBiometricAuth = () => {
         }
 
         // In production, implement full WebAuthn get() flow
-        // For now, simulate successful authentication
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        const result: BiometricAuthResult = {
-          success: true,
-          token: 'mock-biometric-token',
-        };
-
+        if (!verify) throw new Error('Biometric authentication provider unavailable');
+        const result = await verify(options);
+        if (result?.success !== true) throw result?.error ?? new Error('Biometric verification failed');
         return result;
       } catch (err) {
         const error = err instanceof Error ? err : new Error('Biometric authentication failed');
@@ -75,7 +70,7 @@ export const useBiometricAuth = () => {
         setIsAuthenticating(false);
       }
     },
-    [isSupported]
+    [isSupported, verify]
   );
 
   const isAvailable = useCallback(async (): Promise<boolean> => {

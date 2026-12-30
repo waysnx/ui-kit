@@ -4,10 +4,13 @@
  * Auth0 SSO login button.
  */
 
+import { useVerifiedAction, type VerifiedResult } from '../../hooks/useVerifiedAction';
 import React from 'react';
 import { Button } from '@waysnx/ui-core';
 
 export interface Auth0LoginButtonProps {
+  /** Resolves only after application-side verification. */
+  authenticate?: () => Promise<VerifiedResult>;
   /**
    * Auth0 Client ID
    */
@@ -38,6 +41,7 @@ export interface Auth0LoginButtonProps {
  * Auth0LoginButton - Auth0 SSO login button
  */
 export const Auth0LoginButton: React.FC<Auth0LoginButtonProps> = ({
+  authenticate,
   clientId,
   domain,
   onSuccess,
@@ -45,33 +49,18 @@ export const Auth0LoginButton: React.FC<Auth0LoginButtonProps> = ({
   variant = 'outline',
   isLoading = false,
 }) => {
-  const handleClick = async () => {
-    if (!clientId || !domain) {
-      onError?.(new Error('Auth0 Client ID and domain are required'));
-      return;
-    }
-
-    // In production, integrate with Auth0 SDK
-    try {
-      const response = {
-        success: true,
-        provider: 'auth0',
-        token: 'mock-token',
-      };
-      onSuccess?.(response);
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Auth0 login failed');
-      onError?.(err);
-    }
-  };
+  const { pending, run } = useVerifiedAction(
+    authenticate,
+    onSuccess, onError,
+  );
 
   return (
     <Button
-      onClick={handleClick}
+      type="button"
+      onClick={run}
+      title={!authenticate ? 'Authentication provider unavailable' : undefined}
       variant={variant}
-      disabled={isLoading || !clientId || !domain}
-     
-     
+      disabled={isLoading || pending || !clientId || !domain || !authenticate}
     >
       [unlock] Continue with Auth0
     </Button>

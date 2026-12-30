@@ -82,20 +82,10 @@ Additional hooks: `useAuth`, `useIdleDetection`, `usePasswordValidation`, `useSe
 
 ---
 
-## Example
+## Authentication and access checks
 
-```tsx
-import { AuthenticationProvider, LoginCard, PermissionGate } from '@waysnx/ui-security';
-import '@waysnx/ui-security/dist/index.css';
+Use `AuthenticationProvider authService={authService}` and provide `registerUser` for registration. Handle `MFA_REQUIRED` with the same provider’s `verifyMFA(code)`. Supply `MFAProvider service={service}` for standalone MFA operations.
 
-function App() {
-  return (
-    <AuthenticationProvider config={{ apiBaseUrl: '/api/auth' }}>
-      <LoginCard onSuccess={(user) => console.log('Logged in:', user)} />
-      <PermissionGate permissions={['admin']}>
-        <AdminPanel />
-      </PermissionGate>
-    </AuthenticationProvider>
-  );
-}
-```
+SSO, biometric and security-key buttons require an application-provided `authenticate` callback. Use a server-verified result. Never synthesize a successful result in application code. See README.md for migration details.
+
+Await permission and feature decisions. Include the resource and required policy fields in each request. Keep server-side access checks in place.

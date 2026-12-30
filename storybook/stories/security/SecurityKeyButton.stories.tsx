@@ -25,7 +25,11 @@ const meta = {
     loadingLabel: { control: 'text', description: 'Label while loading' },
   },
   args: {
-    onAuthenticate: fn(),
+    // Demo only. Applications supply their own server-verified provider.
+    authenticate: async () => ({ success: true }),
+    challenge: 'demo',
+    onAuthSuccess: fn(),
+    onAuthError: fn(),
     label: 'Use Security Key',
   },
 } satisfies Meta<typeof SecurityKeyButton>;
@@ -34,6 +38,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const ProviderUnavailable: Story = {
+  args: { authenticate: undefined },
+};
 
 export const Disabled: Story = {
   args: { disabled: true },

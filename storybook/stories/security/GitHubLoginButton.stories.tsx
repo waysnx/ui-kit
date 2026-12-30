@@ -20,10 +20,13 @@ const meta = {
   argTypes: {
     isLoading: { control: 'boolean', description: 'Loading state' },
     variant: { control: 'select', options: ['primary', 'outline', 'ghost'], description: 'Button style variant' },
-    label: { control: 'text', description: 'Button label' },
   },
   args: {
-    onLogin: fn(),
+    // Demo only. Applications supply their own server-verified provider.
+    authenticate: async () => ({ success: true }),
+    clientId: 'storybook',
+    onSuccess: fn(),
+    onError: fn(),
   },
 } satisfies Meta<typeof GitHubLoginButton>;
 
@@ -31,6 +34,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const ProviderUnavailable: Story = {
+  args: { authenticate: undefined },
+};
 
 export const Loading: Story = {
   args: { isLoading: true },

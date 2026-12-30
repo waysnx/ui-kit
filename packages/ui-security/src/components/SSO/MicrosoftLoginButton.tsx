@@ -4,10 +4,13 @@
  * Microsoft/Azure AD OAuth login button.
  */
 
+import { useVerifiedAction, type VerifiedResult } from '../../hooks/useVerifiedAction';
 import React from 'react';
 import { Button } from '@waysnx/ui-core';
 
 export interface MicrosoftLoginButtonProps {
+  /** Resolves only after application-side verification. */
+  authenticate?: () => Promise<VerifiedResult>;
   /**
    * Microsoft OAuth Client ID
    */
@@ -34,39 +37,25 @@ export interface MicrosoftLoginButtonProps {
  * MicrosoftLoginButton - Microsoft OAuth login button
  */
 export const MicrosoftLoginButton: React.FC<MicrosoftLoginButtonProps> = ({
+  authenticate,
   clientId,
   onSuccess,
   onError,
   variant = 'outline',
   isLoading = false,
 }) => {
-  const handleClick = async () => {
-    if (!clientId) {
-      onError?.(new Error('Microsoft Client ID is required'));
-      return;
-    }
-
-    // In production, integrate with actual Microsoft OAuth
-    try {
-      const response = {
-        success: true,
-        provider: 'microsoft',
-        token: 'mock-token',
-      };
-      onSuccess?.(response);
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Microsoft login failed');
-      onError?.(err);
-    }
-  };
+  const { pending, run } = useVerifiedAction(
+    authenticate,
+    onSuccess, onError,
+  );
 
   return (
     <Button
-      onClick={handleClick}
+      type="button"
+      onClick={run}
+      title={!authenticate ? 'Authentication provider unavailable' : undefined}
       variant={variant}
-      disabled={isLoading || !clientId}
-     
-     
+      disabled={isLoading || pending || !clientId || !authenticate}
     >
       ⚠ Continue with Microsoft
     </Button>

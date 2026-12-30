@@ -24,6 +24,14 @@ const MFAContext = createContext<MFAContextValue | undefined>(undefined);
 
 export interface MFAProviderProps {
   children: ReactNode;
+  service?: Partial<{
+    setupMFA: (method: string) => Promise<MFAConfiguration>;
+    verifyMFA: MFAContextValue['verifyMFA'];
+    disableMFA: MFAContextValue['disableMFA'];
+    regenerateBackupCodes: MFAContextValue['regenerateBackupCodes'];
+    addTrustedDevice: MFAContextValue['addTrustedDevice'];
+    removeTrustedDevice: MFAContextValue['removeTrustedDevice'];
+  }>;
   initialConfig?: MFAConfiguration | null;
   onMFAStatusChange?: (config: MFAConfiguration | null) => void;
 }
@@ -33,6 +41,7 @@ export interface MFAProviderProps {
  */
 export const MFAProvider: React.FC<MFAProviderProps> = ({
   children,
+  service,
   initialConfig = null,
   onMFAStatusChange,
 }) => {
@@ -46,15 +55,9 @@ export const MFAProvider: React.FC<MFAProviderProps> = ({
       setVerificationError(null);
 
       try {
-        const newConfig: MFAConfiguration = {
-          id: '',
-          userId: '',
-          isEnabled: true,
-          primaryMethod: method as any,
-          backupMethods: [method as any],
-          status: 'pending_verification',
-          createdAt: new Date(),
-        };
+        if (!service?.setupMFA) throw new Error('MFA setup unavailable');
+        const newConfig = await service.setupMFA(method);
+        if (!newConfig?.id) throw new Error('Invalid MFA configuration');
         setMfaConfig(newConfig);
         onMFAStatusChange?.(newConfig);
       } catch (error) {
@@ -65,17 +68,17 @@ export const MFAProvider: React.FC<MFAProviderProps> = ({
         setIsVerifying(false);
       }
     },
-    [onMFAStatusChange]
+    [onMFAStatusChange, service]
   );
 
   const verifyMFA = useCallback(
-    async (_request: MFAVerificationRequest): Promise<boolean> => {
+    async (request: MFAVerificationRequest): Promise<boolean> => {
       setIsVerifying(true);
       setVerificationError(null);
 
       try {
-        // In production, call actual verification service
-        return true;
+        if (!service?.verifyMFA) throw new Error('MFA verification unavailable');
+        return (await service.verifyMFA(request)) === true;
       } catch (error) {
         const err = error instanceof Error ? error : new Error('MFA verification failed');
         setVerificationError(err);
@@ -84,7 +87,7 @@ export const MFAProvider: React.FC<MFAProviderProps> = ({
         setIsVerifying(false);
       }
     },
-    []
+    [service]
   );
 
   const disableMFA = useCallback(async () => {
@@ -92,6 +95,8 @@ export const MFAProvider: React.FC<MFAProviderProps> = ({
     setVerificationError(null);
 
     try {
+      if (!service?.disableMFA) throw new Error('MFA disable unavailable');
+      await service.disableMFA();
       setMfaConfig(null);
       onMFAStatusChange?.(null);
     } catch (error) {
@@ -101,17 +106,15 @@ export const MFAProvider: React.FC<MFAProviderProps> = ({
     } finally {
       setIsVerifying(false);
     }
-  }, [onMFAStatusChange]);
+  }, [onMFAStatusChange, service]);
 
   const regenerateBackupCodes = useCallback(async (): Promise<string[]> => {
     setIsVerifying(true);
     setVerificationError(null);
 
     try {
-      const codes = Array.from({ length: 10 }, () =>
-        Math.random().toString(36).substring(2, 10).toUpperCase()
-      );
-      return codes;
+      if (!service?.regenerateBackupCodes) throw new Error('Backup codes unavailable');
+      return await service.regenerateBackupCodes();
     } catch (error) {
       const err = error instanceof Error ? error : new Error('Backup codes generation failed');
       setVerificationError(err);
@@ -119,15 +122,16 @@ export const MFAProvider: React.FC<MFAProviderProps> = ({
     } finally {
       setIsVerifying(false);
     }
-  }, []);
+  }, [service]);
 
   const addTrustedDevice = useCallback(
-    async (_deviceName: string, _trustDays?: number) => {
+    async (deviceName: string, trustDays?: number) => {
       setIsVerifying(true);
       setVerificationError(null);
 
       try {
-        // In production, call device management service
+        if (!service?.addTrustedDevice) throw new Error('Device registration unavailable');
+        await service.addTrustedDevice(deviceName, trustDays);
       } catch (error) {
         const err = error instanceof Error ? error : new Error('Failed to trust device');
         setVerificationError(err);
@@ -136,15 +140,16 @@ export const MFAProvider: React.FC<MFAProviderProps> = ({
         setIsVerifying(false);
       }
     },
-    []
+    [service]
   );
 
-  const removeTrustedDevice = useCallback(async (_deviceId: string) => {
+  const removeTrustedDevice = useCallback(async (deviceId: string) => {
     setIsVerifying(true);
     setVerificationError(null);
 
     try {
-      // In production, call device management service
+      if (!service?.removeTrustedDevice) throw new Error('Device removal unavailable');
+      await service.removeTrustedDevice(deviceId);
     } catch (error) {
       const err = error instanceof Error ? error : new Error('Failed to remove device');
       setVerificationError(err);
@@ -152,7 +157,7 @@ export const MFAProvider: React.FC<MFAProviderProps> = ({
     } finally {
       setIsVerifying(false);
     }
-  }, []);
+  }, [service]);
 
   const clearVerificationError = useCallback(() => {
     setVerificationError(null);

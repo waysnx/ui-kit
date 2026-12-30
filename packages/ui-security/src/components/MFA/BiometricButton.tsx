@@ -4,10 +4,13 @@
  * Button to authenticate using biometric (fingerprint, face recognition).
  */
 
-import React, { useState } from 'react';
+import { useVerifiedAction, type VerifiedResult } from '../../hooks/useVerifiedAction';
+import React from 'react';
 import { Button } from '@waysnx/ui-core';
 
 export interface BiometricButtonProps {
+  /** Resolves only after application-side verification. */
+  authenticate?: (type: 'fingerprint' | 'face' | 'auto') => Promise<VerifiedResult>;
   /**
    * Biometric type
    */
@@ -48,6 +51,7 @@ export interface BiometricButtonProps {
  * Uses WebAuthn API for secure biometric authentication
  */
 export const BiometricButton: React.FC<BiometricButtonProps> = ({
+  authenticate,
   biometricType = 'auto',
   label = 'Use Fingerprint',
   variant = 'primary',
@@ -57,7 +61,6 @@ export const BiometricButton: React.FC<BiometricButtonProps> = ({
   disabled = false,
   loadingLabel = 'Authenticating...',
 }) => {
-  const [isLoading, setIsLoading] = useState(false);
   const [isSupported, setIsSupported] = React.useState(true);
 
   React.useEffect(() => {
@@ -66,38 +69,10 @@ export const BiometricButton: React.FC<BiometricButtonProps> = ({
     setIsSupported(isWebAuthnSupported);
   }, []);
 
-  const handleBiometricAuth = async () => {
-    setIsLoading(true);
-
-    try {
-      // Check WebAuthn support
-      if (!window.PublicKeyCredential) {
-        throw new Error('Biometric authentication is not supported on this device');
-      }
-
-      // Check if biometric is available
-      const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      if (!available) {
-        throw new Error('Biometric authentication is not available');
-      }
-
-      // Attempt authentication (simplified)
-      // In production, this would use a proper WebAuthn flow
-      const result = {
-        success: true,
-        type: biometricType,
-        timestamp: new Date(),
-      };
-
-      onAuthSuccess?.(result);
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Biometric authentication failed');
-      console.error('Biometric auth error:', err);
-      onAuthError?.(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { pending, run } = useVerifiedAction(
+    authenticate ? () => authenticate(biometricType) : undefined,
+    onAuthSuccess, onAuthError,
+  );
 
   const getLabel = () => {
     if (biometricType === 'face') return 'Use Face Recognition';
@@ -113,13 +88,13 @@ export const BiometricButton: React.FC<BiometricButtonProps> = ({
 
   return (
     <Button
-      onClick={handleBiometricAuth}
+      type="button"
+      onClick={run}
       variant={variant}
-      disabled={disabled || isLoading || !isSupported}
-     
-      title={!isSupported ? 'Biometric authentication not supported' : undefined}
+      disabled={disabled || pending || !isSupported || !authenticate}
+      title={!authenticate ? 'Authentication provider unavailable' : !isSupported ? 'Biometric authentication not supported' : undefined}
     >
-      {getIcon()} {isLoading ? loadingLabel : label || getLabel()}
+      {getIcon()} {pending ? loadingLabel : label || getLabel()}
     </Button>
   );
 };
