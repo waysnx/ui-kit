@@ -14,8 +14,8 @@ Metadata-driven documentation framework. Feed it structured JSON artifacts (comp
 
 - **npm:** `@waysnx/ui-docs` v1.0.1 (companion package — NOT in `@waysnx/ui-kit` meta)
 - **Install:** `npm install @waysnx/ui-docs`
-- **Peer deps:** `react >=18`, `react-dom >=18`
-- **Deps:** `prismjs`, `react-markdown`, `react-syntax-highlighter`
+- **Peer deps:** `react >=18`, `react-dom >=18`, `@waysnx/ui-i18n`
+- **Deps:** `react-markdown`, `react-syntax-highlighter`
 - **CSS:** None (sideEffects: false)
 
 ---

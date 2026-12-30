@@ -111,18 +111,6 @@ importers:
 
   packages/ui-communication:
     dependencies:
-      '@waysnx/ui-core':
-        specifier: workspace:^
-        version: link:../ui-core
-      '@waysnx/ui-feedback':
-        specifier: workspace:^
-        version: link:../ui-feedback
-      '@waysnx/ui-layout':
-        specifier: workspace:^
-        version: link:../ui-layout
-      dompurify:
-        specifier: ^3.3.1
-        version: 3.4.14
       react:
         specifier: '>=18'
         version: 19.2.8
@@ -130,9 +118,6 @@ importers:
         specifier: '>=18'
         version: 19.2.8(react@19.2.8)
     devDependencies:
-      '@types/dompurify':
-        specifier: ^3.0.5
-        version: 3.2.0
       '@types/node':
         specifier: ^25.0.3
         version: 25.9.5
@@ -182,18 +167,12 @@ importers:
       '@testing-library/user-event':
         specifier: ^14.5.0
         version: 14.5.2(@testing-library/dom@10.4.0)
-      '@types/dompurify':
-        specifier: ^3.0.5
-        version: 3.2.0
       '@types/node':
         specifier: ^25.0.3
         version: 25.9.5
       '@types/react':
         specifier: ^19.2.7
         version: 19.2.18
-      '@types/react-datepicker':
-        specifier: ^7.0.0
-        version: 7.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@types/react-dom':
         specifier: ^19.2.3
         version: 19.2.5(@types/react@19.2.18)
@@ -231,9 +210,6 @@ importers:
         specifier: '>=18'
         version: 19.2.8(react@19.2.8)
     devDependencies:
-      '@types/dompurify':
-        specifier: ^3.0.5
-        version: 3.2.0
       '@types/node':
         specifier: ^25.0.3
         version: 25.9.5
@@ -268,9 +244,6 @@ importers:
         specifier: '>=18'
         version: 19.2.8(react@19.2.8)
     devDependencies:
-      '@types/dompurify':
-        specifier: ^3.0.5
-        version: 3.2.0
       '@types/node':
         specifier: ^25.0.3
         version: 25.9.5
@@ -317,9 +290,6 @@ importers:
 
   packages/ui-docs:
     dependencies:
-      prismjs:
-        specifier: ^1.29.0
-        version: 1.30.0
       react:
         specifier: '>=18'
         version: 19.2.8
@@ -336,9 +306,6 @@ importers:
       '@types/node':
         specifier: ^25.0.3
         version: 25.9.5
-      '@types/prismjs':
-        specifier: ^1.26.4
-        version: 1.26.6
       '@types/react':
         specifier: ^19.2.7
         version: 19.2.18
@@ -406,9 +373,6 @@ importers:
 
   packages/ui-files:
     dependencies:
-      dompurify:
-        specifier: ^3.3.1
-        version: 3.4.14
       react:
         specifier: '>=18'
         version: 19.2.8
@@ -416,9 +380,6 @@ importers:
         specifier: '>=18'
         version: 19.2.8(react@19.2.8)
     devDependencies:
-      '@types/dompurify':
-        specifier: ^3.0.5
-        version: 3.2.0
       '@types/node':
         specifier: ^25.0.3
         version: 25.9.5
@@ -573,9 +534,6 @@ importers:
 
   packages/ui-maps:
     dependencies:
-      dompurify:
-        specifier: ^3.3.1
-        version: 3.4.14
       react:
         specifier: '>=18'
         version: 19.2.8
@@ -583,9 +541,6 @@ importers:
         specifier: '>=18'
         version: 19.2.8(react@19.2.8)
     devDependencies:
-      '@types/dompurify':
-        specifier: ^3.0.5
-        version: 3.2.0
       '@types/node':
         specifier: ^25.0.3
         version: 25.9.5
@@ -607,9 +562,6 @@ importers:
 
   packages/ui-media:
     dependencies:
-      dompurify:
-        specifier: ^3.3.1
-        version: 3.4.14
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -629,9 +581,6 @@ importers:
       '@testing-library/user-event':
         specifier: ^14.5.0
         version: 14.5.2(@testing-library/dom@10.4.0)
-      '@types/dompurify':
-        specifier: ^3.0.5
-        version: 3.2.0
       '@types/node':
         specifier: ^25.0.3
         version: 25.9.5
@@ -714,6 +663,25 @@ importers:
 
   packages/ui-security:
     dependencies:
+      dompurify:
+        specifier: ^3.3.1
+        version: 3.4.14
+      react:
+        specifier: '>=18'
+        version: 19.2.8
+      react-dom:
+        specifier: '>=18'
+        version: 19.2.8(react@19.2.8)
+    devDependencies:
+      '@types/node':
+        specifier: ^25.0.3
+        version: 25.9.5
+      '@types/react':
+        specifier: ^19.2.7
+        version: 19.2.18
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.2.5(@types/react@19.2.18)
       '@waysnx/ui-core':
         specifier: workspace:^
         version: link:../ui-core
@@ -726,28 +694,6 @@ importers:
       '@waysnx/ui-media':
         specifier: workspace:^
         version: link:../ui-media
-      dompurify:
-        specifier: ^3.3.1
-        version: 3.4.14
-      react:
-        specifier: '>=18'
-        version: 19.2.8
-      react-dom:
-        specifier: '>=18'
-        version: 19.2.8(react@19.2.8)
-    devDependencies:
-      '@types/dompurify':
-        specifier: ^3.0.5
-        version: 3.2.0
-      '@types/node':
-        specifier: ^25.0.3
-        version: 25.9.5
-      '@types/react':
-        specifier: ^19.2.7
-        version: 19.2.18
-      '@types/react-dom':
-        specifier: ^19.2.3
-        version: 19.2.5(@types/react@19.2.18)
       copyfiles:
         specifier: ^2.4.1
         version: 2.4.1
@@ -1980,10 +1926,6 @@ packages:
   '@types/doctrine@0.0.9':
     resolution: {integrity: sha512-eOIHzCUSH7SMfonMG1LsC2f8vxBFtho6NGBznK41R84YzPuvSBzrhEps33IsQiOW9+VL6NQ9DbjQJznk/S4uRA==}
 
-  '@types/dompurify@3.2.0':
-    resolution: {integrity: sha512-Fgg31wv9QbLDA0SpTOXO3MaxySc4DKGLi8sna4/Utjo4r3ZRPdCt4UQee8BWr+Q5z21yifghREPJGYaEOEIACg==}
-    deprecated: This is a stub types definition. dompurify provides its own type definitions, so you do not need this installed.
-
   '@types/estree-jsx@1.0.5':
     resolution: {integrity: sha512-52CcUVNFyfb1A2ALocQw/Dd1BQFNmSdkuC3BkZ6iqhdMfQz7JWOFRuJFloOzjk+6WijU56m9oKXFAXc7o3Towg==}
 
@@ -2008,15 +1950,8 @@ packages:
   '@types/node@25.9.5':
     resolution: {integrity: sha512-OScDchr2fwuUmWdf4kZ9h7PcJiYDVInhJizG/biAq3cAvqwYktuy/TYGGdZNMtNTFUP7rnb0NU4TUdm82kt4Rg==}
 
-  '@types/prismjs@1.26.6':
-    resolution: {integrity: sha512-vqlvI7qlMvcCBbVe0AKAb4f97//Hy0EBTaiW8AalRnG/xAN5zOiWWyrNqNXeq8+KAuvRewjCVY1+IPxk4RdNYw==}
-
   '@types/qrcode@1.5.6':
     resolution: {integrity: sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==}
-
-  '@types/react-datepicker@7.0.0':
-    resolution: {integrity: sha512-4tWwOUq589tozyQPBVEqGNng5DaZkomx5IVNuur868yYdgjH6RaL373/HKiVt1IDoNNXYiTGspm1F7kjrarM8Q==}
-    deprecated: This is a stub types definition. react-datepicker provides its own type definitions, so you do not need this installed.
 
   '@types/react-dom@19.2.5':
     resolution: {integrity: sha512-fMPwH9v7r/pp43yUd2/Mbiex5KouJwwR3dzHkhLREUC6764VyDsqxhAxv6OFEYR1RhjOyD1naqba8ECDBe7ZQg==}
@@ -4849,10 +4784,6 @@ snapshots:
 
   '@types/doctrine@0.0.9': {}
 
-  '@types/dompurify@3.2.0':
-    dependencies:
-      dompurify: 3.4.14
-
   '@types/estree-jsx@1.0.5':
     dependencies:
       '@types/estree': 1.0.9
@@ -4879,18 +4810,9 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
-  '@types/prismjs@1.26.6': {}
-
   '@types/qrcode@1.5.6':
     dependencies:
       '@types/node': 25.9.5
-
-  '@types/react-datepicker@7.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
-    dependencies:
-      react-datepicker: 8.10.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-    transitivePeerDependencies:
-      - react
-      - react-dom
 
   '@types/react-dom@19.2.5(@types/react@19.2.18)':
     dependencies:

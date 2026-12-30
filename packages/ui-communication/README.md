@@ -10,7 +10,7 @@ Enterprise-grade communication components from WaysNX — messaging, threads, pr
 npm install @waysnx/ui-communication
 ```
 
-Requires `react` and `react-dom` (>=18) as peer dependencies, along with `@waysnx/ui-core`, `@waysnx/ui-layout`, and `@waysnx/ui-feedback`.
+Requires `react` and `react-dom` (>=18) as peer dependencies.
 
 If your bundler does not import package CSS automatically, include the stylesheet:
 

@@ -34,7 +34,12 @@ function SignIn({ clientId, signIn, refreshSession, showError }: {
 npm install @waysnx/ui-security
 ```
 
-Requires `react` and `react-dom` (>=18) as peer dependencies.
+Requires React and React DOM 18 or later. If upgrading, ensure your app provides the four shared UI peers. Install any missing peers and their prerequisites with compatible versions.
+
+```bash
+npm install @waysnx/ui-core@^1.3.0 @waysnx/ui-feedback@^1.1.0 @waysnx/ui-layout@^1.0.1 @waysnx/ui-media@^1.1.0
+npm install @waysnx/ui-i18n@^1.1.0 react-datepicker@^8
+```
 
 If your bundler does not import package CSS automatically, include the stylesheet:
 

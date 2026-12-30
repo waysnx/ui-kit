@@ -8,9 +8,6 @@ export default defineConfig({
   external: [
     "react",
     "react-dom",
-    "@waysnx/ui-core",
-    "@waysnx/ui-layout",
-    "@waysnx/ui-feedback",
   ],
   exclude: ["**/*.metadata.ts"],
   minify: true,
