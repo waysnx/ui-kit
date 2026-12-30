@@ -1,9 +1,10 @@
-import { useRef, useEffect } from 'react';
+import { encodeBarcode } from './encode';
+import { useRef } from 'react';
 import type { BarcodeProps } from '../../types';
 
 export function Barcode({
   value,
-  format: _format = 'CODE128',
+  format = 'CODE128',
   width = 280,
   height = 80,
   displayValue = true,
@@ -12,56 +13,16 @@ export function Barcode({
 }: BarcodeProps) {
   const svgRef = useRef<SVGSVGElement>(null);
 
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
+  const bits = encodeBarcode(value, format);
+  if (!bits || !Number.isFinite(width) || !Number.isFinite(height) || width < bits.length || height <= 0) {
+    const message = bits === undefined ? 'Unsupported barcode format' :
+      !bits ? 'Invalid barcode value' : 'Barcode dimensions are too small';
+    return <div className={className} role="status">{message}</div>;
+  }
 
-    // Draw simplified barcode pattern (production: use jsbarcode library)
-    const barCount = 60;
-    const barWidth = width / (barCount * 1.5);
-    let xPos = 8;
-
-    // Clear
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-    // Background
-    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    bg.setAttribute('width', String(width));
-    bg.setAttribute('height', String(height + (displayValue ? 20 : 0)));
-    bg.setAttribute('fill', '#ffffff');
-    svg.appendChild(bg);
-
-    // Bars
-    let hash = 0;
-    for (let i = 0; i < value.length; i++) {
-      hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
-    }
-
-    for (let i = 0; i < barCount; i++) {
-      if (((hash >> i) & 1) || i % 3 === 0) {
-        const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        bar.setAttribute('x', String(xPos));
-        bar.setAttribute('y', '4');
-        bar.setAttribute('width', String(barWidth));
-        bar.setAttribute('height', String(height - 8));
-        bar.setAttribute('fill', '#000000');
-        svg.appendChild(bar);
-      }
-      xPos += barWidth * 1.5;
-    }
-
-    // Value label
-    if (displayValue) {
-      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      text.setAttribute('x', String(width / 2));
-      text.setAttribute('y', String(height + 14));
-      text.setAttribute('text-anchor', 'middle');
-      text.setAttribute('font-size', '12');
-      text.setAttribute('font-family', 'monospace');
-      text.textContent = value;
-      svg.appendChild(text);
-    }
-  }, [value, width, height, displayValue]);
+  const totalHeight = height + (displayValue ? 20 : 0);
+  const moduleWidth = Math.floor(width / bits.length);
+  const offset = Math.floor((width - moduleWidth * bits.length) / 2);
 
   const handleDownload = () => {
     const svg = svgRef.current;
@@ -81,10 +42,23 @@ export function Barcode({
       <svg
         ref={svgRef}
         width={width}
-        height={height + (displayValue ? 20 : 0)}
+        height={totalHeight}
         aria-label={`Barcode: ${value}`}
         role="img"
-      />
+      >
+        <rect width={width} height={totalHeight} fill="white" />
+        <g fill="black" shapeRendering="crispEdges">
+          {Array.from(bits.matchAll(/1+/g), match => (
+            <rect key={match.index} x={offset + match.index! * moduleWidth}
+              width={match[0].length * moduleWidth} height={height} />
+          ))}
+        </g>
+        {displayValue && (
+          <text x={width / 2} y={height + 14} textAnchor="middle" fontSize="12" fontFamily="monospace">
+            {value}
+          </text>
+        )}
+      </svg>
       {showDownload && (
         <button className="wx-adv-barcode__download-btn" onClick={handleDownload} type="button">
           ⬇ Download SVG

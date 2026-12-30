@@ -30,18 +30,23 @@ test.describe('Media - QRCode', () => {
 });
 
 test.describe('Media - Barcode', () => {
+  for (const id of ['invalid-check-digit', 'unsupported-format']) {
+    test('prevents downloads for ' + id, async ({ page }) => {
+      await page.goto('/iframe.html?id=media-barcode--' + id + '&viewMode=story');
+      await expect(page.getByText(/Invalid barcode value|Unsupported barcode format/)).toBeVisible();
+      await expect(page.locator('.wx-adv-barcode__download-btn')).toHaveCount(0);
+      await expect(page.locator('svg[aria-label^="Barcode:"]')).toHaveCount(0);
+    });
+  }
+
   test('renders SVG element', async ({ page }) => {
-    await page.goto(storyUrl('media-barcode--default'));
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(3000);
+    await page.goto('/iframe.html?id=media-barcode--default&viewMode=story');
     const svg = page.locator('svg[aria-label]');
     await expect(svg).toBeVisible();
   });
 
   test('shows download SVG button', async ({ page }) => {
-    await page.goto(storyUrl('media-barcode--default'));
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(3000);
+    await page.goto('/iframe.html?id=media-barcode--default&viewMode=story');
     const btn = page.locator('.wx-adv-barcode__download-btn');
     await expect(btn).toBeVisible();
     await expect(btn).toContainText('Download SVG');

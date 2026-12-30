@@ -6,6 +6,12 @@ const meta = {
   title: 'Maps/RoutePlanner',
   component: RoutePlanner,
   parameters: { layout: 'centered' },
+  args: {
+    stops: ['Demo start', 'Demo waypoint', 'Demo destination'].map((formatted, order) => ({
+      id: String(order), order, address: { formatted },
+    })),
+  },
+  render: args => <div style={{ width: 400 }}><RoutePlanner {...args} /></div>,
   tags: ['autodocs'],
   argTypes: { showGetDirections: { control: 'boolean' } },
   decorators: [(Story) => (<div><TestBadge componentName="Maps" /><Story /></div>)],
@@ -14,5 +20,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = { args: { onCalculate: console.log }, render: (args) => <div style={{ width: 400 }}><RoutePlanner {...args} /></div> };
-export const WithDirections: Story = { args: { showGetDirections: true }, render: (args) => <div style={{ width: 400 }}><RoutePlanner {...args} /></div> };
+export const Default: Story = {};
+export const WithDirections: Story = {
+  args: {
+    calculateRoute: async () => ({ distance: '2 km', distanceMeters: 2000, duration: '5 min', durationSeconds: 300 }),
+  },
+};

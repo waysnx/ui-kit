@@ -71,7 +71,11 @@ export interface MapsAdapter {
   destroy(): void;
 }
 
+/** Return the verified total for the ordered stops, including any waypoints. */
+export type CalculateRoute = (addresses: Address[], mode: TransportMode) => Promise<RouteInfo>;
+
 export interface MapsConfig {
+  calculateRoute?: CalculateRoute;
   adapter?: MapsAdapter;
   apiKey?: string;
   provider?: 'google' | 'osm' | 'mapbox' | 'here' | 'leaflet' | 'custom';
@@ -122,6 +126,7 @@ export interface MapViewProps {
 }
 
 export interface DistanceCalculatorProps {
+  calculateRoute?: CalculateRoute;
   from?: Address;
   to?: Address;
   mode?: TransportMode;
@@ -133,6 +138,7 @@ export interface DistanceCalculatorProps {
 }
 
 export interface RoutePlannerProps {
+  calculateRoute?: CalculateRoute;
   stops?: RouteStop[];
   mode?: TransportMode;
   onStopsChange?: (stops: RouteStop[]) => void;

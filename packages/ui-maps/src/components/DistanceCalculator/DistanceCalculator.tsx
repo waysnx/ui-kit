@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRoute } from '../../hooks/useRoute';
+import { useEffect, useState } from 'react';
 import type { DistanceCalculatorProps, TransportMode } from '../../types';
 
 const MODES: { mode: TransportMode; icon: string; label: string }[] = [
@@ -8,17 +9,18 @@ const MODES: { mode: TransportMode; icon: string; label: string }[] = [
   { mode: 'cycling', icon: '🚲', label: 'Cycle' },
 ];
 
-export function DistanceCalculator({ from, to, mode = 'driving', onCalculate, onFromChange, onToChange, onModeChange, className = '' }: DistanceCalculatorProps) {
+export function DistanceCalculator({ from, to, mode = 'driving', calculateRoute, onCalculate, onFromChange, onToChange, onModeChange, className = '' }: DistanceCalculatorProps) {
   const [fromVal, setFromVal] = useState(from?.formatted || '');
   const [toVal, setToVal] = useState(to?.formatted || '');
   const [activeMode, setActiveMode] = useState<TransportMode>(mode);
-  const [result, setResult] = useState<{ distance: string; duration: string } | null>(null);
+  useEffect(() => setFromVal(from?.formatted || ''), [from?.formatted]);
+  useEffect(() => setToVal(to?.formatted || ''), [to?.formatted]);
+  useEffect(() => setActiveMode(mode), [mode]);
 
-  const handleCalculate = () => {
-    // UI shell — real routing via MapsAdapter
-    setResult({ distance: '306.5 km', duration: '3 hr 36 min' });
-    onCalculate?.({ distance: '306.5 km', duration: '3 hr 36 min', distanceMeters: 306500, durationSeconds: 12960 });
-  };
+  const { result, disabled, calculate, message } = useRoute([
+    from && from.formatted === fromVal ? from : { formatted: fromVal },
+    to && to.formatted === toVal ? to : { formatted: toVal },
+  ], activeMode, calculateRoute, onCalculate);
 
   const handleModeChange = (m: TransportMode) => {
     setActiveMode(m);
@@ -59,7 +61,8 @@ export function DistanceCalculator({ from, to, mode = 'driving', onCalculate, on
         </div>
       )}
 
-      <button className="wx-adv-route-planner__btn" onClick={handleCalculate} type="button">Calculate</button>
+      {message && <div role="status">{message}</div>}
+      <button className="wx-adv-route-planner__btn" disabled={disabled} onClick={calculate} type="button">Calculate</button>
     </div>
   );
 }

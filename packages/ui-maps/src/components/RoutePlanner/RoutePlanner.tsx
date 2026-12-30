@@ -1,21 +1,12 @@
-import { useState } from 'react';
-import type { RoutePlannerProps, RouteStop } from '../../types';
+import { useRoute } from '../../hooks/useRoute';
+import type { RoutePlannerProps } from '../../types';
 
-const DEFAULT_STOPS: RouteStop[] = [
-  { id: '1', address: { formatted: 'New York, NY, USA' }, order: 0 },
-  { id: '2', address: { formatted: 'Hartford, CT, USA' }, order: 1 },
-  { id: '3', address: { formatted: 'Providence, RI, USA' }, order: 2 },
-  { id: '4', address: { formatted: 'Boston, MA, USA' }, order: 3 },
-];
-
-export function RoutePlanner({ stops: initialStops, showGetDirections = true, onCalculate, className = '' }: RoutePlannerProps) {
-  const [stops, _setStops] = useState<RouteStop[]>(initialStops || DEFAULT_STOPS);
-  const [calculated, setCalculated] = useState(false);
-
-  const handleGetDirections = () => {
-    setCalculated(true);
-    onCalculate?.([{ distance: '306.5 km', duration: '3 hr 36 min', distanceMeters: 306500, durationSeconds: 12960 }]);
-  };
+export function RoutePlanner({
+  stops = [], mode = 'driving', showGetDirections = true, calculateRoute, onCalculate, className = '',
+}: RoutePlannerProps) {
+  const { result, disabled, calculate, message } = useRoute(
+    stops.map(stop => stop.address), mode, calculateRoute, route => onCalculate?.([route]),
+  );
 
   return (
     <div className={`wx-adv-route-planner ${className}`}>
@@ -31,23 +22,23 @@ export function RoutePlanner({ stops: initialStops, showGetDirections = true, on
         ))}
       </div>
 
-      {calculated && (
+      {result && (
         <div className="wx-adv-route-planner__summary">
           <div>
             <div style={{ fontSize: 12, color: 'var(--wx-color-text-muted)' }}>Total Distance</div>
-            <div style={{ fontWeight: 600 }}>306.5 km</div>
+            <div style={{ fontWeight: 600 }}>{result.distance}</div>
           </div>
           <div>
             <div style={{ fontSize: 12, color: 'var(--wx-color-text-muted)' }}>Est. Duration</div>
-            <div style={{ fontWeight: 600 }}>3 hr 36 min</div>
+            <div style={{ fontWeight: 600 }}>{result.duration}</div>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--wx-color-text-muted)' }}>Via I-95 N</div>
         </div>
       )}
 
+      {showGetDirections && message && <div role="status">{message}</div>}
       {showGetDirections && (
-        <button className="wx-adv-route-planner__btn" onClick={handleGetDirections} type="button">
-          ➤ Get Directions
+        <button className="wx-adv-route-planner__btn" onClick={calculate} disabled={disabled} type="button">
+          Get Directions
         </button>
       )}
     </div>
