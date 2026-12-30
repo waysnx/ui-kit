@@ -70,3 +70,7 @@ export function Example() {
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
+
+## HTML rendering
+
+`sanitizeHTML` permits basic formatting. `EncryptionService.sanitizeHtml` also permits lists, underline and links with safe URLs. Its optional tag list can only narrow the supported set. Both remove inline styles and return an empty string when DOMPurify or the browser DOM is unavailable. Treat `sanitizeInput` as a text utility, never as an HTML sanitizer.

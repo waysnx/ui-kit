@@ -3,7 +3,7 @@
  * Input sanitization and validation utilities
  */
 
-import DOMPurify from 'dompurify';
+import { sanitizeMarkup } from './html';
 import { secureRandomString } from './crypto';
 
 /**
@@ -21,8 +21,7 @@ export function sanitizeInput(input: string): string {
  * Sanitize HTML content
  */
 export function sanitizeHTML(html: string): string {
-  if (!html) return '';
-  return DOMPurify.sanitize(html, { ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'p', 'br'] });
+  return sanitizeMarkup(html, ['b', 'i', 'em', 'strong', 'p', 'br']);
 }
 
 /**

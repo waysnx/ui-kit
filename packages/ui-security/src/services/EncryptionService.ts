@@ -32,6 +32,7 @@ import {
   MaskedInputConfig,
   DataMaskingPattern,
 } from '../types/encryption';
+import { sanitizeMarkup } from '../utils/html';
 import { EncryptionError, ValidationError } from './errors/SecurityError';
 
 /**
@@ -274,52 +275,14 @@ export class EncryptionService {
       return '';
     }
 
-    // Create a temporary element to use browser's HTML parser
-    const div = document.createElement('div');
-    div.textContent = input;
-    return div.innerHTML;
+    return input.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   /**
    * Sanitize HTML content
    */
   sanitizeHtml(html: string, allowedTags?: string[]): string {
-    if (!html || typeof html !== 'string') {
-      return '';
-    }
-
-    const defaultAllowed = ['p', 'br', 'strong', 'em', 'u', 'a', 'ul', 'ol', 'li', 'b', 'i'];
-    const allowed = allowedTags || defaultAllowed;
-
-    const div = document.createElement('div');
-    div.innerHTML = html;
-
-    // Remove script tags
-    const scripts = div.querySelectorAll('script, style, iframe');
-    scripts.forEach(script => script.remove());
-
-    // Remove disallowed tags but keep content
-    const allTags = div.querySelectorAll('*');
-    allTags.forEach(tag => {
-      if (!allowed.includes(tag.tagName.toLowerCase())) {
-        const parent = tag.parentNode;
-        if (parent) {
-          while (tag.firstChild) {
-            parent.insertBefore(tag.firstChild, tag);
-          }
-          parent.removeChild(tag);
-        }
-      }
-
-      // Remove event handlers
-      Array.from(tag.attributes).forEach(attr => {
-        if (attr.name.startsWith('on')) {
-          tag.removeAttribute(attr.name);
-        }
-      });
-    });
-
-    return div.innerHTML;
+    return sanitizeMarkup(html, allowedTags);
   }
 
   /**

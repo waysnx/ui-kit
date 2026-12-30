@@ -89,3 +89,7 @@ Use `AuthenticationProvider authService={authService}` and provide `registerUser
 SSO, biometric and security-key buttons require an application-provided `authenticate` callback. Use a server-verified result. Never synthesize a successful result in application code. See README.md for migration details.
 
 Await permission and feature decisions. Include the resource and required policy fields in each request. Keep server-side access checks in place.
+
+## HTML rendering
+
+`sanitizeHTML` permits basic formatting. `EncryptionService.sanitizeHtml` also permits lists, underline and links with safe URLs. Its optional tag list can only narrow the supported set. Both remove inline styles and return an empty string when DOMPurify or the browser DOM is unavailable. Treat `sanitizeInput` as a text utility, never as an HTML sanitizer.
