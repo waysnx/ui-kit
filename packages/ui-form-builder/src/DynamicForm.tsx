@@ -328,18 +328,37 @@ function DynamicFormInner({
   const [formData, setFormData] = useState<Record<string, any>>(
     () => initialData || createInitialData(schema),
   );
+  const dataRef = useRef(formData);
+  const initialDataRef = useRef(initialData);
+  const schemaRef = useRef(schema);
+  schemaRef.current = schema;
+  const readyRef = useRef(onFormReady);
+  readyRef.current = onFormReady;
   const [resetGeneration, setResetGeneration] = useState(0);
   const [formErrors, setFormErrors] = useState<Array<{ fieldName: string; message: string }>>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const requiredFields = useMemo(() => schema.required || [], [schema]);
 
+  // Load a new record when the caller supplies a different data object.
+  useEffect(() => {
+    const previous = initialDataRef.current;
+    if (previous === initialData || (previous && initialData &&
+      Object.keys(previous).length === Object.keys(initialData).length &&
+      Object.keys(previous).every(key => Object.is(previous[key], initialData[key])))) return;
+    initialDataRef.current = initialData;
+    const next = initialData || createInitialData(schema);
+    dataRef.current = next;
+    setFormData(next);
+    setFormErrors([]);
+    setResetGeneration(generation => generation + 1);
+  }, [initialData, schema]);
+
   const handleChange = useCallback(
     (name: string, value: any) => {
-      setFormData((prev) => {
-        const next = { ...prev, [name]: value };
-        onFieldChange?.(name, value, next);
-        return next;
-      });
+      const next = { ...dataRef.current, [name]: value };
+      dataRef.current = next;
+      setFormData(next);
+      onFieldChange?.(name, value, next);
       // Clear the inline error for this field when user changes it
       setFormErrors((prev) => prev.filter(e => e.fieldName !== name));
     },
@@ -403,17 +422,23 @@ function DynamicFormInner({
     [layout, schema, requiredFields],
   );
 
-  // Expose form API
+  const validationRef = useRef(isFormValid);
+  validationRef.current = isFormValid;
+
+  // Keep the exposed API valid for callers that retain the original handle.
   React.useEffect(() => {
-    onFormReady?.({
-      getData: () => formData,
+    readyRef.current?.({
+      getData: () => dataRef.current,
       reset: () => {
-        setFormData(initialData || createInitialData(schema));
+        const next = initialDataRef.current || createInitialData(schemaRef.current);
+        dataRef.current = next;
+        setFormData(next);
+        setFormErrors([]);
         setResetGeneration(generation => generation + 1);
       },
       validate: () => {
         if (formRef.current) markAllTouched(formRef.current);
-        return isFormValid(formData);
+        return validationRef.current(dataRef.current);
       },
     });
   }, []);
@@ -644,7 +669,7 @@ function DynamicFormInner({
   const formLabel = layout.settings.fieldGroup || schema.title || 'Form';
 
   return (
-    <form 
+    <form
       ref={formRef} 
       className={`wx-dynamic-form ${formClass} ${layout.settings.cssClass || ''}`} 
       onSubmit={handleSubmit} 
