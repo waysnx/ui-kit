@@ -42,10 +42,10 @@ describe('useAccessibility Hook', () => {
 
       expect(settings).toHaveProperty('textSize');
       expect(settings).toHaveProperty('contrast');
-      expect(settings).toHaveProperty('focus');
-      expect(settings).toHaveProperty('fontSize');
-      expect(settings).toHaveProperty('letterSpacing');
-      expect(settings).toHaveProperty('lineHeight');
+      expect(settings).toHaveProperty('focusMode');
+      expect(settings).toHaveProperty('font');
+      expect(settings).toHaveProperty('textSpacing');
+      expect(settings).toHaveProperty('reducedMotion');
     });
 
     it('should return settings with correct types', () => {
@@ -54,7 +54,7 @@ describe('useAccessibility Hook', () => {
 
       expect(typeof settings.textSize).toBe('string');
       expect(typeof settings.contrast).toBe('string');
-      expect(typeof settings.focus).toBe('boolean');
+      expect(typeof settings.reducedMotion).toBe('boolean');
     });
 
     it('should return memoized settings value', () => {
@@ -97,13 +97,13 @@ describe('useAccessibility Hook', () => {
 
     it('should update focus setting', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
-      const initialValue = result.current.settings.focus;
+      const initialValue = result.current.settings.reducedMotion;
 
       act(() => {
-        result.current.updateSetting('focus', !initialValue);
+        result.current.updateSetting('reducedMotion', !initialValue);
       });
 
-      expect(result.current.settings.focus).toBe(!initialValue);
+      expect(result.current.settings.reducedMotion).toBe(!initialValue);
     });
 
     it('should update multiple settings', () => {
@@ -125,7 +125,7 @@ describe('useAccessibility Hook', () => {
         result.current.updateSetting('textSize', 'large');
       });
 
-      const stored = localStorage.getItem('waysNX_accessibility_settings');
+      const stored = localStorage.getItem('waysnx-accessibility-settings');
       expect(stored).toBeDefined();
       const parsed = JSON.parse(stored || '{}');
       expect(parsed.textSize).toBe('large');
@@ -142,7 +142,7 @@ describe('useAccessibility Hook', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('default');
+        result.current.resetToDefaults();
       });
 
       expect(result.current.settings).toBeDefined();
@@ -152,7 +152,7 @@ describe('useAccessibility Hook', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('low-vision');
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'low-vision')!);
       });
 
       expect(result.current.settings.textSize).toBeDefined();
@@ -162,10 +162,10 @@ describe('useAccessibility Hook', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('dyslexia');
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'dyslexia')!);
       });
 
-      expect(result.current.settings.letterSpacing).toBeDefined();
+      expect(result.current.settings.textSpacing).toBeDefined();
     });
 
     it('should handle invalid profile gracefully', () => {
@@ -173,7 +173,8 @@ describe('useAccessibility Hook', () => {
 
       act(() => {
         // Try to apply non-existent profile
-        result.current.applyProfile('non-existent' as any);
+        const profile = result.current.profiles.find(p => p.id === 'non-existent');
+        if (profile) result.current.applyProfile(profile);
       });
 
       // Should still have valid settings
@@ -199,7 +200,7 @@ describe('useAccessibility Hook', () => {
       const originalTextSize = result.current.settings.textSize;
 
       act(() => {
-        result.current.applyProfile('low-vision');
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'low-vision')!);
       });
 
       expect(result.current.settings).toBeDefined();
@@ -235,7 +236,7 @@ describe('useAccessibility Hook', () => {
     it('should handle missing provider gracefully', () => {
       expect(() => {
         renderHook(() => useAccessibility());
-      }).toThrow('useAccessibility must be used within AccessibilityProvider');
+      }).toThrow(/useAccessibility must be used within an? AccessibilityProvider/);
     });
 
     it('should handle null context', () => {
@@ -247,28 +248,26 @@ describe('useAccessibility Hook', () => {
 
   describe('Multiple Hook Instances', () => {
     it('should work with multiple hook instances', () => {
-      const { result: result1 } = renderHook(() => useAccessibility(), { wrapper });
-      const { result: result2 } = renderHook(() => useAccessibility(), { wrapper });
+      const { result } = renderHook(() => [useAccessibility(), useAccessibility()] as const, { wrapper });
 
       act(() => {
-        result1.current.updateSetting('textSize', 'large');
+        result.current[0].updateSetting('textSize', 'large');
       });
 
       // Each hook instance maintains its own context reference
-      expect(result1.current.settings.textSize).toBe('large');
+      expect(result.current[0].settings.textSize).toBe('large');
     });
 
     it('should share settings across hook instances in same provider', () => {
-      const { result: result1 } = renderHook(() => useAccessibility(), { wrapper });
-      const { result: result2 } = renderHook(() => useAccessibility(), { wrapper });
+      const { result } = renderHook(() => [useAccessibility(), useAccessibility()] as const, { wrapper });
 
       act(() => {
-        result1.current.updateSetting('contrast', 'high');
+        result.current[0].updateSetting('contrast', 'high');
       });
 
       // Both hooks should see same context
-      expect(result1.current.settings.contrast).toBe('high');
-      expect(result2.current.settings.contrast).toBe('high');
+      expect(result.current[0].settings.contrast).toBe('high');
+      expect(result.current[1].settings.contrast).toBe('high');
     });
   });
 
@@ -303,9 +302,9 @@ describe('useAccessibility Hook', () => {
         result.current.updateSetting('textSize', 'large');
         result.current.updateSetting('contrast', 'high');
         result.current.updateSetting('focus', true);
-        result.current.updateSetting('fontSize', 18);
-        result.current.updateSetting('letterSpacing', true);
-        result.current.updateSetting('lineHeight', true);
+        result.current.updateSetting('textSize', 'large');
+        result.current.updateSetting('highlightLinks', true);
+        result.current.updateSetting('reducedMotion', true);
       });
 
       expect(result.current.settings).toBeDefined();

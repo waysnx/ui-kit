@@ -96,15 +96,14 @@ describe('useAccessibility Settings Tests', () => {
     });
 
     it('should update multiple instances consistently', () => {
-      const { result: result1 } = renderHook(() => useAccessibility(), { wrapper });
-      const { result: result2 } = renderHook(() => useAccessibility(), { wrapper });
+      const { result } = renderHook(() => [useAccessibility(), useAccessibility()] as const, { wrapper });
 
       act(() => {
-        result1.current.updateSetting('textSize', 'large');
+        result.current[0].updateSetting('textSize', 'large');
       });
 
-      expect(result1.current.settings.textSize).toBe('large');
-      expect(result2.current.settings.textSize).toBe('large');
+      expect(result.current[0].settings.textSize).toBe('large');
+      expect(result.current[1].settings.textSize).toBe('large');
     });
   });
 });

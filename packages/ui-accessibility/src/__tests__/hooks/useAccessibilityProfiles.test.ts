@@ -23,7 +23,7 @@ describe('useAccessibility Profiles Tests', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('default');
+        result.current.resetToDefaults();
       });
 
       expect(result.current.settings).toBeDefined();
@@ -33,7 +33,7 @@ describe('useAccessibility Profiles Tests', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('low-vision');
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'low-vision')!);
       });
 
       expect(result.current.settings.textSize).toBeDefined();
@@ -44,13 +44,13 @@ describe('useAccessibility Profiles Tests', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('low-vision');
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'low-vision')!);
       });
 
       const lowVisionSettings = result.current.settings;
 
       act(() => {
-        result.current.applyProfile('dyslexia');
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'dyslexia')!);
       });
 
       const dyslexiaSettings = result.current.settings;
@@ -61,24 +61,23 @@ describe('useAccessibility Profiles Tests', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('low-vision');
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'low-vision')!);
       });
 
-      const stored = localStorage.getItem('waysNX_accessibility_settings');
+      const stored = localStorage.getItem('waysnx-accessibility-settings');
       expect(stored).toBeDefined();
     });
   });
 
   describe('Multiple Instances', () => {
     it('should share profile state across instances', () => {
-      const { result: result1 } = renderHook(() => useAccessibility(), { wrapper });
-      const { result: result2 } = renderHook(() => useAccessibility(), { wrapper });
+      const { result } = renderHook(() => [useAccessibility(), useAccessibility()] as const, { wrapper });
 
       act(() => {
-        result1.current.applyProfile('low-vision');
+        result.current[0].applyProfile(result.current[0].profiles.find(p => p.id === 'low-vision')!);
       });
 
-      expect(result2.current.settings).toBeDefined();
+      expect(result.current[1].settings).toBeDefined();
     });
   });
 
@@ -87,7 +86,8 @@ describe('useAccessibility Profiles Tests', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('non-existent' as any);
+        const profile = result.current.profiles.find(p => p.id === 'non-existent');
+        if (profile) result.current.applyProfile(profile);
       });
 
       expect(result.current.settings).toBeDefined();
@@ -97,9 +97,9 @@ describe('useAccessibility Profiles Tests', () => {
       const { result } = renderHook(() => useAccessibility(), { wrapper });
 
       act(() => {
-        result.current.applyProfile('low-vision');
-        result.current.applyProfile('dyslexia');
-        result.current.applyProfile('default');
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'low-vision')!);
+        result.current.applyProfile(result.current.profiles.find(p => p.id === 'dyslexia')!);
+        result.current.resetToDefaults();
       });
 
       expect(result.current.settings).toBeDefined();

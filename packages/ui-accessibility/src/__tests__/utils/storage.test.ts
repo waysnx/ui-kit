@@ -178,7 +178,9 @@ describe('Storage Utility Functions', () => {
     });
   });
 
-  describe('getOrCreateSessionId()', () => {
+  describe('getOrCreateSessionId() fallback', () => {
+    beforeEach(() => vi.stubGlobal('crypto', undefined));
+    afterEach(() => vi.unstubAllGlobals());
     it('should create a new session ID if none exists', () => {
       const sessionId = getOrCreateSessionId();
 

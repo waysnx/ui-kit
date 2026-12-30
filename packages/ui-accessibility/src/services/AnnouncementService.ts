@@ -13,7 +13,7 @@ class AnnouncementService {
    * Creates a live region for announcements
    */
   initialize(): void {
-    if (this.liveRegion) return;
+    if (this.liveRegion || typeof document === 'undefined' || !document.body) return;
 
     this.liveRegion = document.createElement('div');
     this.liveRegion.setAttribute('aria-live', 'polite');
@@ -101,7 +101,8 @@ class AnnouncementService {
 // Export singleton instance
 export const announcementService = new AnnouncementService();
 
-// Initialize on load
-if (typeof window !== 'undefined') {
-  announcementService.initialize();
+// Initialize when the document body is available.
+if (typeof document !== 'undefined') {
+  if (document.body) announcementService.initialize();
+  else document.addEventListener('DOMContentLoaded', () => announcementService.initialize(), { once: true });
 }

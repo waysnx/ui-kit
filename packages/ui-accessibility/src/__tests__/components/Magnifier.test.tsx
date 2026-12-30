@@ -342,7 +342,6 @@ describe('Magnifier Component', () => {
         );
       }).toThrow();
     });
-    });
 
     it('should handle multiple Magnifier instances', () => {
       const { container } = render(

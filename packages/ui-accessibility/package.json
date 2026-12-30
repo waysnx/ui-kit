@@ -7,9 +7,25 @@
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "license": "Apache-2.0",
-  "publishConfig": { "access": "public" },
-  "files": ["dist", "README.md", "LLM.md"],
-  "keywords": ["react", "accessibility", "a11y", "wcag", "ui", "components", "waysnx", "inclusive", "assistive-technology"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LLM.md"
+  ],
+  "keywords": [
+    "react",
+    "accessibility",
+    "a11y",
+    "wcag",
+    "ui",
+    "components",
+    "waysnx",
+    "inclusive",
+    "assistive-technology"
+  ],
   "author": "WaysNX Technologies",
   "peerDependencies": {
     "@waysnx/ui-i18n": "workspace:^",
@@ -23,12 +39,20 @@
     "@types/react-dom": "^19.2.3",
     "copyfiles": "^2.4.1",
     "tsup": "^8.5.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@testing-library/jest-dom": "^6.5.0",
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/user-event": "^14.5.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "jsdom": "^25.0.0",
+    "vitest": "^3.2.4"
   },
   "scripts": {
     "build": "tsup && npm run copy-css",
     "copy-css": "copyfiles -u 1 \"src/**/*.css\" dist",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "exports": {
     "./dist/index.css": "./dist/index.css",
@@ -39,6 +63,12 @@
       "import": "./dist/index.js"
     }
   },
-  "sideEffects": ["*.css"],
-  "repository": { "type": "git", "url": "https://github.com/waysnx/ui-kit", "directory": "packages/ui-accessibility" }
+  "sideEffects": [
+    "*.css"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/waysnx/ui-kit",
+    "directory": "packages/ui-accessibility"
+  }
 }

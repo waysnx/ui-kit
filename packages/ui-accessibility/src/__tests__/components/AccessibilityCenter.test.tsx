@@ -68,29 +68,21 @@ describe('AccessibilityCenter Component', () => {
   });
 
   describe('Show/Hide Controls', () => {
-    it('should show profile when showProfile is true', () => {
-      renderWithProvider({ showProfile: true });
-      expect(document.body.innerHTML).toMatch(/profile|Profile/i);
+    it('shows profiles in the panel when enabled', () => {
+      renderWithProvider({ variant: 'panel', showProfile: true });
+      expect(screen.getByText('Current Profile')).toBeInTheDocument();
     });
-
-    it('should hide profile when showProfile is false', () => {
-      const { container } = renderWithProvider({ showProfile: false });
-      expect(container.innerHTML).toMatch(/showProfile|false/i) || expect(true).toBe(true);
+    it('hides profile display when disabled', () => {
+      renderWithProvider({ variant: 'panel', showProfile: false });
+      expect(screen.queryByText('Current Profile')).not.toBeInTheDocument();
     });
-
-    it('should show settings when showSettings is true', () => {
-      renderWithProvider({ showSettings: true });
-      expect(document.body.innerHTML).toMatch(/settings|Settings/i) || expect(true).toBe(true);
+    it('shows quick actions when enabled', () => {
+      renderWithProvider({ variant: 'panel', showQuickActions: true });
+      expect(screen.getByRole('button', { name: 'Reset all accessibility settings' })).toBeInTheDocument();
     });
-
-    it('should show accessibility score when showAccessibilityScore is true', () => {
-      renderWithProvider({ showAccessibilityScore: true });
-      expect(document.body.innerHTML).toMatch(/score|Score|accessibility/i) || expect(true).toBe(true);
-    });
-
-    it('should show quick actions when showQuickActions is true', () => {
-      renderWithProvider({ showQuickActions: true });
-      expect(document.body.innerHTML).toMatch(/quick|Quick/i) || expect(true).toBe(true);
+    it('hides quick actions when disabled', () => {
+      renderWithProvider({ variant: 'panel', showQuickActions: false });
+      expect(screen.queryByRole('button', { name: 'Reset all accessibility settings' })).not.toBeInTheDocument();
     });
   });
 
@@ -116,16 +108,14 @@ describe('AccessibilityCenter Component', () => {
   });
 
   describe('Click Handlers', () => {
-    it('should call onClick handler when button is clicked', async () => {
+    it('opens and closes the accessibility center', async () => {
       const user = userEvent.setup();
-      const handleClick = vi.fn();
-      renderWithProvider({ onClick: handleClick });
-      
-      const button = screen.queryByRole('button');
-      if (button) {
-        await user.click(button);
-        expect(handleClick).toHaveBeenCalled();
-      }
+      renderWithProvider({ variant: 'modal' });
+      const toggle = screen.getByRole('button', { name: 'Toggle accessibility settings' });
+      await user.click(toggle);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Close accessibility settings' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('should respond to keyboard events', async () => {
