@@ -37,7 +37,7 @@
     "typescript": "^5.9.3"
   },
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node -e \"require('node:fs').cpSync('src/styles', 'dist/styles', { recursive: true })\"",
     "clean": "rm -rf dist"
   },
   "exports": {
