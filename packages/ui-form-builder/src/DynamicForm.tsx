@@ -148,19 +148,6 @@ function collectCells(rows: GridRow[]): GridCell[] {
   return cells;
 }
 
-/**
- * Mark all form inputs as touched by triggering focus+blur.
- * This makes each component run its own validation and show errors.
- */
-function markAllTouched(formEl: HTMLFormElement) {
-  const inputs = formEl.querySelectorAll('input, select, textarea');
-  inputs.forEach((el) => {
-    const htmlEl = el as HTMLElement;
-    htmlEl.focus({ preventScroll: true });
-    htmlEl.blur();
-  });
-}
-
 /** Format data before returning */
 function formatFormData(data: Record<string, any>, schema: JSONSchema): Record<string, any> {
   const formatted = { ...data };
@@ -335,7 +322,7 @@ function DynamicFormInner({
   const readyRef = useRef(onFormReady);
   readyRef.current = onFormReady;
   const [resetGeneration, setResetGeneration] = useState(0);
-  const [formErrors, setFormErrors] = useState<Array<{ fieldName: string; message: string }>>([]);
+  const [formErrors, setFormErrors] = useState<Array<{ fieldName: string; message: string; detail: string }>>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const requiredFields = useMemo(() => schema.required || [], [schema]);
 
@@ -365,65 +352,44 @@ function DynamicFormInner({
     [onFieldChange],
   );
 
-  /** Check if form is valid — all visible required fields have values, patterns match */
-  const isFormValid = useCallback(
-    (data: Record<string, any>): boolean => {
-      const allCells = collectCells(layout.rows);
-      for (const cell of allCells) {
-        const { settings } = cell;
-        if (!settings.fieldName) continue;
-        if (settings.controlType === 'hidden') continue;
-
-        const schemaProp = schema.properties[settings.fieldName];
-        const merged = mergeWithSchema(schemaProp, settings);
-
-        const isVisible = shouldShowField(merged['x-show-when'], data);
-        if (!isVisible) continue;
-
-        const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
-        const required = shouldRequireField(merged['x-required-when'], data, baseRequired);
-        const val = data[settings.fieldName];
-
-        // Required check
-        if (required && isEmpty(val)) return false;
-
-        // Skip further checks if empty and not required
-        if (isEmpty(val)) continue;
-
-        const strVal = typeof val === 'string' ? val : String(val ?? '');
-
-        // Email format
-        if (merged.format === 'email') {
-          const emailRegex = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
-          if (!emailRegex.test(strVal)) return false;
+  // Shared rules for API validation, inline errors and submit summaries.
+  const getValidationErrors = useCallback((data: Record<string, any>) => {
+    const errors: Array<{ fieldName: string; message: string; detail: string }> = [];
+    const seen = new Set<string>();
+    for (const { settings } of collectCells(layout.rows)) {
+      const name = settings.fieldName;
+      if (!name || seen.has(name) || settings.controlType === 'hidden') continue;
+      seen.add(name);
+      const prop = mergeWithSchema(schema.properties[name], settings);
+      if (prop['x-component'] === 'hidden' || !shouldShowField(prop['x-show-when'], data)) continue;
+      const required = shouldRequireField(prop['x-required-when'], data, settings.required ?? requiredFields.includes(name));
+      const value = data[name];
+      let key: string | undefined;
+      let params: Record<string, number> | undefined;
+      if (isEmpty(value)) {
+        if (required) key = 'required';
+      } else {
+        const text = String(value);
+        if (prop.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) key = 'email';
+        if (!key && prop.pattern) {
+          try { if (!new RegExp(prop.pattern).test(text)) key = 'pattern'; } catch { /* Ignore invalid schema patterns. */ }
         }
-
-        // Pattern
-        if (merged.pattern) {
-          try { if (!new RegExp(merged.pattern).test(strVal)) return false; } catch { /* skip */ }
-        }
-
-        // MinLength / MaxLength
-        if (merged.minLength !== undefined && strVal.length < merged.minLength) return false;
-        if (merged.maxLength !== undefined && strVal.length > merged.maxLength) return false;
-
-        // Min / Max (number)
-        if (merged.minimum !== undefined) {
-          const numVal = Number(val);
-          if (!isNaN(numVal) && numVal < merged.minimum) return false;
-        }
-        if (merged.maximum !== undefined) {
-          const numVal = Number(val);
-          if (!isNaN(numVal) && numVal > merged.maximum) return false;
-        }
+        if (!key && prop.minLength !== undefined && text.length < prop.minLength) { key = 'minLength'; params = { min: prop.minLength }; }
+        if (!key && prop.maxLength !== undefined && text.length > prop.maxLength) { key = 'maxLength'; params = { max: prop.maxLength }; }
+        if (!key && prop.minimum !== undefined && Number(value) < prop.minimum) { key = 'min'; params = { min: prop.minimum }; }
+        if (!key && prop.maximum !== undefined && Number(value) > prop.maximum) { key = 'max'; params = { max: prop.maximum }; }
       }
-      return true;
-    },
-    [layout, schema, requiredFields],
-  );
-
-  const validationRef = useRef(isFormValid);
-  validationRef.current = isFormValid;
+      if (key) {
+        const message = translations?.[name]?.validation?.[key] || prop['x-error-message'] ||
+          t(('validation.' + key) as Parameters<typeof t>[0], params);
+        const label = translations?.[name]?.label || prop.title || name;
+        errors.push({ fieldName: name, message: label + ' - ' + message, detail: message });
+      }
+    }
+    return errors;
+  }, [layout, schema, requiredFields, translations, t]);
+  const errorsRef = useRef(getValidationErrors);
+  errorsRef.current = getValidationErrors;
 
   // Keep the exposed API valid for callers that retain the original handle.
   React.useEffect(() => {
@@ -437,8 +403,9 @@ function DynamicFormInner({
         setResetGeneration(generation => generation + 1);
       },
       validate: () => {
-        if (formRef.current) markAllTouched(formRef.current);
-        return validationRef.current(dataRef.current);
+        const errors = errorsRef.current(dataRef.current);
+        setFormErrors(errors);
+        return errors.length === 0;
       },
     });
   }, []);
@@ -446,36 +413,14 @@ function DynamicFormInner({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Mark all fields as touched so components show their own errors
-    if (formRef.current) markAllTouched(formRef.current);
-
-    if (!isFormValid(formData)) {
-      // Collect validation errors for announcement
-      const errors: Array<{ fieldName: string; message: string }> = [];
-      const allCells = collectCells(layout.rows);
-      for (const cell of allCells) {
-        const { settings } = cell;
-        if (!settings.fieldName) continue;
-        const schemaProp = schema.properties[settings.fieldName];
-        const merged = mergeWithSchema(schemaProp, settings);
-        const isVisible = shouldShowField(merged['x-show-when'], formData);
-        if (!isVisible) continue;
-        const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
-        const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);
-        const val = formData[settings.fieldName];
-        if (required && isEmpty(val)) {
-          const fieldLabel = translations?.[settings.fieldName]?.label || merged.title || settings.fieldName;
-          const errorMsg = translations?.[settings.fieldName]?.validation?.required || t('validation.required');
-          errors.push({ fieldName: settings.fieldName, message: `${fieldLabel} — ${errorMsg}` });
-        }
-      }
+    const errors = getValidationErrors(dataRef.current);
+    if (errors.length) {
       setFormErrors(errors);
-      
       // Scroll to first error
       if (formRef.current) {
         const firstError = formRef.current.querySelector('.wx-input-error, .wx-textarea-error, .wx-select-error');
         if (firstError) {
-          firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstError.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
           (firstError as HTMLElement).focus();
         }
       }
@@ -483,7 +428,7 @@ function DynamicFormInner({
     }
 
     setFormErrors([]);
-    const formatted = formatFormData(formData, schema);
+    const formatted = formatFormData(dataRef.current, schema);
     onSubmit?.(formatted);
   };
 
@@ -523,7 +468,7 @@ function DynamicFormInner({
     const isDisabled = (isFormReadonly && !browseTree) || settings.disabled || shouldDisableField(merged['x-disable-when'], formData);
     const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
     const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);
-    const fieldError = formErrors.find(e => e.fieldName === settings.fieldName)?.message.split(' — ')[1];
+    const fieldError = formErrors.find(e => e.fieldName === settings.fieldName)?.detail;
     return resolveField(
       settings.fieldName,
       merged,
@@ -596,7 +541,13 @@ function DynamicFormInner({
       return <React.Fragment key={index}>{field.component}</React.Fragment>;
     }
     return (
-      <div key={index} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`}>
+      <div key={index} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`}
+        onBlurCapture={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          const name = cell.settings.fieldName;
+          const error = getValidationErrors(dataRef.current).find(item => item.fieldName === name);
+          setFormErrors(previous => [...previous.filter(item => item.fieldName !== name), ...(error ? [error] : [])]);
+        }}>
         {field.useFormFieldLabel && (
           <label className="wx-df-label">
             {field.label}

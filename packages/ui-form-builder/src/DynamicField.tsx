@@ -242,7 +242,7 @@ export function resolveField(
   };
 
   // Common validation props to pass to Input components
-  const inputValidationProps: Record<string, any> = {};
+  const inputValidationProps: Record<string, any> = { error: fieldError, validateOnBlur: false };
   if (property.minLength !== undefined) inputValidationProps.minLength = property.minLength;
   if (property.maxLength !== undefined) inputValidationProps.maxLength = property.maxLength;
   if (property.minimum !== undefined) inputValidationProps.min = property.minimum;
