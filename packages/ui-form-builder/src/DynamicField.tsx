@@ -26,6 +26,7 @@ import {
 } from '@waysnx/ui-core';
 import type { FetchOptions, FormFieldConfig, FormOption, JSONSchemaProperty, OptionValue } from './types';
 import { FormArray } from './FormArray';
+import { pickerDate } from './valueFormatting';
 
 const EMPTY_OPTIONS: FormOption[] = [];
 const EMPTY_AUTOCOMPLETE_OPTIONS: Array<{ label: string; value: string }> = [];
@@ -341,7 +342,7 @@ export function resolveField(
     component = <SpeechToTextTextarea aria-label={ariaLabel || label} aria-describedby={ariaDescribedBy} required={required} maxLength={property.maxLength} rows={property['x-rows']} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} error={fieldError} />;
   }
   else if (customComponent === 'date-range-picker' || customComponent === 'dateRange') {
-    const dateRange = normalizedValue || [null, null];
+    const dateRange = Array.isArray(value) ? value.map(pickerDate) : [null, null];
     component = (
       <DateRangePicker ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} startDate={dateRange[0]} endDate={dateRange[1]} dateFormat={property['x-date-format']} onChange={onChange} disabled={isDisabled} />
     );
@@ -468,13 +469,13 @@ export function resolveField(
     if (property.format === 'date') {
       const minDate = property['x-show-past-dates'] === false ? new Date() : undefined;
       const maxDate = property['x-show-future-dates'] === false ? new Date() : undefined;
-      component = <DatePicker ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} value={normalizedValue} placeholder={placeholder} dateFormat={property['x-date-format']} minDate={minDate} maxDate={maxDate} onChange={onChange} disabled={isDisabled} />;
+      component = <DatePicker ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} value={pickerDate(value)} placeholder={placeholder} dateFormat={property['x-date-format']} minDate={minDate} maxDate={maxDate} onChange={onChange} disabled={isDisabled} />;
     } else if (property.format === 'date-time') {
       const minDate = property['x-show-past-dates'] === false ? new Date() : undefined;
       const maxDate = property['x-show-future-dates'] === false ? new Date() : undefined;
-      component = <DateTimePicker ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} value={normalizedValue} placeholder={placeholder} dateFormat={property['x-date-format']} minDate={minDate} maxDate={maxDate} onChange={onChange} disabled={isDisabled} />;
+      component = <DateTimePicker ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} value={pickerDate(value)} placeholder={placeholder} dateFormat={property['x-date-format']} minDate={minDate} maxDate={maxDate} onChange={onChange} disabled={isDisabled} />;
     } else if (property.format === 'time') {
-      component = <TimePicker ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} value={normalizedValue} placeholder={placeholder} timeFormat={property['x-time-format']} onChange={onChange} disabled={isDisabled} />;
+      component = <TimePicker ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} value={pickerDate(value)} placeholder={placeholder} timeFormat={property['x-time-format']} onChange={onChange} disabled={isDisabled} />;
     } else if (property.format === 'email') {
       component = <Input name={name} type="email" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
     } else if (property.format === 'uri' || property.format === 'url') {

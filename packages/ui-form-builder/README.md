@@ -247,3 +247,15 @@ The supported JSON settings inside `x-tree-config` are grouped below.
 - Search and messages use `searchable`, `searchPlaceholder`, `emptyMessage` and `noResultsMessage`.
 
 String icons render as text. For React icons, custom rendering, row action callbacks or lazy loading, use the standalone Tree. See **Components / DynamicForm / Tree Permissions** in Storybook.
+# DynamicForm submitted values
+
+DynamicForm preserves boolean and array values on submission, including
+`false`, `true`, empty strings and null array entries. Numeric schema fields
+submit finite numeric strings as numbers. Empty numeric inputs retain their
+empty value.
+
+Date pickers accept stored `YYYY-MM-DD` values and submit dates in that local
+calendar format. Date-time pickers submit selected dates as UTC ISO 8601
+strings. Time pickers submit local `HH:mm:ss` values. Date-range picker
+selections submit a pair of local date strings or nulls. Display formats
+configured through `x-date-format` and `x-time-format` affect the controls.

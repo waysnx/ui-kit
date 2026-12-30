@@ -1,0 +1,49 @@
+import type { JSONSchema } from './types';
+
+const pad = (value: number) => String(value).padStart(2, '0');
+const localDate = (date: Date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+/** Convert stored strings to the Date values expected by the picker controls. */
+export function pickerDate(value: unknown): Date | null {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value !== 'string' || !value) return null;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const timeOnly = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+  let date: Date;
+  if (dateOnly) {
+    date = new Date(0);
+    date.setFullYear(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
+    date.setHours(0, 0, 0, 0);
+    if (localDate(date) !== value) return null;
+  } else if (timeOnly) {
+    const [, h, m, s = '0'] = timeOnly;
+    if (+h > 23 || +m > 59 || +s > 59) return null;
+    date = new Date(2000, 0, 1, +h, +m, +s);
+  } else {
+    date = new Date(value);
+  }
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Serialize dates for submission and retain JSON value types and array entries. */
+export function formatFormData(data: Record<string, any>, schema: JSONSchema): Record<string, any> {
+  const formatted = { ...data };
+  for (const [key, value] of Object.entries(data)) {
+    const prop = schema.properties[key];
+    if (!prop) continue;
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      if (prop.format === 'date') formatted[key] = localDate(value);
+      else if (prop.format === 'date-time') formatted[key] = value.toISOString();
+      else if (prop.format === 'time') {
+        formatted[key] = `${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`;
+      }
+    } else if ((prop.type === 'number' || prop.type === 'integer') && typeof value === 'string' &&
+      value.trim() !== '' && Number.isFinite(Number(value))) {
+      formatted[key] = Number(value);
+    } else if ((prop['x-component'] === 'date-range-picker' || prop['x-component'] === 'dateRange') && Array.isArray(value)) {
+      formatted[key] = value.map(item => item instanceof Date && !Number.isNaN(item.getTime()) ? localDate(item) : item);
+    }
+  }
+  return formatted;
+}

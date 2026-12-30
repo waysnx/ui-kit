@@ -16,6 +16,7 @@ import { resolveField } from './DynamicField';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import { FORM_BUILDER_API_URL } from './config';
 import './DynamicForm.css';
+import { formatFormData } from './valueFormatting';
 
 interface FieldTranslation {
   label?: string;
@@ -146,34 +147,6 @@ function collectCells(rows: GridRow[]): GridCell[] {
     }
   }
   return cells;
-}
-
-/** Format data before returning */
-function formatFormData(data: Record<string, any>, schema: JSONSchema): Record<string, any> {
-  const formatted = { ...data };
-  Object.entries(formatted).forEach(([key, value]) => {
-    const prop = schema.properties[key];
-    if (!prop) return;
-    if (prop.format === 'date' && value instanceof Date) {
-      const y = value.getFullYear();
-      const m = String(value.getMonth() + 1).padStart(2, '0');
-      const d = String(value.getDate()).padStart(2, '0');
-      formatted[key] = `${y}-${m}-${d}`;
-    }
-    if (prop.format === 'date-time' && value instanceof Date) {
-      const y = value.getFullYear();
-      const mo = String(value.getMonth() + 1).padStart(2, '0');
-      const d = String(value.getDate()).padStart(2, '0');
-      const h = String(value.getHours()).padStart(2, '0');
-      const mi = String(value.getMinutes()).padStart(2, '0');
-      const s = String(value.getSeconds()).padStart(2, '0');
-      formatted[key] = `${y}-${mo}-${d} ${h}:${mi}:${s}`;
-    }
-    if (prop.type === 'array' && Array.isArray(value)) {
-      formatted[key] = value.filter((item: any) => item !== true && item !== false && item !== '' && item !== null);
-    }
-  });
-  return formatted;
 }
 
 export function DynamicForm({

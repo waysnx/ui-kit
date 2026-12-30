@@ -1,0 +1,39 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { DynamicForm } from '../../ui-form-builder/src/DynamicForm';
+import { DEFAULT_LAYOUT_SETTINGS } from '../../ui-form-builder/src/types';
+import { formatFormData, pickerDate } from '../../ui-form-builder/src/valueFormatting';
+
+it('serializes picker values and preserves arrays and numeric values', () => {
+  const date = new Date(2026, 11, 30, 14, 5, 9);
+  const schema = { type: 'object' as const, properties: {
+    day: { type: 'string', format: 'date' },
+    stamp: { type: 'string', format: 'date-time' },
+    time: { type: 'string', format: 'time' },
+    range: { type: 'array', 'x-component': 'date-range-picker' },
+    items: { type: 'array' },
+    amount: { type: 'number' },
+    active: { type: 'boolean' },
+  } };
+  expect(formatFormData({ day: date, stamp: date, time: date, range: [date, null],
+    items: [false, true, '', null, 0], amount: '12.5', active: false }, schema)).toEqual({
+    day: '2026-12-30', stamp: date.toISOString(), time: '14:05:09',
+    range: ['2026-12-30', null], items: [false, true, '', null, 0], amount: 12.5, active: false,
+  });
+  expect(pickerDate('2026-12-30')?.getDate()).toBe(30);
+  expect(pickerDate('14:05:09')?.getHours()).toBe(14);
+  expect(pickerDate('2026-02-30')).toBeNull();
+  expect(pickerDate('25:00')).toBeNull();
+});
+
+it('submits numeric inputs as numbers', () => {
+  const submit = vi.fn();
+  const { container } = render(<DynamicForm
+    schema={{ type: 'object', properties: { amount: { type: 'number', title: 'Amount' } } }}
+    formLayout={{ settings: DEFAULT_LAYOUT_SETTINGS, rows: [{ cells: [{ settings: { fieldName: 'amount' } }] }] }}
+    onSubmit={submit} />);
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: '12.5' } });
+  fireEvent.submit(container.querySelector('form')!);
+  expect(submit).toHaveBeenCalledWith({ amount: 12.5 });
+});
