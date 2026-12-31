@@ -98,7 +98,7 @@ export function Wizard({
     }
   };
 
-  const canGoNext = currentStep < totalSteps;
+  const canGoNext = currentStep < totalSteps - 1;
   const canGoPrevious = currentStep > 0;
   const isLastStep = currentStep === totalSteps - 1;
 
@@ -137,10 +137,8 @@ export function Wizard({
       <div className={`wx-wizard ${themeClass} ${layoutClass} ${className}`} aria-label="Wizard" data-testid={testId}>
         <div
           className="wx-wizard-steps"
-          role="progressbar"
-          aria-valuenow={currentStep + 1}
-          aria-valuemin={1}
-          aria-valuemax={totalSteps}
+          role="navigation"
+          aria-label={"Wizard steps, step " + (totalSteps ? currentStep + 1 : 0) + " of " + totalSteps}
         >
           {steps.map((step, index) => {
             if (!isValidElement(step)) return null;
@@ -157,8 +155,13 @@ export function Wizard({
                 style={{ cursor: isStepCompleted ? 'pointer' : 'default' }}
                 aria-current={isActive ? 'step' : undefined}
                 aria-label={`Step ${index + 1}: ${title}${isStepCompleted ? ' (completed)' : isActive ? ' (current)' : ''}`}
-                role="button"
-                tabIndex={isStepCompleted ? 0 : -1}
+                role={isStepCompleted ? "button" : undefined}
+                tabIndex={isStepCompleted ? 0 : undefined}
+                onKeyDown={e => {
+                  if (isStepCompleted && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault(); goToStep(index);
+                  }
+                }}
               >
                 <div className="wx-wizard-step-circle" aria-hidden="true">
                   {isStepCompleted ? '✓' : showStepNumbers ? index + 1 : ''}

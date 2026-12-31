@@ -341,3 +341,21 @@
     background: color-mix(in srgb, var(--wx-color-neutral-white, #fff) 30%, transparent);
   }
 }
+
+.nav-context-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nav-context-menu [role="menuitem"]:focus-visible {
+  outline: 2px solid var(--wx-color-primary);
+  outline-offset: -2px;
+}
+.nav-context-menu [role="menuitem"]:disabled { cursor: not-allowed; opacity: 0.5; }
