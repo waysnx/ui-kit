@@ -40,6 +40,7 @@ export interface JSONSchemaProperty {
   'x-data'?: any;
   'x-enum-labels'?: string[];
   'x-xref-url'?: string;
+  'x-depends-on'?: string | string[];
   'x-xref-id-prop'?: string;
   'x-xref-display-prop'?: string;
 
@@ -169,6 +170,7 @@ export interface CellSettings {
   'x-data'?: any;
   options?: FormOption[];
   'x-xref-url'?: string;
+  'x-depends-on'?: string | string[];
   'x-xref-id-prop'?: string;
   'x-xref-display-prop'?: string;
   'x-placeholder'?: string;

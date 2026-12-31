@@ -278,3 +278,30 @@ const loadFormLayout: FormLayoutLoader = async (id, { signal }) => {
 ```
 
 Without an override, the existing WaysNX layout endpoint is used.
+
+## Dependent dropdowns
+
+A dropdown can depend on another field by referencing its name in an
+`x-xref-url` template. Values are URL encoded. Changing the parent clears
+the child and its descendants.
+
+```json
+{
+  "country": { "type": "string", "title": "Country" },
+  "city": {
+    "type": "string",
+    "title": "City",
+    "x-component": "select",
+    "x-xref-url": "/api/cities/{country}",
+    "x-xref-id-prop": "id",
+    "x-xref-display-prop": "name"
+  }
+}
+```
+
+Use `x-depends-on` with a field name or array of names when the URL
+does not contain a placeholder for every dependency. Remaining names
+are appended as query parameters. The dropdown stays disabled until
+all dependencies have values. A custom `fetchOptions` can be supplied
+to DynamicForm. Parent changes also notify `onFieldChange` for cleared
+fields with the updated form data.

@@ -18,6 +18,7 @@ import { FORM_BUILDER_API_URL } from './config';
 import './DynamicForm.css';
 import { formatFormData } from './valueFormatting';
 import { parseFormConfig } from './parseFormConfig';
+import { DependentField, fieldDependencies } from './DependentField';
 
 interface FieldTranslation {
   label?: string;
@@ -123,6 +124,7 @@ function mergeWithSchema(
   if (cellSettings['x-data'] !== undefined) base['x-data'] = cellSettings['x-data'];
   if (cellSettings['x-enum-labels'] !== undefined) base['x-enum-labels'] = cellSettings['x-enum-labels'];
   if (cellSettings['x-xref-url'] !== undefined) base['x-xref-url'] = cellSettings['x-xref-url'];
+  if (cellSettings['x-depends-on'] !== undefined) base['x-depends-on'] = cellSettings['x-depends-on'];
   if (cellSettings['x-xref-id-prop'] !== undefined) base['x-xref-id-prop'] = cellSettings['x-xref-id-prop'];
   if (cellSettings['x-xref-display-prop'] !== undefined) base['x-xref-display-prop'] = cellSettings['x-xref-display-prop'];
   if (cellSettings['x-placeholder'] !== undefined) base['x-placeholder'] = cellSettings['x-placeholder'];
@@ -340,6 +342,18 @@ function DynamicFormInner({
   const [formErrors, setFormErrors] = useState<Array<{ fieldName: string; message: string; detail: string }>>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const requiredFields = useMemo(() => schema.required || [], [schema]);
+  const dependents = useMemo(() => {
+    const graph = new Map<string, Set<string>>();
+    for (const { settings } of collectCells(layout.rows)) {
+      if (!settings.fieldName) continue;
+      const property = mergeWithSchema(schema.properties[settings.fieldName], settings);
+      for (const parent of fieldDependencies(property)) {
+        if (!graph.has(parent)) graph.set(parent, new Set());
+        graph.get(parent)!.add(settings.fieldName);
+      }
+    }
+    return graph;
+  }, [layout, schema]);
 
   // Load a new record when the caller supplies a different data object.
   useEffect(() => {
@@ -357,14 +371,31 @@ function DynamicFormInner({
 
   const handleChange = useCallback(
     (name: string, value: any) => {
+      if (Object.is(dataRef.current[name], value)) return;
       const next = { ...dataRef.current, [name]: value };
+      const changed = [name];
+      const visited = new Set([name]);
+      const clearChildren = (parent: string) => {
+        for (const child of dependents.get(parent) || []) {
+          if (visited.has(child)) continue;
+          visited.add(child);
+          const property = schema.properties[child];
+          const empty = property?.type === 'array' ? [] : property?.type === 'boolean' ? false : '';
+          const previous = next[child];
+          if (!(Object.is(previous, empty) || (Array.isArray(previous) && previous.length === 0))) {
+            next[child] = empty;
+            changed.push(child);
+          }
+          clearChildren(child);
+        }
+      };
+      clearChildren(name);
       dataRef.current = next;
       setFormData(next);
-      onFieldChange?.(name, value, next);
-      // Clear the inline error for this field when user changes it
-      setFormErrors((prev) => prev.filter(e => e.fieldName !== name));
+      for (const field of changed) onFieldChange?.(field, next[field], next);
+      setFormErrors((prev) => prev.filter(e => !visited.has(e.fieldName)));
     },
-    [onFieldChange],
+    [onFieldChange, dependents, schema],
   );
 
   // Shared rules for API validation, inline errors and submit summaries.
@@ -486,7 +517,7 @@ function DynamicFormInner({
     const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
     const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);
     const fieldError = formErrors.find(e => e.fieldName === settings.fieldName)?.detail;
-    return resolveField(
+    const field = resolveField(
       settings.fieldName,
       merged,
       formData[settings.fieldName],
@@ -497,6 +528,14 @@ function DynamicFormInner({
       fetchOptions,
       translations?.[settings.fieldName]?.options,
     );
+    if (fieldDependencies(merged).length) {
+      const name = settings.fieldName;
+      field.component = <DependentField name={name} property={merged} value={formData[name]}
+        data={formData} onChange={value => handleChange(name, value)} required={required}
+        disabled={!!isDisabled} error={fieldError} fetchOptions={fetchOptions}
+        translations={translations?.[name]?.options} />;
+    }
+    return field;
   };
 
   /**
