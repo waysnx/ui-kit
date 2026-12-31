@@ -269,7 +269,7 @@ export const ColumnLayout: Story = {
     };
 
     return (
-      <div style={{ width: 600 }}>
+      <div style={{ width: 600, maxWidth: '100%' }}>
         <DynamicForm
           schema={schema}
           formLayout={layout}
@@ -377,7 +377,7 @@ export const NestedGridLayout: Story = {
     };
 
     return (
-      <div style={{ width: 600 }}>
+      <div style={{ width: 600, maxWidth: '100%' }}>
         <DynamicForm
           schema={schema}
           formLayout={layout}

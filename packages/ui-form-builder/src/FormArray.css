@@ -11,6 +11,7 @@
 }
 
 .wx-form-array-fieldset {
+  min-width: 0;
   border: 1px solid var(--wx-color-border, #e5e7eb);
   border-radius: 8px;
   padding: 20px;
@@ -28,7 +29,7 @@
 
 .wx-form-array-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
   gap: 16px;
 }
 

@@ -391,3 +391,13 @@ is supported. Interactive controls are disabled when they cannot
 represent a read-only value. Trees remain available for browsing and
 expansion while selection and editing are locked. External data updates
 and form reset remain available.
+
+## Responsive DynamicForm layouts
+
+Column sizes (`x-col-size`, 1–12) retain their configured widths above
+768px. At viewport widths of 768px and below, columns stack vertically,
+including nested grids. FormArray fields also fit the available width,
+and form buttons wrap when space is limited.
+
+See the Column Layout and Nested Grid Layout DynamicForm stories to
+preview the layout at different viewport widths.
