@@ -41,6 +41,20 @@ export function getFieldRenderer(name: string | undefined, renderers?: FieldRend
     ? renderers[name] : undefined;
 }
 
+function displayValue(value: unknown, property: JSONSchemaProperty): string {
+  if (value == null || value === '') return '—';
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '—' : value.toLocaleString();
+  if (Array.isArray(value)) return value.map(item => displayValue(item, property.items || property)).join(', ') || '—';
+  if (typeof value === 'object') {
+    return Object.entries(value).map(([key, item]) => {
+      const child = property.properties?.[key];
+      return (child?.title || key) + ': ' + (child ? displayValue(item, child) : String(item ?? '—'));
+    }).join(', ') || '—';
+  }
+  const option = resolveOptions(property).options.find(item => Object.is(item.value, value));
+  return option?.label ?? String(value);
+}
+
 type OptionData = {
   options: FormOption[];
   hasStaticSource: boolean;
@@ -219,11 +233,22 @@ export function resolveField(
   isActionAvailable?: (action: string, explicit: boolean) => boolean,
   fieldPath = name,
   renderers?: FieldRendererRegistry,
+  viewMode = false,
 ): FormFieldConfig {
   const label = property.title || name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ');
   const hint = property.description;
   const placeholder = property['x-placeholder'];
   const isDisabled = disabled || !!property.readOnly;
+  if (viewMode && property['x-component'] === 'button') {
+    return { name, path: fieldPath, label, required: false, useFormFieldLabel: false, component: <></> };
+  }
+  if (viewMode && property['x-component'] !== 'hidden' && property['x-component'] !== 'button') {
+    return {
+      name, path: fieldPath, label, required: false, useFormFieldLabel: true,
+      showLabel: property['x-show-label'] !== false, description: hint,
+      component: <output>{displayValue(value, property)}</output>,
+    };
+  }
   const registeredName = property['x-component'];
   const Registered = getFieldRenderer(registeredName, renderers);
   if (Registered) {

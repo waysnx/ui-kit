@@ -508,3 +508,9 @@ Use `onSchemaWarning` to receive non-blocking diagnostics for unregistered
 component names and undeclared required fields. Without a callback, warnings
 are logged in development. Register custom components through `renderers`.
 The exported `getFormSchemaDiagnostics` also checks a typed schema directly.
+# View mode and matching fields
+
+Set `mode="view"` to display values as text and hide form actions.
+Use `"x-match-with": "password"` on a confirmation field to require its
+value to match the named field. Nested objects and array rows resolve sibling
+field names in their local context.

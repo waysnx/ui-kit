@@ -18,7 +18,7 @@ import type {
 } from './types';
 import { DEFAULT_LAYOUT_SETTINGS } from './types';
 import { getFieldRenderer, resolveField } from './DynamicField';
-import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
+import { getFieldValue, shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import { FORM_BUILDER_API_URL } from './config';
 import './DynamicForm.css';
 import { formatFormData, isValidDateValue } from './valueFormatting';
@@ -115,6 +115,8 @@ export interface DynamicFormProps<T extends object = Record<string, any>> {
   formData?: T;
   formClass?: string;
   isFormReadonly?: boolean;
+  /** View mode renders field values as text and hides form actions. */
+  mode?: 'edit' | 'view';
   onSubmit?: (data: T) => void;
   /** Additional form-level or cross-field validation, run before submission. */
   validators?: FormValidator<T>[];
@@ -273,6 +275,7 @@ function DynamicFormInternal({
   formData: initialData,
   formClass = '',
   isFormReadonly = false,
+  mode = 'edit',
   onSubmit,
   validators,
   errors: externalErrors,
@@ -367,6 +370,7 @@ function DynamicFormInternal({
     initialData={initialData}
     formClass={formClass}
     isFormReadonly={isFormReadonly}
+    mode={mode}
     onSubmit={onSubmit}
     validators={validators}
     errors={externalErrors}
@@ -389,6 +393,7 @@ function DynamicFormInner({
   initialData,
   formClass = '',
   isFormReadonly = false,
+  mode = 'edit',
   onSubmit,
   validators,
   errors: externalErrors,
@@ -408,6 +413,7 @@ function DynamicFormInner({
   initialData?: Record<string, any>;
   formClass?: string;
   isFormReadonly?: boolean;
+  mode?: 'edit' | 'view';
   onSubmit?: (data: Record<string, any>) => void;
   validators?: FormValidator[];
   errors?: FormValidationErrors;
@@ -610,10 +616,12 @@ function DynamicFormInner({
         if (!key && prop.maxLength !== undefined && !validateMaxLength(text, prop.maxLength).isValid) { key = 'maxLength'; params = { max: prop.maxLength }; }
         if (!key && prop.minimum !== undefined && !validateMin(Number(value), prop.minimum).isValid) { key = 'min'; params = { min: prop.minimum }; }
         if (!key && prop.maximum !== undefined && !validateMax(Number(value), prop.maximum).isValid) { key = 'max'; params = { max: prop.maximum }; }
+        if (!key && prop['x-match-with'] &&
+          !sameRecordValue(value, getFieldValue(context, prop['x-match-with']))) key = 'match';
       }
       if (key) {
         const message = translations?.[name]?.validation?.[key] || prop['x-error-message'] ||
-          (key === 'number' ? 'Enter a valid number.' : key === 'date' ? 'Enter a valid date or time.' :
+          (key === 'match' ? 'Values must match.' : key === 'number' ? 'Enter a valid number.' : key === 'date' ? 'Enter a valid date or time.' :
             t(('validation.' + key) as Parameters<typeof t>[0], params));
         const label = translations?.[name]?.label || prop.title || name;
         errors.push({ fieldName: name, message: label + ' - ' + message, detail: message });
@@ -685,6 +693,7 @@ function DynamicFormInner({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (mode === 'view') return;
 
     if (validators?.length) {
       void validateAsync().then(valid => {
@@ -773,7 +782,7 @@ function DynamicFormInner({
           ...(translations?.[childPath]?.label ? { title: translations[childPath].label } : {}) };
         const field = resolveField(key, translatedChild, object[key], change, required, childDisabled,
           formErrors.find(error => error.fieldName === childPath)?.detail, fetchOptions,
-          translations?.[childPath]?.options, arrayErrorsFor(childPath), runAction, isActionAvailable, childPath, renderers);
+          translations?.[childPath]?.options, arrayErrorsFor(childPath), runAction, isActionAvailable, childPath, renderers, mode === 'view');
         return <div key={key} className="wx-df-object-field">
           <FieldLabel field={field} showLabel={field.showLabel} />
         </div>;
@@ -799,7 +808,7 @@ function DynamicFormInner({
 
     const isVisible = shouldShowField(merged['x-show-when'], formData);
     if (!isVisible) return null;
-    if (isFormReadonly) merged.readOnly = true;
+    if (isFormReadonly || mode === 'view') merged.readOnly = true;
     const treeConfig = merged['x-tree-config'];
     if (merged['x-component'] === 'tree' && treeConfig?.valueMode === 'leaves') {
       // A pending branch and a reset can both have an empty leaf value.
@@ -834,8 +843,9 @@ function DynamicFormInner({
       isActionAvailable,
       settings.fieldName,
       renderers,
+      mode === 'view',
     );
-    if (fieldDependencies(merged).length) {
+    if (mode !== 'view' && fieldDependencies(merged).length) {
       const name = settings.fieldName;
       field.component = <DependentField name={name} property={merged} value={formData[name]}
         data={formData} onChange={value => handleChange(name, value)} required={required}
@@ -942,6 +952,7 @@ function DynamicFormInner({
   );
 
   const renderButtons = () => {
+    if (mode === 'view') return null;
     const buttons = layout.settings.buttons;
     if (!buttons?.length) return null;
     const align = layout.settings.buttonsAlignment || 'text-right';

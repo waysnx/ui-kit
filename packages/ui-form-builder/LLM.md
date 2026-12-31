@@ -588,3 +588,7 @@ Custom controls should associate accessible labels and error descriptions.
 - `onSchemaWarning` receives non-blocking diagnostics for unknown renderers
   and undeclared required fields. Custom names can be supplied via `renderers`.
 - `getFormSchemaDiagnostics(schema, renderers?)` inspects a typed schema.
+# View mode and matching fields
+
+- `mode="view"` displays values as text and hides form actions.
+- `x-match-with` compares a field to a named field in the current context.

@@ -39,6 +39,10 @@ export function getFormSchemaDiagnostics(schema: JSONSchema, renderers?: FieldRe
       !Object.prototype.hasOwnProperty.call(renderers || {}, component)) {
       add(path + '.x-component', 'Unknown component "' + component + '". Register a renderer or check the name.', 'warning');
     }
+    if (property['x-match-with'] !== undefined &&
+      (typeof property['x-match-with'] !== 'string' || !property['x-match-with'].trim())) {
+      add(path + '.x-match-with', 'Expected a non-empty field path.');
+    }
     if (property.pattern !== undefined) {
       try {
         if (typeof property.pattern !== 'string') throw new Error();
