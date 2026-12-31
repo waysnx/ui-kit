@@ -61,6 +61,25 @@ function DismissibleInfo({ text, dismissLabel }: { text: string; dismissLabel: s
 }
 
 export type FormAction<T extends object = Record<string, any>> = (data: T) => void | Promise<void>;
+/** Field paths map to user-facing validation messages. */
+export type FormValidationErrors = Record<string, string>;
+export type FormValidator<T extends object = Record<string, any>> = (
+  data: FormDraft<T>,
+  options: { signal: AbortSignal },
+) => FormValidationErrors | Promise<FormValidationErrors>;
+export interface DynamicFormApi<T extends object = Record<string, any>> {
+  getData: () => FormDraft<T>;
+  reset: () => void;
+  /** Synchronous schema and external-error validation. */
+  validate: () => boolean;
+  /** Includes custom and asynchronous validators. */
+  validateAsync: () => Promise<boolean>;
+}
+function externalValidation(errors?: FormValidationErrors) {
+  return Object.entries(errors || {}).filter(([, message]) => !!message).map(([fieldName, detail]) => ({
+    fieldName, detail, message: fieldName + ' - ' + detail,
+  }));
+}
 /** Editable values can differ from submitted schema values. */
 export type FormDraftValue<V> = V extends number ? V | `${number}` | '' :
   V extends string ? V | Date : V extends Date | Blob ? V : V extends readonly (infer Item)[] ? FormDraftValue<Item>[] :
@@ -87,11 +106,15 @@ export interface DynamicFormProps<T extends object = Record<string, any>> {
   formClass?: string;
   isFormReadonly?: boolean;
   onSubmit?: (data: T) => void;
+  /** Additional form-level or cross-field validation, run before submission. */
+  validators?: FormValidator<T>[];
+  /** Server or application errors, keyed by field path. Block submission while present. */
+  errors?: FormValidationErrors;
   onBtnClick?: (buttonName: string) => void;
   /** Explicit handlers for x-button-action. Unknown actions are disabled. */
   actions?: Record<string, FormAction<FormDraft<T>>>;
   onFieldChange?: (...args: FieldChangeArgs<T>) => void;
-  onFormReady?: (form: { getData: () => FormDraft<T>; reset: () => void; validate: () => boolean }) => void;
+  onFormReady?: (form: DynamicFormApi<T>) => void;
   /**
    * Field-level translations. Keys are field names, values contain translated text.
    * Example: { firstName: { label: 'Nombre', placeholder: 'Ingrese nombre' } }
@@ -235,6 +258,8 @@ function DynamicFormInternal({
   formClass = '',
   isFormReadonly = false,
   onSubmit,
+  validators,
+  errors: externalErrors,
   onBtnClick,
   actions,
   onFieldChange,
@@ -313,6 +338,8 @@ function DynamicFormInternal({
     formClass={formClass}
     isFormReadonly={isFormReadonly}
     onSubmit={onSubmit}
+    validators={validators}
+    errors={externalErrors}
     onBtnClick={onBtnClick}
     actions={actions}
     onFieldChange={onFieldChange}
@@ -331,6 +358,8 @@ function DynamicFormInner({
   formClass = '',
   isFormReadonly = false,
   onSubmit,
+  validators,
+  errors: externalErrors,
   onBtnClick,
   actions,
   onFieldChange,
@@ -346,10 +375,12 @@ function DynamicFormInner({
   formClass?: string;
   isFormReadonly?: boolean;
   onSubmit?: (data: Record<string, any>) => void;
+  validators?: FormValidator[];
+  errors?: FormValidationErrors;
   onBtnClick?: (buttonName: string) => void;
   actions?: Record<string, FormAction>;
   onFieldChange?: (name: string, value: any, formData: Record<string, any>) => void;
-  onFormReady?: (form: { getData: () => Record<string, any>; reset: () => void; validate: () => boolean }) => void;
+  onFormReady?: (form: DynamicFormApi) => void;
   translations?: Record<string, FieldTranslation>;
   showErrorSummary?: boolean;
   testId?: string;
@@ -387,9 +418,21 @@ function DynamicFormInner({
   const readyRef = useRef(onFormReady);
   readyRef.current = onFormReady;
   const [resetGeneration, setResetGeneration] = useState(0);
-  const [formErrors, setFormErrors] = useState<Array<{ fieldName: string; message: string; detail: string }>>([]);
+  const [validationErrors, setFormErrors] = useState<Array<{ fieldName: string; message: string; detail: string }>>([]);
+  const formErrors = useMemo(() => {
+    const external = externalValidation(externalErrors);
+    return [...external, ...validationErrors.filter(error => !external.some(item => item.fieldName === error.fieldName))];
+  }, [externalErrors, validationErrors]);
   const [actionError, setActionError] = useState<string>();
   const actionGeneration = useRef(0);
+  const validationController = useRef<AbortController | null>(null);
+  const validationConfig = useRef({ validators, externalErrors });
+  validationConfig.current = { validators, externalErrors };
+  const cancelValidation = useCallback(() => {
+    validationController.current?.abort();
+    validationController.current = null;
+  }, []);
+  useEffect(() => () => cancelValidation(), [cancelValidation]);
   const formRef = useRef<HTMLFormElement>(null);
   const pendingFocus = useRef<string | undefined>(undefined);
   const requiredFields = useMemo(() => schema.required || [], [schema]);
@@ -410,17 +453,19 @@ function DynamicFormInner({
   useEffect(() => {
     const previous = initialDataRef.current;
     if (sameRecordValue(previous, initialData)) return;
+    cancelValidation();
     initialDataRef.current = initialData;
     const next = initialData || createInitialData(schema);
     dataRef.current = next;
     setFormData(next);
     setFormErrors([]);
     setResetGeneration(generation => generation + 1);
-  }, [initialData, schema]);
+  }, [initialData, schema, cancelValidation]);
 
   const handleChange = useCallback(
     (name: string, value: any) => {
       if (Object.is(dataRef.current[name], value)) return;
+      cancelValidation();
       const next = { ...dataRef.current, [name]: value };
       const changed = [name];
       const visited = new Set([name]);
@@ -452,7 +497,7 @@ function DynamicFormInner({
         return remaining;
       });
     },
-    [onFieldChange, dependents, schema],
+    [onFieldChange, dependents, schema, cancelValidation],
   );
 
   // Shared rules for API validation, inline errors and submit summaries.
@@ -533,6 +578,7 @@ function DynamicFormInner({
   errorsRef.current = getValidationErrors;
 
   const resetForm = useCallback(() => {
+    cancelValidation();
     actionGeneration.current++;
     setActionError(undefined);
     const next = initialDataRef.current || createInitialData(schemaRef.current);
@@ -540,7 +586,32 @@ function DynamicFormInner({
     setFormData(next);
     setFormErrors([]);
     setResetGeneration(generation => generation + 1);
-  }, []);
+  }, [cancelValidation]);
+
+  const validationApiRef = useRef<() => Promise<boolean>>(async () => false);
+  const validateAsync = async (): Promise<boolean> => {
+    cancelValidation();
+    setActionError(undefined);
+    const controller = new AbortController();
+    validationController.current = controller;
+    const data = dataRef.current;
+    const schemaErrors = errorsRef.current(data);
+    try {
+      const custom = schemaErrors.length ? [] : await Promise.all(
+        (validationConfig.current.validators || []).map(validate => validate(data, { signal: controller.signal })),
+      );
+      if (controller.signal.aborted) return false;
+      const errors = [...schemaErrors, ...externalValidation(Object.assign({}, ...custom))];
+      setFormErrors(errors);
+      return errors.length === 0 && externalValidation(validationConfig.current.externalErrors).length === 0;
+    } catch {
+      if (!controller.signal.aborted) setActionError('Validation could not be completed. Please try again.');
+      return false;
+    } finally {
+      if (validationController.current === controller) validationController.current = null;
+    }
+  };
+  validationApiRef.current = validateAsync;
 
   // Keep the exposed API valid for callers that retain the original handle.
   React.useEffect(() => {
@@ -550,17 +621,24 @@ function DynamicFormInner({
       validate: () => {
         const errors = errorsRef.current(dataRef.current);
         setFormErrors(errors);
-        return errors.length === 0;
+        return errors.length === 0 && externalValidation(validationConfig.current.externalErrors).length === 0;
       },
+      validateAsync: () => validationApiRef.current(),
     });
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const errors = getValidationErrors(dataRef.current);
+    if (validators?.length) {
+      void validateAsync().then(valid => {
+        if (valid) onSubmit?.(formatFormData(dataRef.current, schema));
+      });
+      return;
+    }
+    const errors = [...getValidationErrors(dataRef.current), ...externalValidation(externalErrors)];
     if (errors.length) {
-      setFormErrors(errors);
+      setFormErrors(getValidationErrors(dataRef.current));
       pendingFocus.current = errors[0].fieldName;
       return;
     }

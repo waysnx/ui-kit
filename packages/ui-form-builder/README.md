@@ -448,3 +448,22 @@ from the Form Builder package.
 
 For repeating rows, set `x-can-reorder: true` to show move controls.
 Validation follows the rows after a move.
+# Custom validation
+
+DynamicForm accepts form-level `validators` and externally managed `errors`.
+Each validator receives the current draft and an abort signal, and returns a
+field-path-to-message map or a promise of one. Return an empty map when valid.
+
+```tsx
+<DynamicForm
+  schema={schema}
+  validators={[data => data.password === data.confirm ? {} : { confirm: 'Passwords must match' }]}
+  errors={serverErrors}
+  onSubmit={save}
+/>
+```
+
+Submission waits for custom validation. Editing, resetting or unmounting aborts
+pending validation. Clear server errors through the `errors` prop when they
+are resolved. The form handle's `validate()` checks schema and external errors
+synchronously. Use `await validateAsync()` to include custom validators.

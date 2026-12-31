@@ -559,3 +559,12 @@ The supported JSON settings inside `x-tree-config` are grouped below.
 - Search and messages use `searchable`, `searchPlaceholder`, `emptyMessage` and `noResultsMessage`.
 
 String icons render as text. For React icons, custom rendering, row action callbacks or lazy loading, use the standalone Tree. See **Components / DynamicForm / Tree Permissions** in Storybook.
+# Custom validation API
+
+- `validators?: FormValidator<T>[]` receives the form draft and `{ signal }`.
+  Return a field-path-to-message map or a promise of one. An empty map is valid.
+- `errors?: FormValidationErrors` displays application-managed errors and blocks
+  submission until the caller clears them.
+- `onFormReady` exposes synchronous `validate()` for schema and external
+  errors, and `validateAsync()` for all validation.
+- Pending validation is aborted when the draft changes, resets or unmounts.
