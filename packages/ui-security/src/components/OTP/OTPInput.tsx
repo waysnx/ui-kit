@@ -262,7 +262,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
         .waysnx-otp-label {
           font-size: 0.875rem;
           font-weight: 500;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-otp-fields {
@@ -278,10 +278,10 @@ export const OTPInput: React.FC<OTPInputProps> = ({
           font-size: 1.25rem;
           font-weight: 600;
           text-align: center;
-          border: 2px solid var(--border-color, #d1d5db);
+          border: 2px solid var(--border-color, var(--wx-color-control-border, #d1d5db));
           border-radius: 0.375rem;
-          background-color: var(--input-bg, #ffffff);
-          color: var(--text-primary, #1f2937);
+          background-color: var(--input-bg, var(--wx-color-surface, #ffffff));
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
           transition: border-color 0.2s, box-shadow 0.2s;
           padding: 0;
           -moz-appearance: textfield;
@@ -295,63 +295,38 @@ export const OTPInput: React.FC<OTPInputProps> = ({
 
         .waysnx-otp-field:focus {
           outline: none;
-          border-color: var(--primary-color, #3b82f6);
-          box-shadow: 0 0 0 3px var(--primary-color-light, rgba(59, 130, 246, 0.1));
+          border-color: var(--primary-color, var(--wx-color-primary, #3b82f6));
+          box-shadow: 0 0 0 3px var(--primary-color-light, var(--wx-color-primary-light, rgba(59, 130, 246, 0.1)));
         }
 
         .waysnx-otp-field.waysnx-error {
-          border-color: var(--error-color, #ef4444);
+          border-color: var(--error-color, var(--wx-color-error, #ef4444));
         }
 
         .waysnx-otp-field.waysnx-error:focus {
-          box-shadow: 0 0 0 3px var(--error-color-light, rgba(239, 68, 68, 0.1));
+          box-shadow: 0 0 0 3px var(--error-color-light, var(--wx-color-error-light, rgba(239, 68, 68, 0.1)));
         }
 
         .waysnx-otp-field:disabled {
-          background-color: var(--disabled-bg, #f3f4f6);
-          color: var(--text-disabled, #d1d5db);
+          background-color: var(--disabled-bg, var(--wx-color-surface-alt, #f3f4f6));
+          color: var(--text-disabled, var(--wx-color-text-light, #d1d5db));
           cursor: not-allowed;
           opacity: 0.6;
         }
 
         .waysnx-otp-error {
           font-size: 0.875rem;
-          color: var(--error-color, #ef4444);
+          color: var(--error-color, var(--wx-color-error, #ef4444));
           text-align: center;
         }
 
         .waysnx-otp-helper {
           font-size: 0.75rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           text-align: center;
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-otp-label {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
 
-          .waysnx-otp-field {
-            border-color: var(--border-color-dark, #4b5563);
-            background-color: var(--input-bg-dark, #1f2937);
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-otp-field:focus {
-            border-color: var(--primary-color-dark, #60a5fa);
-            box-shadow: 0 0 0 3px var(--primary-color-light-dark, rgba(96, 165, 250, 0.1));
-          }
-
-          .waysnx-otp-field:disabled {
-            background-color: var(--disabled-bg-dark, #111827);
-            color: var(--text-disabled-dark, #6b7280);
-          }
-
-          .waysnx-otp-helper {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-        }
 
         /* Accessibility */
         @media (prefers-reduced-motion: reduce) {

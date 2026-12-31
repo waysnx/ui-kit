@@ -224,8 +224,8 @@ export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({
           flex-direction: column;
           gap: 0.75rem;
           padding: 1rem;
-          background-color: var(--bg-primary, #ffffff);
-          border: 1px solid var(--border-color, #e5e7eb);
+          background-color: var(--bg-primary, var(--wx-color-surface, #ffffff));
+          border: 1px solid var(--border-color, var(--wx-color-control-border, #e5e7eb));
           border-radius: 0.375rem;
         }
 
@@ -239,13 +239,13 @@ export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({
           margin: 0;
           font-size: 0.875rem;
           font-weight: 600;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-requirements-count {
           font-size: 0.75rem;
-          color: var(--text-secondary, #6b7280);
-          background-color: var(--bg-secondary, #f3f4f6);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           padding: 0.25rem 0.5rem;
           border-radius: 0.25rem;
         }
@@ -253,7 +253,7 @@ export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({
         .waysnx-requirements-progress {
           width: 100%;
           height: 0.375rem;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 0.25rem;
           overflow: hidden;
         }
@@ -278,7 +278,7 @@ export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({
           align-items: center;
           gap: 0.75rem;
           font-size: 0.875rem;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
           transition: opacity 0.2s;
         }
 
@@ -316,44 +316,13 @@ export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({
         .waysnx-requirements-empty {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           font-style: italic;
           text-align: center;
           padding: 0.5rem 0;
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-password-requirements {
-            background-color: var(--bg-primary-dark, #1f2937);
-            border-color: var(--border-color-dark, #374151);
-          }
 
-          .waysnx-requirements-title {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-requirements-count {
-            background-color: var(--bg-secondary-dark, #374151);
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-
-          .waysnx-requirements-progress {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
-
-          .waysnx-requirement-item {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-requirement-icon.waysnx-unmet {
-            color: var(--border-color-dark, #374151);
-          }
-
-          .waysnx-requirements-empty {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-        }
 
         /* Accessibility */
         @media (prefers-reduced-motion: reduce) {

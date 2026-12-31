@@ -38,7 +38,8 @@
     "build": "tsup && npm run copy-css",
     "copy-css": "copyfiles -u 1 \"src/**/*.css\" dist",
     "clean": "rm -rf dist",
-    "test:totp": "node --experimental-strip-types scripts/totp.regression.mjs"
+    "test:totp": "node --experimental-strip-types scripts/totp.regression.mjs",
+    "test:theme": "node --test scripts/theme.regression.mjs"
   },
   "exports": {
     "./dist/index.css": "./dist/index.css",

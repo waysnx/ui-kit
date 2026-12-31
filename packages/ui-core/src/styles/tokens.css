@@ -142,6 +142,16 @@
   }
 }
 
+/* Compatibility names used by security components. Resolve them at each theme scope. */
+:root, [data-theme="light"], [data-theme="dark"], [data-theme="system"] {
+  --wx-color-background: var(--wx-color-surface);
+  --wx-color-background-alt: var(--wx-color-surface-alt);
+  --wx-color-danger: var(--wx-color-error);
+  --wx-color-danger-light: var(--wx-color-error-light);
+  --wx-color-info-bg: var(--wx-color-surface-alt);
+  --wx-color-warning-bg: var(--wx-color-surface-alt);
+}
+
 /* Visible keyboard focus on shared form controls. */
 .wx-input:focus-visible,
 .wx-textarea:focus-visible,

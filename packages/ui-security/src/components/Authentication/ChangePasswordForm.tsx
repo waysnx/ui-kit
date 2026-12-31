@@ -334,14 +334,14 @@ export const ChangePasswordForm: React.FC<ChangePasswordFormProps> = ({
           flex-direction: column;
           gap: 0.5rem;
           padding: 0.5rem;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 0.375rem;
         }
 
         .waysnx-strength-bar-container {
           width: 100%;
           height: 4px;
-          background-color: var(--bg-tertiary, #e5e7eb);
+          background-color: var(--bg-tertiary, var(--wx-color-surface-hover, #e5e7eb));
           border-radius: 2px;
           overflow: hidden;
         }
@@ -363,16 +363,7 @@ export const ChangePasswordForm: React.FC<ChangePasswordFormProps> = ({
           padding-top: 0.5rem;
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-password-strength-info {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
 
-          .waysnx-strength-bar-container {
-            background-color: var(--bg-tertiary-dark, #4b5563);
-          }
-        }
 
         /* Accessibility */
         @media (prefers-reduced-motion: reduce) {

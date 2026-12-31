@@ -209,7 +209,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
         .waysnx-strength-bar-container {
           width: 100%;
           height: ${actualBarHeight}px;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 0.25rem;
           overflow: hidden;
           position: relative;
@@ -224,7 +224,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
         }
 
         .waysnx-strength-bar.waysnx-empty {
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
         }
 
         .waysnx-strength-info {
@@ -244,16 +244,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
           font-weight: 500;
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-strength-bar-container {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
 
-          .waysnx-strength-bar.waysnx-empty {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
-        }
 
         /* Accessibility */
         @media (prefers-reduced-motion: reduce) {

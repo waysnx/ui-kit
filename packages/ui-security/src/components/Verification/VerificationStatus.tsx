@@ -265,7 +265,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           margin: 0;
           font-size: 1.25rem;
           font-weight: 700;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-status-badge {
@@ -308,19 +308,19 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
         .waysnx-progress-label {
           font-size: 0.875rem;
           font-weight: 500;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
         }
 
         .waysnx-progress-count {
           font-size: 0.875rem;
           font-weight: 600;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-progress-bar-container {
           width: 100%;
           height: 8px;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 4px;
           overflow: hidden;
         }
@@ -385,7 +385,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           margin: 0;
           font-size: 0.875rem;
           font-weight: 600;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-timeline-status {
@@ -398,7 +398,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
         .waysnx-timeline-description {
           margin: 0.5rem 0 0;
           font-size: 0.75rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           line-height: 1.4;
         }
 
@@ -419,7 +419,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           display: flex;
           gap: 1rem;
           padding: 0.75rem;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 0.375rem;
         }
 
@@ -448,7 +448,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           margin: 0;
           font-size: 0.875rem;
           font-weight: 600;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-step-status {
@@ -461,7 +461,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
         .waysnx-step-description {
           margin: 0;
           font-size: 0.75rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           line-height: 1.4;
         }
 
@@ -472,44 +472,7 @@ export const VerificationStatus: React.FC<VerificationStatusProps> = ({
           font-style: italic;
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-status-title {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
 
-          .waysnx-progress-label {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-
-          .waysnx-progress-count {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-progress-bar-container {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
-
-          .waysnx-timeline-title {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-timeline-description {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-
-          .waysnx-step-item {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
-
-          .waysnx-step-label {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-step-description {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-        }
 
         /* Accessibility */
         @media (prefers-reduced-motion: reduce) {

@@ -47,9 +47,15 @@
   --wx-sec-z-tooltip: 1200;
 }
 
-/* Dark theme overrides for security-specific tokens */
+/* Match the shared explicit and system theme selectors. */
+[data-theme="dark"] {
+  --wx-sec-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --wx-sec-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --wx-sec-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]), [data-theme="system"] {
     --wx-sec-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
     --wx-sec-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
     --wx-sec-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
@@ -58,7 +64,7 @@
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  .wx-security *, [class^="waysnx-"], [class*=" waysnx-"] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

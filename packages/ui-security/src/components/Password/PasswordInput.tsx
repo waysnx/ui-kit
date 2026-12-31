@@ -278,11 +278,11 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           .waysnx-password-input-label {
             font-size: 0.875rem;
             font-weight: 500;
-            color: var(--text-primary, #1f2937);
+            color: var(--text-primary, var(--wx-color-text, #1f2937));
           }
 
           .waysnx-required-indicator {
-            color: var(--error-color, #ef4444);
+            color: var(--error-color, var(--wx-color-error, #ef4444));
             margin-left: 0.25rem;
           }
 
@@ -295,26 +295,26 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           .waysnx-password-input {
             width: 100%;
             padding: 0.5rem 2.5rem 0.5rem 0.75rem;
-            border: 1px solid var(--border-color, #d1d5db);
+            border: 1px solid var(--border-color, var(--wx-color-control-border, #d1d5db));
             border-radius: 0.375rem;
             font-size: 1rem;
             transition: border-color 0.2s, box-shadow 0.2s;
-            background-color: var(--input-bg, #ffffff);
-            color: var(--text-primary, #1f2937);
+            background-color: var(--input-bg, var(--wx-color-surface, #ffffff));
+            color: var(--text-primary, var(--wx-color-text, #1f2937));
           }
 
           .waysnx-password-input:focus {
             outline: none;
-            border-color: var(--primary-color, #3b82f6);
-            box-shadow: 0 0 0 3px var(--primary-color-light, rgba(59, 130, 246, 0.1));
+            border-color: var(--primary-color, var(--wx-color-primary, #3b82f6));
+            box-shadow: 0 0 0 3px var(--primary-color-light, var(--wx-color-primary-light, rgba(59, 130, 246, 0.1)));
           }
 
           .waysnx-password-input.waysnx-invalid {
-            border-color: var(--error-color, #ef4444);
+            border-color: var(--error-color, var(--wx-color-error, #ef4444));
           }
 
           .waysnx-password-input:disabled {
-            background-color: var(--disabled-bg, #f3f4f6);
+            background-color: var(--disabled-bg, var(--wx-color-surface-alt, #f3f4f6));
             cursor: not-allowed;
             opacity: 0.6;
           }
@@ -330,13 +330,13 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             justify-content: center;
             width: 1.5rem;
             height: 1.5rem;
-            color: var(--text-secondary, #6b7280);
+            color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
             transition: color 0.2s;
             padding: 0;
           }
 
           .waysnx-password-toggle:hover:not(:disabled) {
-            color: var(--text-primary, #1f2937);
+            color: var(--text-primary, var(--wx-color-text, #1f2937));
           }
 
           .waysnx-password-toggle:disabled {
@@ -359,7 +359,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           .waysnx-strength-bar-container {
             width: 100%;
             height: 0.375rem;
-            background-color: var(--bg-secondary, #f3f4f6);
+            background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
             border-radius: 0.25rem;
             overflow: hidden;
           }
@@ -382,7 +382,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
 
           .waysnx-error-message {
             font-size: 0.875rem;
-            color: var(--error-color, #ef4444);
+            color: var(--error-color, var(--wx-color-error, #ef4444));
             display: flex;
             align-items: center;
             gap: 0.5rem;
@@ -398,68 +398,27 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             flex-direction: column;
             gap: 0.25rem;
             padding: 0.5rem;
-            background-color: var(--info-bg, #dbeafe);
-            border-left: 2px solid var(--info-color, #3b82f6);
+            background-color: var(--info-bg, var(--wx-color-surface-alt, #dbeafe));
+            border-left: 2px solid var(--info-color, var(--wx-color-info, #3b82f6));
             border-radius: 0.25rem;
           }
 
           .waysnx-feedback-item {
             font-size: 0.875rem;
-            color: var(--info-text, #0c4a6e);
+            color: var(--info-text, var(--wx-color-text, #0c4a6e));
           }
 
           .waysnx-helper-text {
             font-size: 0.875rem;
-            color: var(--text-secondary, #6b7280);
+            color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           }
 
           .waysnx-error-text {
             font-size: 0.875rem;
-            color: var(--error-color, #ef4444);
+            color: var(--error-color, var(--wx-color-error, #ef4444));
           }
 
-          /* Dark mode support */
-          @media (prefers-color-scheme: dark) {
-            .waysnx-password-input-label {
-              color: var(--text-primary-dark, #f3f4f6);
-            }
 
-            .waysnx-password-input {
-              background-color: var(--input-bg-dark, #1f2937);
-              color: var(--text-primary-dark, #f3f4f6);
-              border-color: var(--border-color-dark, #374151);
-            }
-
-            .waysnx-password-input:focus {
-              border-color: var(--primary-color-dark, #60a5fa);
-              box-shadow: 0 0 0 3px var(--primary-color-light-dark, rgba(96, 165, 250, 0.1));
-            }
-
-            .waysnx-password-input:disabled {
-              background-color: var(--disabled-bg-dark, #111827);
-            }
-
-            .waysnx-password-toggle {
-              color: var(--text-secondary-dark, #9ca3af);
-            }
-
-            .waysnx-password-toggle:hover:not(:disabled) {
-              color: var(--text-primary-dark, #f3f4f6);
-            }
-
-            .waysnx-strength-bar-container {
-              background-color: var(--bg-secondary-dark, #374151);
-            }
-
-            .waysnx-password-feedback {
-              background-color: var(--info-bg-dark, #0c2d4a);
-              color: var(--info-text-dark, #93c5fd);
-            }
-
-            .waysnx-helper-text {
-              color: var(--text-secondary-dark, #9ca3af);
-            }
-          }
 
           /* Accessibility */
           @media (prefers-reduced-motion: reduce) {

@@ -369,22 +369,22 @@ export const PhoneVerificationCard: React.FC<PhoneVerificationCardProps> = ({
           margin: 0;
           font-size: 1.5rem;
           font-weight: 700;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-phone-card-description {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           line-height: 1.5;
         }
 
         .waysnx-phone-info {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           padding: 0.75rem;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 0.375rem;
         }
 
@@ -393,7 +393,7 @@ export const PhoneVerificationCard: React.FC<PhoneVerificationCardProps> = ({
           flex-direction: column;
           gap: 0.5rem;
           padding: 0.75rem;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 0.375rem;
         }
 
@@ -401,7 +401,7 @@ export const PhoneVerificationCard: React.FC<PhoneVerificationCardProps> = ({
           margin: 0;
           font-size: 0.75rem;
           font-weight: 500;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           text-transform: uppercase;
           letter-spacing: 0.5px;
         }
@@ -410,7 +410,7 @@ export const PhoneVerificationCard: React.FC<PhoneVerificationCardProps> = ({
           margin: 0;
           font-size: 1rem;
           font-weight: 600;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-form-group {
@@ -435,33 +435,7 @@ export const PhoneVerificationCard: React.FC<PhoneVerificationCardProps> = ({
           justify-content: center;
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-phone-card-title {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
 
-          .waysnx-phone-card-description {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-
-          .waysnx-phone-info {
-            background-color: var(--bg-secondary-dark, #374151);
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-
-          .waysnx-phone-number-display {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
-
-          .waysnx-phone-value {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-phone-label {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-        }
 
         /* Responsive */
         @media (max-width: 480px) {

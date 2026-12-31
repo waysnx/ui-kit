@@ -288,8 +288,8 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
           gap: 1.5rem;
           width: 100%;
           padding: 1.5rem;
-          background-color: var(--bg-primary, #ffffff);
-          border: 1px solid var(--border-color, #e5e7eb);
+          background-color: var(--bg-primary, var(--wx-color-surface, #ffffff));
+          border: 1px solid var(--border-color, var(--wx-color-control-border, #e5e7eb));
           border-radius: 0.5rem;
         }
 
@@ -304,8 +304,8 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
           display: flex;
           align-items: center;
           padding: 0.75rem;
-          background-color: var(--bg-secondary, #f3f4f6);
-          border: 1px solid var(--border-color, #d1d5db);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
+          border: 1px solid var(--border-color, var(--wx-color-control-border, #d1d5db));
           border-radius: 0.375rem;
           overflow-x: auto;
           font-family: 'Monaco', 'Courier New', monospace;
@@ -314,7 +314,7 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
 
         .waysnx-password-text {
           word-break: break-all;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
           margin: 0;
         }
 
@@ -330,8 +330,8 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
           width: 2.75rem;
           height: 2.75rem;
           padding: 0;
-          background-color: var(--primary-color, #3b82f6);
-          color: #ffffff;
+          background-color: var(--primary-color, var(--wx-color-primary, #3b82f6));
+          color: var(--primary-text, var(--wx-color-primary-contrast, #ffffff));
           border: none;
           border-radius: 0.375rem;
           cursor: pointer;
@@ -339,7 +339,7 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
         }
 
         .waysnx-generator-btn:hover:not(:disabled) {
-          background-color: var(--primary-color-dark, #1d4ed8);
+          background-color: var(--primary-color-hover, var(--wx-color-primary-hover, #1d4ed8));
           box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
 
@@ -359,8 +359,8 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
           flex-direction: column;
           gap: 1rem;
           padding: 1rem;
-          background-color: var(--bg-secondary, #f9fafb);
-          border: 1px solid var(--border-color, #e5e7eb);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f9fafb));
+          border: 1px solid var(--border-color, var(--wx-color-control-border, #e5e7eb));
           border-radius: 0.375rem;
         }
 
@@ -373,11 +373,11 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
         .waysnx-option-label {
           font-size: 0.875rem;
           font-weight: 600;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-length-value {
-          color: var(--primary-color, #3b82f6);
+          color: var(--primary-color, var(--wx-color-primary, #3b82f6));
           font-weight: 700;
           margin-left: 0.5rem;
         }
@@ -386,14 +386,14 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
           width: 100%;
           height: 0.5rem;
           cursor: pointer;
-          accent-color: var(--primary-color, #3b82f6);
+          accent-color: var(--primary-color, var(--wx-color-primary, #3b82f6));
         }
 
         .waysnx-length-bounds {
           display: flex;
           justify-content: space-between;
           font-size: 0.75rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
         }
 
         .waysnx-character-types {
@@ -421,44 +421,16 @@ export const PasswordGenerator: React.FC<PasswordGeneratorProps> = ({
           width: 1rem;
           height: 1rem;
           cursor: pointer;
-          accent-color: var(--primary-color, #3b82f6);
+          accent-color: var(--primary-color, var(--wx-color-primary, #3b82f6));
         }
 
         .waysnx-checkbox-label {
           cursor: pointer;
           user-select: none;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-password-generator {
-            background-color: var(--bg-primary-dark, #1f2937);
-            border-color: var(--border-color-dark, #374151);
-          }
 
-          .waysnx-password-output {
-            background-color: var(--bg-secondary-dark, #111827);
-            border-color: var(--border-color-dark, #374151);
-          }
-
-          .waysnx-password-text {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-generator-options {
-            background-color: var(--bg-secondary-dark, #374151);
-            border-color: var(--border-color-dark, #4b5563);
-          }
-
-          .waysnx-option-label {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-checkbox-label {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-        }
 
         /* Accessibility */
         @media (prefers-reduced-motion: reduce) {

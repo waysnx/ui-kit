@@ -219,7 +219,7 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
         .waysnx-device-description {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
           line-height: 1.5;
         }
 
@@ -228,7 +228,7 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
           flex-direction: column;
           gap: 0.75rem;
           padding: 1rem;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 0.375rem;
         }
 
@@ -236,7 +236,7 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
           margin: 0;
           font-size: 0.875rem;
           font-weight: 600;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
           text-transform: uppercase;
           letter-spacing: 0.5px;
         }
@@ -250,12 +250,12 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
 
         .waysnx-device-label {
           font-weight: 500;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           min-width: 120px;
         }
 
         .waysnx-device-value {
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
           text-align: right;
           word-break: break-word;
         }
@@ -271,15 +271,15 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
 
         .waysnx-device-warning {
           padding: 0.75rem;
-          background-color: var(--warning-bg, #fef08a);
-          border-left: 3px solid var(--warning-color, #eab308);
+          background-color: var(--warning-bg, var(--wx-color-surface-alt, #fef08a));
+          border-left: 3px solid var(--warning-color, var(--wx-color-warning, #eab308));
           border-radius: 0.25rem;
         }
 
         .waysnx-warning-text {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--warning-text, #713f12);
+          color: var(--warning-text, var(--wx-color-text, #713f12));
           line-height: 1.5;
         }
 
@@ -288,7 +288,7 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
           flex-direction: column;
           gap: 0.5rem;
           padding: 0.75rem;
-          background-color: var(--info-bg, #dbeafe);
+          background-color: var(--info-bg, var(--wx-color-surface-alt, #dbeafe));
           border-radius: 0.375rem;
         }
 
@@ -296,7 +296,7 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
           margin: 0;
           font-size: 0.75rem;
           font-weight: 600;
-          color: var(--info-text, #0c4a6e);
+          color: var(--info-text, var(--wx-color-text, #0c4a6e));
           text-transform: uppercase;
           letter-spacing: 0.5px;
         }
@@ -305,7 +305,7 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
           margin: 0;
           padding-left: 1.25rem;
           font-size: 0.75rem;
-          color: var(--info-text, #0c4a6e);
+          color: var(--info-text, var(--wx-color-text, #0c4a6e));
           line-height: 1.6;
         }
 
@@ -318,57 +318,10 @@ export const DeviceVerificationDialog: React.FC<DeviceVerificationDialogProps> =
           gap: 0.75rem;
           justify-content: flex-end;
           padding-top: 1rem;
-          border-top: 1px solid var(--border-color, #e5e7eb);
+          border-top: 1px solid var(--border-color, var(--wx-color-control-border, #e5e7eb));
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-device-description {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
 
-          .waysnx-device-info {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
-
-          .waysnx-device-info-title {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-device-label {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-
-          .waysnx-device-value {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
-
-          .waysnx-device-warning {
-            background-color: var(--warning-bg-dark, #713f12);
-            color: var(--warning-text-dark, #fef08a);
-          }
-
-          .waysnx-warning-text {
-            color: var(--warning-text-dark, #fef08a);
-          }
-
-          .waysnx-device-security-tips {
-            background-color: var(--info-bg-dark, #0c2d4a);
-            color: var(--info-text-dark, #93c5fd);
-          }
-
-          .waysnx-security-tips-title {
-            color: var(--info-text-dark, #93c5fd);
-          }
-
-          .waysnx-security-tips-list {
-            color: var(--info-text-dark, #93c5fd);
-          }
-
-          .waysnx-dialog-footer {
-            border-top-color: var(--border-color-dark, #4b5563);
-          }
-        }
       `}</style>
     </Modal>
   );

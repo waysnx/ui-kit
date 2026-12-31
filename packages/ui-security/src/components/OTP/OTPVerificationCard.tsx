@@ -218,21 +218,21 @@ export const OTPVerificationCard: React.FC<OTPVerificationCardProps> = ({
           margin: 0;
           font-size: 1.5rem;
           font-weight: 700;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-otp-card-description {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           line-height: 1.5;
         }
 
         .waysnx-otp-card-contact {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--text-primary, #1f2937);
-          background-color: var(--bg-secondary, #f3f4f6);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           padding: 0.75rem;
           border-radius: 0.375rem;
         }
@@ -257,25 +257,11 @@ export const OTPVerificationCard: React.FC<OTPVerificationCardProps> = ({
         .waysnx-otp-card-info-text {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--success-color, #22c55e);
+          color: var(--success-color, var(--wx-color-success, #22c55e));
           font-weight: 500;
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-otp-card-title {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
 
-          .waysnx-otp-card-description {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-
-          .waysnx-otp-card-contact {
-            color: var(--text-primary-dark, #f3f4f6);
-            background-color: var(--bg-secondary-dark, #374151);
-          }
-        }
 
         /* Responsive */
         @media (max-width: 480px) {

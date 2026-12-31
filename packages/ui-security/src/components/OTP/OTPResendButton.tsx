@@ -162,7 +162,7 @@ export const OTPResendButton: React.FC<OTPResendButtonProps> = ({
 
         .waysnx-countdown-text {
           font-size: 0.75rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           animation: pulse 1s ease-in-out infinite;
         }
 
@@ -175,12 +175,7 @@ export const OTPResendButton: React.FC<OTPResendButtonProps> = ({
           }
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-countdown-text {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-        }
+
 
         /* Accessibility */
         @media (prefers-reduced-motion: reduce) {

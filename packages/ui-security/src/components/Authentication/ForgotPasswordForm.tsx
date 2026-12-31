@@ -505,13 +505,13 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
           margin: 0;
           font-size: 1.25rem;
           font-weight: 600;
-          color: var(--text-primary, #1f2937);
+          color: var(--text-primary, var(--wx-color-text, #1f2937));
         }
 
         .waysnx-form-description {
           margin: 0;
           font-size: 0.875rem;
-          color: var(--text-secondary, #6b7280);
+          color: var(--text-secondary, var(--wx-color-text-muted, #6b7280));
           line-height: 1.5;
         }
 
@@ -526,14 +526,14 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
           flex-direction: column;
           gap: 0.5rem;
           padding: 0.5rem;
-          background-color: var(--bg-secondary, #f3f4f6);
+          background-color: var(--bg-secondary, var(--wx-color-surface-alt, #f3f4f6));
           border-radius: 0.375rem;
         }
 
         .waysnx-strength-bar-container {
           width: 100%;
           height: 4px;
-          background-color: var(--bg-tertiary, #e5e7eb);
+          background-color: var(--bg-tertiary, var(--wx-color-surface-hover, #e5e7eb));
           border-radius: 2px;
           overflow: hidden;
         }
@@ -555,24 +555,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
           padding-top: 0.5rem;
         }
 
-        /* Dark mode */
-        @media (prefers-color-scheme: dark) {
-          .waysnx-form-title {
-            color: var(--text-primary-dark, #f3f4f6);
-          }
 
-          .waysnx-form-description {
-            color: var(--text-secondary-dark, #9ca3af);
-          }
-
-          .waysnx-password-strength-info {
-            background-color: var(--bg-secondary-dark, #374151);
-          }
-
-          .waysnx-strength-bar-container {
-            background-color: var(--bg-tertiary-dark, #4b5563);
-          }
-        }
 
         /* Accessibility */
         @media (prefers-reduced-motion: reduce) {
