@@ -188,8 +188,27 @@ function getDefaultSanitizationConfig(): DOMPurifyConfig {
 }
 
 function sanitizeHtml(html: string, customConfig?: DOMPurifyConfig): string {
+  if (typeof document === 'undefined' || !DOMPurify.isSupported) return '';
+  // Browsers use different tags for the same editing commands. Normalize
+  // inside an inert template before applying the configured sanitizer.
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const replacements: Record<string, string> = {
+    b: 'strong', i: 'em', s: 'del', strike: 'del', div: 'p',
+  };
+  for (const node of Array.from(template.content.querySelectorAll('b,i,s,strike,div')).reverse()) {
+    const tag = replacements[node.tagName.toLowerCase()];
+    if (tag === 'p' && node.querySelector('p,div,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,figure')) {
+      node.replaceWith(...Array.from(node.childNodes));
+      continue;
+    }
+    const replacement = document.createElement(tag);
+    for (const attr of Array.from(node.attributes)) replacement.setAttribute(attr.name, attr.value);
+    replacement.append(...Array.from(node.childNodes));
+    node.replaceWith(replacement);
+  }
   const config = { ...getDefaultSanitizationConfig(), ...customConfig };
-  const result = DOMPurify.sanitize(html, config);
+  const result = DOMPurify.sanitize(template.innerHTML, config);
   return typeof result === 'string' ? result : '';
 }
 
@@ -1808,20 +1827,28 @@ export function HtmlEditor({
       let text = e.clipboardData.getData('text/plain');
 
       if (!html && text) {
+        const escapeText = (line: string) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         html = text
-          .split('\n')
-          .map((line) => `<p>${line}</p>`)
+          .split(/\r?\n/)
+          .map((line) => `<p>${escapeText(line) || '<br>'}</p>`)
           .join('');
       }
 
       if (html) {
         const sanitized = sanitizeHtml(html, sanitizationConfig);
-        document.execCommand('insertHTML', false, sanitized);
+        const template = document.createElement('template');
+        template.innerHTML = sanitized;
+        for (const link of Array.from(template.content.querySelectorAll('a'))) {
+          const href = link.getAttribute('href');
+          if (href && !validateUrl(href, supportedLinkSchemes)) link.removeAttribute('href');
+          if (link.getAttribute('target')?.toLowerCase() === '_blank') link.setAttribute('rel', 'noopener noreferrer');
+        }
+        document.execCommand('insertHTML', false, sanitizeHtml(template.innerHTML, sanitizationConfig));
       } else if (text) {
         document.execCommand('insertText', false, text);
       }
     },
-    [disabled, readOnly, sanitizationConfig]
+    [disabled, readOnly, sanitizationConfig, supportedLinkSchemes]
   );
 
   // ─────────────────────────────────────────────────────────────────────────

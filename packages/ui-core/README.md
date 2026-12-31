@@ -256,3 +256,9 @@ Navigation's existing component-specific theme variables remain available.
 `HtmlEditor` keeps its existing props and loads its implementation on demand in ESM builds. It shows a loading state and offers a retry if loading fails. With CommonJS, the implementation remains in the package bundle and is initialized on demand. Include the package stylesheet as usual. Server rendering may show the loading state until the editor is available.
 
 Telephone inputs with a string `mask` load the masking library on demand. The input is read-only while the mask loads.
+# HtmlEditor paste and formatting
+
+Browser formatting tags are normalized to `strong`, `em`, `del` and paragraph
+tags before sanitization. Plain-text paste is escaped and retains line breaks.
+Pasted links follow `supportedLinkSchemes`, and links opening a new tab receive
+`noopener noreferrer`.

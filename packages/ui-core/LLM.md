@@ -711,3 +711,8 @@ The wrapper follows the system color scheme. Use an ancestor with `data-theme="l
 | `--wx-tree-input-dark` | `#1e293b` | Search input |
 | `--wx-tree-muted-dark` | `#cbd5e1` | Search placeholder |
 | `--wx-tree-destructive-dark` | `#fca5a5` | Destructive action text and icons |
+# HtmlEditor paste safety
+
+Browser formatting tags are normalized before sanitization. Plain-text paste
+is escaped. Pasted links are checked against `supportedLinkSchemes` and
+new-tab links receive `noopener noreferrer`.
