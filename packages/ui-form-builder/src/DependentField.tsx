@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { resolveField } from './DynamicField';
-import type { FetchOptions, FormOption, JSONSchemaProperty } from './types';
+import type { FetchOptions, FormOption, FormValues, JSONSchemaProperty } from './types';
 
 export function fieldDependencies(property: JSONSchemaProperty): string[] {
   const declared = property['x-depends-on'];
@@ -9,7 +9,7 @@ export function fieldDependencies(property: JSONSchemaProperty): string[] {
   return [...new Set([...names, ...placeholders])];
 }
 
-export function dependencyUrl(url: string, data: Record<string, any>, dependencies: string[]): string {
+export function dependencyUrl(url: string, data: FormValues, dependencies: string[]): string {
   const used = new Set<string>();
   const resolved = url.replace(/\{([^{}]+)\}/g, (_, name: string) => {
     used.add(name);
@@ -20,7 +20,7 @@ export function dependencyUrl(url: string, data: Record<string, any>, dependenci
   return params.length ? resolved + (resolved.includes('?') ? '&' : '?') + params.join('&') : resolved;
 }
 
-async function fetchDefault(url: string): Promise<any[]> {
+async function fetchDefault(url: string): Promise<unknown> {
   const response = await fetch(url);
   if (!response.ok) throw new Error('Unable to load options.');
   return response.json();
@@ -32,7 +32,7 @@ export function DependentField({
   name: string;
   property: JSONSchemaProperty;
   value: any;
-  data: Record<string, any>;
+  data: FormValues;
   onChange: (value: any) => void;
   required: boolean;
   disabled: boolean;
@@ -47,7 +47,7 @@ export function DependentField({
   });
   const template = property['x-xref-url'];
   const url = ready && template ? dependencyUrl(template, data, dependencies) : undefined;
-  const cache = useMemo(() => new Map<string, Promise<any[]>>(), [fetchOptions]);
+  const cache = useMemo(() => new Map<string, Promise<unknown>>(), [fetchOptions]);
   const [result, setResult] = useState<{
     url: string; cache: typeof cache; options: FormOption[]; error?: string;
   }>();
@@ -62,12 +62,16 @@ export function DependentField({
     }
     request.then(response => {
       if (!active) return;
-      const rows = Array.isArray(response) ? response : (response as any)?.data || [];
+      const rows: unknown = Array.isArray(response) ? response
+        : response && typeof response === 'object' && 'data' in response ? response.data : [];
+      if (!Array.isArray(rows)) throw new Error('Invalid options response.');
       const id = property['x-xref-id-prop'];
       const display = property['x-xref-display-prop'];
-      const options: FormOption[] = rows.flatMap((row: any) => {
-        const value = id ? row?.[id] : row?.value;
-        const label = display ? row?.[display] : row?.label;
+      const options: FormOption[] = rows.flatMap((row: unknown) => {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) return [];
+        const record = row as FormValues;
+        const value = id ? record[id] : record.value;
+        const label = display ? record[display] : record.label;
         return (typeof value === 'string' || typeof value === 'number') && label != null
           ? [{ value, label: String(label) }] : [];
       });

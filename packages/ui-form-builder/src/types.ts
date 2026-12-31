@@ -1,6 +1,8 @@
 import React from 'react';
 
 export type OptionValue = string | number;
+/** A form record whose field values must be narrowed before use. */
+export type FormValues = Record<string, unknown>;
 
 export interface FormOption {
   label: string;
@@ -133,7 +135,7 @@ export interface JSONSchemaProperty {
 
 export interface ControlCondition {
   name: string;
-  value?: any;
+  value?: unknown;
   operator?: '==' | '!=' | '>' | '<' | '>=' | '<=' | 'notEmpty' | 'isEmpty';
 }
 

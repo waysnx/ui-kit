@@ -3,6 +3,22 @@ import type { FormLayout, JSONSchema } from './types';
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
+function validProperty(value: unknown, ancestors = new Set<object>()): boolean {
+  if (!isRecord(value) || typeof value.type !== 'string' || ancestors.has(value)) return false;
+  if (value['x-xref-url'] !== undefined && typeof value['x-xref-url'] !== 'string') return false;
+  if (value.required !== undefined && typeof value.required !== 'boolean' &&
+    !(Array.isArray(value.required) && value.required.every(name => typeof name === 'string'))) return false;
+  for (const key of ['x-show-when', 'x-disable-when', 'x-required-when']) {
+    const conditions = value[key];
+    if (conditions !== undefined && (!Array.isArray(conditions) ||
+      !conditions.every(condition => isRecord(condition) && typeof condition.name === 'string'))) return false;
+  }
+  const next = new Set(ancestors).add(value);
+  if (value.properties !== undefined && (!isRecord(value.properties) ||
+    !Object.values(value.properties).every(child => validProperty(child, next)))) return false;
+  return value.items === undefined || validProperty(value.items, next);
+}
+
 function validLayout(value: unknown): boolean {
   return isRecord(value) && Array.isArray(value.rows) && value.rows.every(row =>
     isRecord(row) && Array.isArray(row.cells) && row.cells.every(cell =>
@@ -21,7 +37,7 @@ export function parseFormConfig(schemaInput: unknown, layoutInput: unknown):
     return { error: 'Invalid form schema JSON.' };
   }
   if (!isRecord(schema) || schema.type !== 'object' || !isRecord(schema.properties) ||
-    !Object.values(schema.properties).every(property => isRecord(property) && typeof property.type === 'string') ||
+    !Object.values(schema.properties).every(property => validProperty(property)) ||
     (schema.required !== undefined && (!Array.isArray(schema.required) ||
       !schema.required.every(name => typeof name === 'string')))) {
     return { error: 'Invalid form schema. Expected an object schema with properties.' };

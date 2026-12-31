@@ -1,4 +1,4 @@
-import type { JSONSchema, JSONSchemaProperty } from './types';
+import type { FormValues, JSONSchema, JSONSchemaProperty } from './types';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 const localDate = (date: Date) =>
@@ -27,7 +27,7 @@ export function pickerDate(value: unknown): Date | null {
 }
 
 /** Serialize dates for submission and retain JSON value types and array entries. */
-export function formatFormData(data: Record<string, any>, schema: JSONSchema): Record<string, any> {
+export function formatFormData(data: FormValues, schema: JSONSchema): FormValues {
   const formatted = { ...data };
   for (const [key, value] of Object.entries(data)) {
     const prop = schema.properties[key];
@@ -37,13 +37,17 @@ export function formatFormData(data: Record<string, any>, schema: JSONSchema): R
   return formatted;
 }
 
-function formatValue(value: any, prop: JSONSchemaProperty): any {
-    if (prop.type === 'object' && prop.properties && value && typeof value === 'object' && !Array.isArray(value)) {
+function isRecord(value: unknown): value is FormValues {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function formatValue(value: unknown, prop: JSONSchemaProperty): unknown {
+    if (prop.type === 'object' && prop.properties && isRecord(value)) {
       return formatFormData(value, { type: 'object', properties: prop.properties });
     }
     if (prop.type === 'array' && prop.items?.type === 'object' && prop.items.properties && Array.isArray(value)) {
       const properties = prop.items.properties;
-      return value.map(item => item && typeof item === 'object'
+      return value.map(item => isRecord(item)
         ? formatFormData(item, { type: 'object', properties }) : item);
     }
     if (value instanceof Date && !Number.isNaN(value.getTime())) {

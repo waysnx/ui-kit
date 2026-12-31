@@ -401,3 +401,19 @@ and form buttons wrap when space is limited.
 
 See the Column Layout and Nested Grid Layout DynamicForm stories to
 preview the layout at different viewport widths.
+
+## DynamicForm value types
+
+The package exports `FormValues` for records whose values are `unknown`.
+Consumers can narrow values before reading them:
+
+```ts
+import type { FormValues } from '@waysnx/ui-form-builder';
+
+function readName(values: FormValues): string {
+  return typeof values.name === 'string' ? values.name : '';
+}
+```
+
+Existing DynamicForm callbacks retain their current types for compatibility.
+Nested schema and condition structures are checked when the form is parsed.

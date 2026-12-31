@@ -1,10 +1,10 @@
-import type { ControlCondition } from './types';
+import type { ControlCondition, FormValues } from './types';
 
 // Prefer exact field names for compatibility with schemas containing dots.
-export function getFieldValue(data: Record<string, any>, name: string): any {
+export function getFieldValue(data: FormValues, name: string): unknown {
   if (Object.prototype.hasOwnProperty.call(data, name)) return data[name];
-  return name.split('.').reduce((value, part) =>
-    value != null && typeof value === 'object' ? value[part] : undefined, data as any);
+  return name.split('.').reduce<unknown>((value, part) =>
+    value != null && typeof value === 'object' ? (value as FormValues)[part] : undefined, data);
 }
 
 /**
@@ -13,7 +13,7 @@ export function getFieldValue(data: Record<string, any>, name: string): any {
  */
 export function evaluateCondition(
   condition: ControlCondition,
-  fieldValue: any,
+  fieldValue: unknown,
 ): boolean {
   const { value: expectedValue, operator = '==' } = condition;
 
@@ -82,7 +82,7 @@ export function evaluateCondition(
  */
 export function evaluateConditions(
   conditions: ControlCondition[],
-  formData: Record<string, any>,
+  formData: FormValues,
 ): boolean {
   if (!conditions || conditions.length === 0) return false;
 
@@ -98,7 +98,7 @@ export function evaluateConditions(
  */
 export function shouldShowField(
   conditions: ControlCondition[] | undefined,
-  formData: Record<string, any>,
+  formData: FormValues,
 ): boolean {
   if (!conditions || conditions.length === 0) return true;
 
@@ -115,7 +115,7 @@ export function shouldShowField(
  */
 export function shouldDisableField(
   conditions: ControlCondition[] | undefined,
-  formData: Record<string, any>,
+  formData: FormValues,
 ): boolean {
   if (!conditions || conditions.length === 0) return false;
 
@@ -129,7 +129,7 @@ export function shouldDisableField(
  */
 export function shouldRequireField(
   conditions: ControlCondition[] | undefined,
-  formData: Record<string, any>,
+  formData: FormValues,
   originalRequired: boolean,
 ): boolean {
   if (!conditions || conditions.length === 0) return originalRequired;

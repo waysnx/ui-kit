@@ -27,3 +27,12 @@ it('reports invalid JSON returned by a custom loader', async () => {
   render(<DynamicForm formLayoutId="invalid" loadFormLayout={loadFormLayout} />);
   expect((await screen.findByRole('alert')).textContent).toContain('schema JSON');
 });
+
+it('rejects malformed nested schemas and condition definitions', () => {
+  const { rerender } = render(<DynamicForm schema={'{"type":"object","properties":{"address":{"type":"object","properties":{"street":null}}}}'} />);
+  expect(screen.getByRole('alert').textContent).toContain('Invalid form schema');
+  rerender(<DynamicForm schema={'{"type":"object","properties":{"name":{"type":"string","x-show-when":[null]}}}'} />);
+  expect(screen.getByRole('alert').textContent).toContain('Invalid form schema');
+  rerender(<DynamicForm schema={'{"type":"object","properties":{"tags":{"type":"array","items":null}}}'} />);
+  expect(screen.getByRole('alert').textContent).toContain('Invalid form schema');
+});
