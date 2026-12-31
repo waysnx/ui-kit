@@ -36,3 +36,16 @@ it('rejects malformed nested schemas and condition definitions', () => {
   rerender(<DynamicForm schema={'{"type":"object","properties":{"tags":{"type":"array","items":null}}}'} />);
   expect(screen.getByRole('alert').textContent).toContain('Invalid form schema');
 });
+
+it('rejects malformed dependency declarations before rendering', () => {
+  const { rerender } = render(<DynamicForm schema={
+    '{"type":"object","properties":{"city":{"type":"string","x-depends-on":42}}}'
+  } />);
+  expect(screen.getByRole('alert').textContent).toContain('city');
+  rerender(<DynamicForm schema={
+    '{"type":"object","properties":{"city":{"type":"string","x-depends-on":["country",null]}}}'
+  } />);
+  expect(screen.getByRole('alert').textContent).toContain('city');
+  rerender(<DynamicForm schema={schema} />);
+  expect(screen.getByRole('textbox', { name: 'Name' })).toBeTruthy();
+});

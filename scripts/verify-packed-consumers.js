@@ -65,6 +65,8 @@ try {
     import { createElement } from 'react';
     import { renderToString } from 'react-dom/server';
     import { Button, Grid, DataGrid } from '@waysnx/ui-kit';
+    import { Select } from '@waysnx/ui-core';
+    import { Alert } from '@waysnx/ui-feedback';
     const require = createRequire(import.meta.url);
     const cjs = require('@waysnx/ui-kit');
     // ESM and CommonJS can instantiate separate copies of the modules.
@@ -74,6 +76,14 @@ try {
     assert.notEqual(Grid, DataGrid);
     assert.ok(require.resolve('@waysnx/ui-kit/styles.css'));
     assert.ok(renderToString(createElement(Button, null, 'Save')).includes('Save'));
+    const { TranslationProvider } = require('@waysnx/ui-i18n');
+    for (const [placeholder, close] of [['Choisir', 'Fermer'], ['Wählen', 'Schließen']]) {
+      const html = renderToString(createElement(TranslationProvider, {
+        messages: { 'select.placeholder': placeholder, 'alert.close': close }
+      }, createElement('div', null, createElement(Select, { options: [] }),
+        createElement(Alert, { message: 'Notice' }))));
+      assert.ok(html.includes(placeholder) && html.includes(close), 'Packed translation context mismatch');
+    }
     for (const name of ${JSON.stringify([...tarballs.keys()])}) {
       assert.ok(await import(name), name);
     }

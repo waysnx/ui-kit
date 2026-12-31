@@ -26,6 +26,20 @@ export function pickerDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** Validate stored values using the same calendar interpretation as the pickers. */
+export function isValidDateValue(value: unknown, format: string): boolean {
+  if (value instanceof Date) return !Number.isNaN(value.getTime());
+  if (typeof value !== 'string') return false;
+  if (format === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(value) && !!pickerDate(value);
+  if (format === 'time') return /^\d{2}:\d{2}(?::\d{2})?$/.test(value) && !!pickerDate(value);
+  if (format === 'date-time') {
+    const parts = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(value);
+    return !!parts && !!pickerDate(parts[1]) && +parts[2] < 24 && +parts[3] < 60 &&
+      +(parts[4] || 0) < 60 && !Number.isNaN(new Date(value).getTime());
+  }
+  return false;
+}
+
 /** Serialize dates for submission and retain JSON value types and array entries. */
 export function formatFormData(data: FormValues, schema: JSONSchema): FormValues {
   const formatted = { ...data };

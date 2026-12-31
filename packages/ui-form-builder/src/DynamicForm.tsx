@@ -1,5 +1,8 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
-import { Button, useTranslation } from '@waysnx/ui-core';
+import {
+  Button, useTranslation, validateRequired, validateEmail, validatePattern,
+  validateMinLength, validateMaxLength, validateMin, validateMax,
+} from '@waysnx/ui-core';
 import type {
   JSONSchema,
   JSONSchemaProperty,
@@ -17,7 +20,7 @@ import { resolveField } from './DynamicField';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import { FORM_BUILDER_API_URL } from './config';
 import './DynamicForm.css';
-import { formatFormData } from './valueFormatting';
+import { formatFormData, isValidDateValue } from './valueFormatting';
 import { parseFormConfig } from './parseFormConfig';
 import { DependentField, fieldDependencies } from './DependentField';
 import { createEmptyItem } from './FormArray';
@@ -189,10 +192,7 @@ function createDefaultLayout(schema: JSONSchema): FormLayout {
 }
 
 function isEmpty(val: any): boolean {
-  if (val === undefined || val === null || val === '') return true;
-  if (Array.isArray(val) && val.length === 0) return true;
-  if (typeof val === 'string' && val.trim() === '') return true;
-  return false;
+  return !validateRequired(val).isValid;
 }
 
 // Treat equivalent JSON records as the same baseline when a parent recreates them.
@@ -502,18 +502,21 @@ function DynamicFormInner({
           const number = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
           if (!Number.isFinite(number) || (prop.type === 'integer' && !Number.isInteger(number))) key = 'number';
         }
-        if (prop.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) key = 'email';
+        if (!key && prop.format === 'email' && !validateEmail(text).isValid) key = 'email';
+        if (!key && prop.format && ['date', 'date-time', 'time'].includes(prop.format) &&
+          !isValidDateValue(value, prop.format)) key = 'date';
         if (!key && prop.pattern) {
-          try { if (!new RegExp(prop.pattern).test(text)) key = 'pattern'; } catch { /* Ignore invalid schema patterns. */ }
+          try { if (!validatePattern(text, prop.pattern).isValid) key = 'pattern'; } catch { key = 'pattern'; }
         }
-        if (!key && prop.minLength !== undefined && text.length < prop.minLength) { key = 'minLength'; params = { min: prop.minLength }; }
-        if (!key && prop.maxLength !== undefined && text.length > prop.maxLength) { key = 'maxLength'; params = { max: prop.maxLength }; }
-        if (!key && prop.minimum !== undefined && Number(value) < prop.minimum) { key = 'min'; params = { min: prop.minimum }; }
-        if (!key && prop.maximum !== undefined && Number(value) > prop.maximum) { key = 'max'; params = { max: prop.maximum }; }
+        if (!key && prop.minLength !== undefined && !validateMinLength(text, prop.minLength).isValid) { key = 'minLength'; params = { min: prop.minLength }; }
+        if (!key && prop.maxLength !== undefined && !validateMaxLength(text, prop.maxLength).isValid) { key = 'maxLength'; params = { max: prop.maxLength }; }
+        if (!key && prop.minimum !== undefined && !validateMin(Number(value), prop.minimum).isValid) { key = 'min'; params = { min: prop.minimum }; }
+        if (!key && prop.maximum !== undefined && !validateMax(Number(value), prop.maximum).isValid) { key = 'max'; params = { max: prop.maximum }; }
       }
       if (key) {
         const message = translations?.[name]?.validation?.[key] || prop['x-error-message'] ||
-          (key === 'number' ? 'Enter a valid number.' : t(('validation.' + key) as Parameters<typeof t>[0], params));
+          (key === 'number' ? 'Enter a valid number.' : key === 'date' ? 'Enter a valid date or time.' :
+            t(('validation.' + key) as Parameters<typeof t>[0], params));
         const label = translations?.[name]?.label || prop.title || name;
         errors.push({ fieldName: name, message: label + ' - ' + message, detail: message });
       }

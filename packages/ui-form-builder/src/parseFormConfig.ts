@@ -6,6 +6,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 function validProperty(value: unknown, ancestors = new Set<object>()): boolean {
   if (!isRecord(value) || typeof value.type !== 'string' || ancestors.has(value)) return false;
   if (value['x-xref-url'] !== undefined && typeof value['x-xref-url'] !== 'string') return false;
+  const dependencies = value['x-depends-on'];
+  if (dependencies !== undefined && typeof dependencies !== 'string' &&
+    !(Array.isArray(dependencies) && dependencies.every(name => typeof name === 'string'))) return false;
   if (value.required !== undefined && typeof value.required !== 'boolean' &&
     !(Array.isArray(value.required) && value.required.every(name => typeof name === 'string'))) return false;
   for (const key of ['x-show-when', 'x-disable-when', 'x-required-when']) {

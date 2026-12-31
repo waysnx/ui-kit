@@ -26,9 +26,13 @@ interface TranslationContextType {
 const contextKey = Symbol.for('@waysnx/ui-i18n/TranslationContext/v1');
 const registry = globalThis as typeof globalThis & {
   [contextKey]?: React.Context<TranslationContextType | null>;
-  process?: { env?: { NODE_ENV?: string } };
 };
-const development = registry.process?.env?.NODE_ENV === 'development';
+declare const process: { env: { NODE_ENV?: string } };
+// Bundlers replace this expression in browser builds. Raw browsers may lack process.
+const development = (() => {
+  try { return process.env.NODE_ENV === 'development'; }
+  catch { return false; }
+})();
 if (development && registry[contextKey]) {
   console.warn('[WaysNX] Multiple ui-i18n entries loaded. Check your dependencies and module formats.');
 }

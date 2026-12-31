@@ -1,9 +1,11 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import { DynamicForm } from '../../ui-form-builder/src/DynamicForm';
 import { DEFAULT_LAYOUT_SETTINGS } from '../../ui-form-builder/src/types';
-import { formatFormData, pickerDate } from '../../ui-form-builder/src/valueFormatting';
+import { formatFormData, pickerDate, isValidDateValue } from '../../ui-form-builder/src/valueFormatting';
+
+afterEach(cleanup);
 
 it('serializes picker values and preserves arrays and numeric values', () => {
   const date = new Date(2026, 11, 30, 14, 5, 9);
@@ -56,4 +58,20 @@ it('blocks invalid numeric values from submission', () => {
   fireEvent.submit(container.querySelector('form')!);
   expect(submit).not.toHaveBeenCalled();
   expect(screen.getByRole('alert').textContent).toContain('Enter a valid number.');
+});
+
+it('rejects invalid stored dates and times before submission', () => {
+  expect(isValidDateValue('2026-02-30', 'date')).toBe(false);
+  expect(isValidDateValue('2028-02-29', 'date')).toBe(true);
+  expect(isValidDateValue('2026-02-30T12:30:00Z', 'date-time')).toBe(false);
+  expect(isValidDateValue('2026-12-31T12:30:00Z', 'date-time')).toBe(true);
+  expect(isValidDateValue('25:00', 'time')).toBe(false);
+  expect(isValidDateValue('14:05:09', 'time')).toBe(true);
+  const submit = vi.fn();
+  const { container } = render(<DynamicForm schema={{ type: 'object', properties: {
+    day: { type: 'string', title: 'Day', format: 'date' },
+  } }} formData={{ day: '2026-02-30' }} onSubmit={submit} />);
+  fireEvent.submit(container.querySelector('form')!);
+  expect(submit).not.toHaveBeenCalled();
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain('valid date');
 });

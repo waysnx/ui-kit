@@ -259,6 +259,8 @@ calendar format. Date-time pickers submit selected dates as UTC ISO 8601
 strings. Time pickers submit local `HH:mm:ss` values. Date-range picker
 selections submit a pair of local date strings or nulls. Display formats
 configured through `x-date-format` and `x-time-format` affect the controls.
+Invalid stored date, date-time and time values block submission and show a
+field error. Required fields treat whitespace-only strings as empty.
 # Custom DynamicForm layout loading
 
 Pass a stable `loadFormLayout` function to load a layout from your own service.

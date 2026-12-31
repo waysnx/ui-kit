@@ -13,7 +13,7 @@ export interface ValidationResult {
  * Validate required field
  */
 export function validateRequired(value: any, message = 'This field is required'): ValidationResult {
-  const isEmpty = value === null || value === undefined || value === '' || 
+  const isEmpty = value === null || value === undefined || (typeof value === 'string' && value.trim() === '') ||
                   (Array.isArray(value) && value.length === 0);
   
   return {

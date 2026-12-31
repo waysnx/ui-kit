@@ -3,6 +3,20 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { DynamicForm, type DynamicFormProps } from '../../ui-form-builder/src/DynamicForm';
 import { DEFAULT_LAYOUT_SETTINGS } from '../../ui-form-builder/src/types';
+import { validateRequired } from '../src/utils/validation';
+
+it('treats whitespace as empty in both shared and form validation', () => {
+  expect(validateRequired('   ').isValid).toBe(false);
+  expect(validateRequired(0).isValid).toBe(true);
+  expect(validateRequired(false).isValid).toBe(true);
+  const submit = vi.fn();
+  const { container } = render(<DynamicForm schema={{
+    type: 'object', properties: { name: { type: 'string', title: 'Name' } }, required: ['name'],
+  }} formData={{ name: '   ' }} onSubmit={submit} />);
+  fireEvent.submit(container.querySelector('form')!);
+  expect(submit).not.toHaveBeenCalled();
+  expect(container.querySelector('[role="alert"]')).toBeTruthy();
+});
 
 it('uses the same rules for blur, API validation and submission', () => {
   const submit = vi.fn();
