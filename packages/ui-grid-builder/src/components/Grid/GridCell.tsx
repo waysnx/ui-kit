@@ -1,60 +1,16 @@
 import React from 'react';
 import type { GridColumn } from '../../types';
 
-const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const MONTH_LONG  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const DAY_SHORT   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const DAY_LONG    = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-
-function formatDate(value: any, dateFormat?: string): string {
-  if (!value) return '';
-  try {
-    const d = value instanceof Date ? value : new Date(value);
-    if (isNaN(d.getTime())) return String(value);
-    if (dateFormat) {
-      const h24 = d.getHours();
-      const h12 = h24 % 12 || 12;
-      const ampm = h24 < 12 ? 'AM' : 'PM';
-      return dateFormat
-        // Year — longest first
-        .replace('yyyy', String(d.getFullYear()))
-        .replace('yy', String(d.getFullYear()).slice(-2))
-        // Day name — longest first
-        .replace('EEEE', DAY_LONG[d.getDay()])
-        .replace('EEE', DAY_SHORT[d.getDay()])
-        // Month name — longest first
-        .replace('MMMM', MONTH_LONG[d.getMonth()])
-        .replace('MMM', MONTH_SHORT[d.getMonth()])
-        // Month number — padded before unpadded
-        .replace('MM', String(d.getMonth() + 1).padStart(2, '0'))
-        .replace('M', String(d.getMonth() + 1))
-        // Day number — padded before unpadded
-        .replace('dd', String(d.getDate()).padStart(2, '0'))
-        .replace('d', String(d.getDate()))
-        // Hours — 24h padded, 12h padded, 12h unpadded
-        .replace('HH', String(h24).padStart(2, '0'))
-        .replace('hh', String(h12).padStart(2, '0'))
-        .replace('h', String(h12))
-        // Minutes & seconds
-        .replace('mm', String(d.getMinutes()).padStart(2, '0'))
-        .replace('ss', String(d.getSeconds()).padStart(2, '0'))
-        // AM/PM
-        .replace('aa', ampm)
-        .replace('a', ampm);
-    }
-    return d.toLocaleDateString();
-  } catch {
-    return String(value);
-  }
-}
+import { formatGridDate } from './formatGridDate';
 
 interface GridCellProps {
+  locale?: string;
   value: any;
   col: GridColumn;
   row: Record<string, any>;
 }
 
-export function GridCell({ value, col, row }: GridCellProps): React.ReactElement {
+export function GridCell({ value, col, row, locale = 'en' }: GridCellProps): React.ReactElement {
   if (col.render) return <>{col.render(value, row)}</>;
 
   switch (col.type) {
@@ -78,7 +34,7 @@ export function GridCell({ value, col, row }: GridCellProps): React.ReactElement
 
     case 'currency': {      if (value === null || value === undefined) return <span />;
       const decimals = col.decimals ?? 2;
-      const formatted = Number(value).toLocaleString(undefined, {
+      const formatted = Number(value).toLocaleString(locale, {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
       });
@@ -104,7 +60,7 @@ export function GridCell({ value, col, row }: GridCellProps): React.ReactElement
     }
 
     case 'date':
-      return <span>{formatDate(value, col.dateFormat)}</span>;
+      return <span>{formatGridDate(value, locale, col.dateFormat, col.dateTimeOptions)}</span>;
 
     case 'boolean':
       return (
@@ -119,7 +75,7 @@ export function GridCell({ value, col, row }: GridCellProps): React.ReactElement
         : <span />;
 
     case 'number':
-      return <span>{value !== null && value !== undefined ? Number(value).toLocaleString() : ''}</span>;
+      return <span>{value !== null && value !== undefined ? Number(value).toLocaleString(locale) : ''}</span>;
 
     default:
       return <span>{value !== null && value !== undefined ? String(value) : ''}</span>;

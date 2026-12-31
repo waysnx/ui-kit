@@ -191,3 +191,10 @@ The Grid component uses the following translation keys internally via `useTransl
 | `grid.totalRecords` | "Total Records:" | Toolbar record count |
 | `grid.columns` | "Columns" | Column toggle button + dropdown title |
 | `grid.actions` | "Actions" | Row actions column header (override per-grid with `actionsColumnTitle` prop) |
+# Locale and controlled Grid queries
+
+- `locale` overrides the translation provider locale for cell formatting.
+- Date columns support `dateTimeOptions` and existing `dateFormat` tokens.
+- ISO date-only strings retain their calendar date across time zones.
+- Apply `onQueryChange` to the controlled `query` prop. Sortable headers expose
+  native buttons and `aria-sort`.

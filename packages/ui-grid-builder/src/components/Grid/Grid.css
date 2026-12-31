@@ -71,6 +71,21 @@
 .wx-grid-th-sortable:hover { background: color-mix(in srgb, var(--wx-color-overlay-ink, #000) 10%, transparent); }
 .wx-grid-th-inner { display: flex; align-items: center; gap: 6px; }
 .wx-grid-sort-icon { font-size: var(--wx-font-size-xs, 12px); opacity: 0.8; }
+.wx-grid-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.wx-grid-sort-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 
 /* ── Filter row ── */
 .wx-grid-filter-row th {

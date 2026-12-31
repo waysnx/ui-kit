@@ -22,6 +22,8 @@ export interface GridColumn {
   filterable?: boolean;
   visible?: boolean;
   dateFormat?: string;
+  /** Intl options used for date columns when dateFormat is omitted. */
+  dateTimeOptions?: Intl.DateTimeFormatOptions;
   /** Currency symbol e.g. '$', '€', '£' (used with type: 'currency') */
   currencySymbol?: string;
   /** Currency symbol position (default: 'start') */
@@ -72,6 +74,8 @@ export type GridDataLoader = (
 
 export interface GridProps {
   title?: string;
+  /** BCP 47 locale for dates and numbers. Defaults to the translation provider locale. */
+  locale?: string;
   data?: Record<string, any>[];
   columns: GridColumn[];
   pageSize?: number;

@@ -16,10 +16,13 @@ export function useGridQuery({ query, onQueryChange, onPageFetch, pageSize }: Pi
   const ref = useRef(current);
   ref.current = current;
   const update = (next: GridQuery, paginationChanged = false) => {
-    ref.current = next;
-    if (!query) setLocal(next);
+    const previousPageIndex = ref.current.pagination.pageIndex;
+    if (!query) {
+      ref.current = next;
+      setLocal(next);
+    }
     onQueryChange?.(next);
-    if (paginationChanged) onPageFetch?.(next.pagination);
+    if (paginationChanged || previousPageIndex !== next.pagination.pageIndex) onPageFetch?.(next.pagination);
   };
   const changeSorting: OnChangeFn<GridQuery['sorting']> = updater => {
     const prev = ref.current;

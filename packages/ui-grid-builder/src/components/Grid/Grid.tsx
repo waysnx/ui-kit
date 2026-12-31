@@ -96,6 +96,7 @@ function FilterDropdown({
 
 export function Grid({
   title,
+  locale: localeOverride,
   data,
   columns: colDefs,
   pageSize: initialPageSize = 10,
@@ -125,7 +126,8 @@ export function Grid({
   actionsColumnTitle,
   testId,
 }: GridProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const gridLocale = localeOverride ?? locale;
   const gridQuery = useGridQuery({ query, onQueryChange, onPageFetch: serverSide ? onPageFetch : undefined, pageSize: initialPageSize });
   const { current } = gridQuery;
   const remote = useGridData(current, serverSide ? loadData : undefined, data);
@@ -197,7 +199,7 @@ export function Grid({
       filterFn: customFilterFn,
       meta: { align: col.align || 'left', cssWidth: col.width },
       cell: ({ getValue, row }: any) => (
-        <GridCell value={getValue()} col={col} row={row.original} />
+        <GridCell value={getValue()} col={col} row={row.original} locale={gridLocale} />
       ),
     }));
     cols.push(...dataCols);
@@ -216,7 +218,7 @@ export function Grid({
       });
     }
     return cols;
-  }, [colDefs, actions, showRowSelection, selectionMode, actionsAsMenu, actionsColumnTitle, t]);
+  }, [colDefs, actions, showRowSelection, selectionMode, actionsAsMenu, actionsColumnTitle, t, gridLocale]);
 
   const table = useReactTable({
     data: rows,
@@ -309,27 +311,25 @@ export function Grid({
                         position: 'relative',
                       }}
                       onClick={header.column.getToggleSortingHandler()}
-                      tabIndex={header.column.getCanSort() ? 0 : undefined}
+                      scope="col"
                       aria-sort={header.column.getCanSort()
                         ? header.column.getIsSorted() === 'asc' ? 'ascending'
                           : header.column.getIsSorted() === 'desc' ? 'descending' : 'none'
                         : undefined}
-                      onKeyDown={event => {
-                        if (event.target === event.currentTarget && header.column.getCanSort() &&
-                          (event.key === 'Enter' || event.key === ' ')) {
-                          event.preventDefault();
-                          header.column.toggleSorting();
-                        }
-                      }}
                     >
                       <div className="wx-grid-th-inner">
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {header.column.getCanSort() && (
-                          <span className="wx-grid-sort-icon">
+                        {header.column.getCanSort() ? (
+                          <button type="button" className="wx-grid-sort-button" onClick={event => {
+                            event.stopPropagation();
+                            header.column.getToggleSortingHandler()?.(event);
+                          }}>
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                          <span className="wx-grid-sort-icon" aria-hidden="true">
                             {header.column.getIsSorted() === 'asc' ? '▲'
                               : header.column.getIsSorted() === 'desc' ? '▼' : '⇅'}
                           </span>
-                        )}
+                          </button>
+                        ) : flexRender(header.column.columnDef.header, header.getContext())}
                         {header.column.getCanFilter() && showColumnFilter && (
                           <button
                             className={`wx-grid-filter-icon-btn ${isFiltered ? 'wx-grid-filter-icon-btn--active' : ''}`}

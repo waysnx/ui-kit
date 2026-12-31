@@ -97,3 +97,14 @@ Local grids retain their existing client-side sorting and filtering.
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
+# Grid locale and sorting
+
+Date and number cells use the translation provider's locale by default. Set
+the Grid `locale` prop to override it. Date columns accept `dateTimeOptions`
+for Intl formatting when `dateFormat` is omitted. Existing format tokens are
+supported, including localized month and weekday names. ISO date-only strings
+are treated as calendar dates in every time zone.
+
+Sortable headers contain keyboard-accessible buttons and expose `aria-sort`.
+For controlled queries, apply the next value from `onQueryChange` to update
+the Grid. Sorting and filtering reset the page index to zero.
