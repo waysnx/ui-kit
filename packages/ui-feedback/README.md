@@ -118,3 +118,5 @@ export function Example() {
 Full component and API reference: https://uikit.waysnx.tech
 
 Drawer uses the shared ConfiguredDrawer implementation. The existing open, size and closeOnBackdrop props remain supported.
+
+Modal and Drawer share focus management and scroll locking. Nested overlays retain the body scroll lock until the last locking overlay closes. Escape applies to the topmost overlay.

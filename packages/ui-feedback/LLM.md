@@ -160,3 +160,5 @@ Feedback components use the following translation keys internally via `useTransl
 | `toast.infoNotification` | "Info notification" | Toast info aria-label |
 | `toast.warningNotification` | "Warning notification" | Toast warning aria-label |
 | `drawer.close` | "Close drawer" | Drawer close button aria-label |
+
+Modal and Drawer share focus management and scroll locking. Nested overlays retain the body scroll lock until the last locking overlay closes. Escape applies to the topmost overlay.

@@ -3,8 +3,9 @@
  * Drawer component for slide-out side panels
  */
 
-import React, { useState, useCallback, useRef, useEffect, forwardRef, ReactNode, useId } from 'react';
+import React, { useCallback, useRef, useEffect, useImperativeHandle, forwardRef, ReactNode, useId } from 'react';
 import './Drawer.navigation.css';
+import { lockBodyScroll, registerOverlay } from '../../internal/overlayManager';
 
 /**
  * Drawer component props
@@ -173,51 +174,17 @@ export const ConfiguredDrawer = forwardRef<HTMLDivElement, ConfiguredDrawerProps
   ) => {
     const titleId = useId();
     const drawerRef = useRef<HTMLDivElement>(null);
-    const [isAnimating, setIsAnimating] = useState(false);
+    const options = useRef({ onClose, closeOnEscape });
+    options.current = { onClose, closeOnEscape };
+    useImperativeHandle(ref, () => drawerRef.current!, [isOpen]);
 
-    // Lock body scroll when drawer is open
     useEffect(() => {
-      if (lockScroll && isOpen) {
-        const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-        document.body.style.overflow = 'hidden';
-        document.body.style.paddingRight = `${scrollbarWidth}px`;
-
-        return () => {
-          document.body.style.overflow = '';
-          document.body.style.paddingRight = '';
-        };
-      }
+      if (isOpen && lockScroll) return lockBodyScroll();
     }, [isOpen, lockScroll]);
 
-    // Handle animation timing
     useEffect(() => {
-      if (isOpen) {
-        setIsAnimating(true);
-      }
+      if (isOpen && drawerRef.current) return registerOverlay(drawerRef.current, options, false);
     }, [isOpen]);
-
-    const handleAnimationEnd = useCallback(() => {
-      if (!isOpen) {
-        setIsAnimating(false);
-      }
-    }, [isOpen]);
-
-    // Handle Escape key
-    useEffect(() => {
-      if (!closeOnEscape || !isOpen) return;
-
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onClose?.();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => {
-        document.removeEventListener('keydown', handleKeyDown);
-      };
-    }, [closeOnEscape, isOpen, onClose]);
 
     // Handle backdrop click
     const handleBackdropClick = useCallback(
@@ -258,7 +225,7 @@ export const ConfiguredDrawer = forwardRef<HTMLDivElement, ConfiguredDrawerProps
         )}
 
         <div
-          ref={ref || drawerRef}
+          ref={drawerRef}
           className={appearance === "feedback" ? "wx-drawer wx-drawer-" + position + " " + className : "nav-drawer nav-drawer--" + position + " " + (resizable ? "nav-drawer--resizable " : "") + "nav-component " + className}
           style={{
             ...style,
@@ -271,12 +238,10 @@ export const ConfiguredDrawer = forwardRef<HTMLDivElement, ConfiguredDrawerProps
           }}
           data-testid={testId}
           role="dialog"
-          aria-modal="true"
           tabIndex={-1}
           aria-labelledby={title && !header ? titleId : undefined}
           aria-label={ariaLabel || (!title || header ? "Drawer" : undefined)}
           aria-description={ariaDescription}
-          onAnimationEnd={handleAnimationEnd}
         >
           {/* Header */}
           {(title || header || showCloseButton) && (
