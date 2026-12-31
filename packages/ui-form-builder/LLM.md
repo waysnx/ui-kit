@@ -568,3 +568,9 @@ String icons render as text. For React icons, custom rendering, row action callb
 - `onFormReady` exposes synchronous `validate()` for schema and external
   errors, and `validateAsync()` for all validation.
 - Pending validation is aborted when the draft changes, resets or unmounts.
+# Form state
+
+- `onStateChange` receives `{ isDirty, dirtyFields, touchedFields }`.
+- `getState()` on the form handle returns the latest rendered state.
+- Dirty keys are top-level fields compared with the record baseline.
+- Touched keys are field paths marked on blur. Reset and record replacement clear them.

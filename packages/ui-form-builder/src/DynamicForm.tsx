@@ -74,6 +74,14 @@ export interface DynamicFormApi<T extends object = Record<string, any>> {
   validate: () => boolean;
   /** Includes custom and asynchronous validators. */
   validateAsync: () => Promise<boolean>;
+  getState: () => DynamicFormState;
+}
+export interface DynamicFormState {
+  isDirty: boolean;
+  /** Top-level fields whose current values differ from the reset baseline. */
+  dirtyFields: Record<string, boolean>;
+  /** Field paths that have been visited and blurred. */
+  touchedFields: Record<string, boolean>;
 }
 function externalValidation(errors?: FormValidationErrors) {
   return Object.entries(errors || {}).filter(([, message]) => !!message).map(([fieldName, detail]) => ({
@@ -110,6 +118,8 @@ export interface DynamicFormProps<T extends object = Record<string, any>> {
   validators?: FormValidator<T>[];
   /** Server or application errors, keyed by field path. Block submission while present. */
   errors?: FormValidationErrors;
+  /** Called when dirty or touched state changes. */
+  onStateChange?: (state: DynamicFormState) => void;
   onBtnClick?: (buttonName: string) => void;
   /** Explicit handlers for x-button-action. Unknown actions are disabled. */
   actions?: Record<string, FormAction<FormDraft<T>>>;
@@ -260,6 +270,7 @@ function DynamicFormInternal({
   onSubmit,
   validators,
   errors: externalErrors,
+  onStateChange,
   onBtnClick,
   actions,
   onFieldChange,
@@ -340,6 +351,7 @@ function DynamicFormInternal({
     onSubmit={onSubmit}
     validators={validators}
     errors={externalErrors}
+    onStateChange={onStateChange}
     onBtnClick={onBtnClick}
     actions={actions}
     onFieldChange={onFieldChange}
@@ -360,6 +372,7 @@ function DynamicFormInner({
   onSubmit,
   validators,
   errors: externalErrors,
+  onStateChange,
   onBtnClick,
   actions,
   onFieldChange,
@@ -377,6 +390,7 @@ function DynamicFormInner({
   onSubmit?: (data: Record<string, any>) => void;
   validators?: FormValidator[];
   errors?: FormValidationErrors;
+  onStateChange?: (state: DynamicFormState) => void;
   onBtnClick?: (buttonName: string) => void;
   actions?: Record<string, FormAction>;
   onFieldChange?: (name: string, value: any, formData: Record<string, any>) => void;
@@ -412,6 +426,21 @@ function DynamicFormInner({
     () => initialData || createInitialData(schema),
   );
   const dataRef = useRef(formData);
+  const baselineRef = useRef(formData);
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
+  const formState = useMemo<DynamicFormState>(() => {
+    const dirtyFields: Record<string, boolean> = {};
+    const baseline = baselineRef.current;
+    for (const key of new Set([...Object.keys(baseline), ...Object.keys(formData)])) {
+      if (!sameRecordValue(baseline[key], formData[key])) dirtyFields[key] = true;
+    }
+    return { isDirty: Object.keys(dirtyFields).length > 0, dirtyFields, touchedFields };
+  }, [formData, touchedFields]);
+  const stateRef = useRef(formState);
+  stateRef.current = formState;
+  const stateChangeRef = useRef(onStateChange);
+  stateChangeRef.current = onStateChange;
+  useEffect(() => { stateChangeRef.current?.(formState); }, [formState]);
   const initialDataRef = useRef(initialData);
   const schemaRef = useRef(schema);
   schemaRef.current = schema;
@@ -457,7 +486,9 @@ function DynamicFormInner({
     initialDataRef.current = initialData;
     const next = initialData || createInitialData(schema);
     dataRef.current = next;
+    baselineRef.current = next;
     setFormData(next);
+    setTouchedFields({});
     setFormErrors([]);
     setResetGeneration(generation => generation + 1);
   }, [initialData, schema, cancelValidation]);
@@ -583,7 +614,9 @@ function DynamicFormInner({
     setActionError(undefined);
     const next = initialDataRef.current || createInitialData(schemaRef.current);
     dataRef.current = next;
+    baselineRef.current = next;
     setFormData(next);
+    setTouchedFields({});
     setFormErrors([]);
     setResetGeneration(generation => generation + 1);
   }, [cancelValidation]);
@@ -617,6 +650,7 @@ function DynamicFormInner({
   React.useEffect(() => {
     readyRef.current?.({
       getData: () => dataRef.current,
+      getState: () => stateRef.current,
       reset: resetForm,
       validate: () => {
         const errors = errorsRef.current(dataRef.current);
@@ -859,9 +893,15 @@ function DynamicFormInner({
     return (
       <div key={fieldKey} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`} style={columnStyle(cell)}
         onBlurCapture={(event) => {
-          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           const name = cell.settings.fieldName;
           if (!name) return;
+          const target = event.target as HTMLElement;
+          const field = target.closest<HTMLElement>('[data-wx-field]');
+          if (!field?.contains(event.relatedTarget as Node | null)) {
+            const path = field?.dataset.wxField || name;
+            setTouchedFields(previous => previous[path] ? previous : { ...previous, [path]: true });
+          }
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           const belongsToField = (field: string) => field === name || field.startsWith(name + '.');
           const errors = getValidationErrors(dataRef.current).filter(item => belongsToField(item.fieldName));
           setFormErrors(previous => [...previous.filter(item => !belongsToField(item.fieldName)), ...errors]);

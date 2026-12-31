@@ -467,3 +467,11 @@ Submission waits for custom validation. Editing, resetting or unmounting aborts
 pending validation. Clear server errors through the `errors` prop when they
 are resolved. The form handle's `validate()` checks schema and external errors
 synchronously. Use `await validateAsync()` to include custom validators.
+# Dirty and touched state
+
+Use `onStateChange` to observe `{ isDirty, dirtyFields, touchedFields }`, or
+read the latest rendered state through `onFormReady`'s `getState()` handle.
+Dirty fields are top-level keys whose values differ from the initial record.
+Touched fields use field paths and are marked when focus leaves a field.
+Resetting or loading a different record clears touched state and establishes
+the new dirty-state baseline.
