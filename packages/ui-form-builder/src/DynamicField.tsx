@@ -215,7 +215,9 @@ export function resolveField(
   const label = property.title || name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ');
   const hint = property.description;
   const placeholder = property['x-placeholder'];
-  const isDisabled = disabled || property.readOnly;
+  const isDisabled = disabled || !!property.readOnly;
+  const emitChange = onChange;
+  onChange = next => { if (!isDisabled) emitChange(next); };
 
   // Accessibility props
   const fieldId = `wx-field-${name}`;
@@ -352,10 +354,10 @@ export function resolveField(
     );
   }
   else if (customComponent === 'textarea') {
-    component = <Textarea ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} required={required} error={fieldError} maxLength={property.maxLength} rows={property['x-rows']} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+    component = <Textarea ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} required={required} error={fieldError} maxLength={property.maxLength} rows={property['x-rows']} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
   }
   else if (customComponent === 'slider') {
-    component = <Slider value={value || property.minimum || 0} onChange={onChange} min={property.minimum} max={property.maximum} hint={hint} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} />;
+    component = <Slider value={value || property.minimum || 0} onChange={onChange} disabled={isDisabled} min={property.minimum} max={property.maximum} hint={hint} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} />;
   }
   // Option component selection is independent from whether a static option
   // source exists. This keeps explicitly configured empty/loading controls in
@@ -483,13 +485,13 @@ export function resolveField(
     } else if (property.format === 'time') {
       component = <TimePicker ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} value={pickerDate(value)} placeholder={placeholder} timeFormat={property['x-time-format']} onChange={onChange} disabled={isDisabled} />;
     } else if (property.format === 'email') {
-      component = <Input name={name} type="email" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+      component = <Input name={name} type="email" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
     } else if (property.format === 'uri' || property.format === 'url') {
-      component = <Input name={name} type="url" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+      component = <Input name={name} type="url" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
     } else if (property.format === 'tel') {
-      component = <Input name={name} type="tel" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} mask={property['x-mask']} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+      component = <Input name={name} type="tel" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} mask={property['x-mask']} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
     } else if (property.format === 'password') {
-      component = <Input name={name} type="password" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+      component = <Input name={name} type="password" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
     } else if (property.format === 'html' || property.contentMediaType === 'text/html') {
       component = <HtmlEditor ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} error={fieldError} value={normalizedValue} onChange={onChange} disabled={isDisabled} />;
     } else if (property.format === 'binary' || property.contentMediaType?.startsWith('image/') || property.contentMediaType?.startsWith('application/')) {
@@ -502,9 +504,9 @@ export function resolveField(
           onChange={onChange} disabled={isDisabled} />
       );
     } else if (property.maxLength && property.maxLength > 200) {
-      component = <Textarea ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} required={required} error={fieldError} maxLength={property.maxLength} rows={property['x-rows']} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+      component = <Textarea ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} required={required} error={fieldError} maxLength={property.maxLength} rows={property['x-rows']} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
     } else {
-      component = <Input name={name} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+      component = <Input name={name} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
     }
   }
   // --- Number / Integer ---
@@ -521,12 +523,12 @@ export function resolveField(
         <Input name={name} type="number" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} mask={property['x-mask']}
           thousandSeparator={property['x-thousand-separator'] || ','} decimalSeparator={property['x-decimal-separator'] || '.'}
           decimalScale={property['x-decimal-scale'] || 2} hint={hint} required={required} {...inputValidationProps}
-          value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />
+          value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />
       );
     } else if (property.minimum !== undefined && property.maximum !== undefined && customComponent === 'slider') {
-      component = <Slider value={value || property.minimum} onChange={onChange} min={property.minimum} max={property.maximum} hint={hint} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} />;
+      component = <Slider value={value ?? property.minimum} onChange={onChange} disabled={isDisabled} min={property.minimum} max={property.maximum} hint={hint} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} />;
     } else {
-      component = <Input name={name} type="number" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+      component = <Input name={name} type="number" ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
     }
   }
   // --- Array ---
@@ -567,7 +569,7 @@ export function resolveField(
   }
   // --- Default ---
   else {
-    component = <Input name={name} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
+    component = <Input name={name} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
   }
 
   return { name, label, component, required, useFormFieldLabel, showLabel: property['x-show-label'] !== false, validation };

@@ -379,3 +379,15 @@ such as checkboxes and switches, retain those labels.
 Use `title` for the displayed field name, `translations[fieldName].label`
 for a translated label, and `x-aria-label` for an explicit accessible name.
 Nested translation keys use dotted paths such as `address.street`.
+
+## DynamicForm read-only mode
+
+Set `isFormReadonly` to lock the form, use schema `readOnly: true` to
+lock a field, or layout `readonly: true` to lock a cell. A layout cannot
+override a schema's read-only setting with `false`.
+
+Text inputs remain focusable and selectable where native read-only
+is supported. Interactive controls are disabled when they cannot
+represent a read-only value. Trees remain available for browsing and
+expansion while selection and editing are locked. External data updates
+and form reset remain available.

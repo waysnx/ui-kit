@@ -581,8 +581,7 @@ function DynamicFormInner({
 
     const isVisible = shouldShowField(merged['x-show-when'], formData);
     if (!isVisible) return null;
-    const browseTree = isFormReadonly && merged['x-component'] === 'tree';
-    if (browseTree) merged.readOnly = true;
+    if (isFormReadonly) merged.readOnly = true;
     const treeConfig = merged['x-tree-config'];
     if (merged['x-component'] === 'tree' && treeConfig?.valueMode === 'leaves') {
       // A pending branch and a reset can both have an empty leaf value.
@@ -591,7 +590,7 @@ function DynamicFormInner({
         selectionResetKey: JSON.stringify([resetGeneration, treeConfig.selectionResetKey]),
       };
     }
-    const isDisabled = (isFormReadonly && !browseTree) || settings.disabled || shouldDisableField(merged['x-disable-when'], formData);
+    const isDisabled = settings.disabled || shouldDisableField(merged['x-disable-when'], formData);
     const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
     const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);
     const fieldError = formErrors.find(e => e.fieldName === settings.fieldName)?.detail;

@@ -4,6 +4,7 @@ import './Slider.css';
 export interface SliderProps {
   label?: string;
   value?: number;
+  disabled?: boolean;
   onChange?: (value: number) => void;
   min?: number;
   max?: number;
@@ -20,6 +21,7 @@ export interface SliderProps {
 export function Slider({
   label,
   value = 0,
+  disabled = false,
   onChange,
   min = 0,
   max = 100,
@@ -50,6 +52,7 @@ export function Slider({
           type="range"
           className="wx-slider"
           value={value}
+          disabled={disabled}
           onChange={(e) => onChange?.(Number(e.target.value))}
           min={min}
           max={max}
