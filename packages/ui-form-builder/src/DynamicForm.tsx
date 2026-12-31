@@ -126,6 +126,9 @@ function mergeWithSchema(
   if (cellSettings['x-enum-labels'] !== undefined) base['x-enum-labels'] = cellSettings['x-enum-labels'];
   if (cellSettings['x-xref-url'] !== undefined) base['x-xref-url'] = cellSettings['x-xref-url'];
   if (cellSettings['x-depends-on'] !== undefined) base['x-depends-on'] = cellSettings['x-depends-on'];
+  if (cellSettings['x-button-type'] !== undefined) base['x-button-type'] = cellSettings['x-button-type'];
+  if (cellSettings['x-button-variant'] !== undefined) base['x-button-variant'] = cellSettings['x-button-variant'];
+  if (cellSettings['x-button-action'] !== undefined) base['x-button-action'] = cellSettings['x-button-action'];
   if (cellSettings['x-xref-id-prop'] !== undefined) base['x-xref-id-prop'] = cellSettings['x-xref-id-prop'];
   if (cellSettings['x-xref-display-prop'] !== undefined) base['x-xref-display-prop'] = cellSettings['x-xref-display-prop'];
   if (cellSettings['x-placeholder'] !== undefined) base['x-placeholder'] = cellSettings['x-placeholder'];
@@ -411,7 +414,8 @@ function DynamicFormInner({
     const seen = new Set<string>();
     const validateField = (name: string, prop: JSONSchemaProperty, value: any,
       context: Record<string, any>, baseRequired: boolean) => {
-      if (seen.has(name) || prop['x-component'] === 'hidden' || !shouldShowField(prop['x-show-when'], context)) return;
+      if (seen.has(name) || prop['x-component'] === 'hidden' || prop['x-component'] === 'button' ||
+        !shouldShowField(prop['x-show-when'], context)) return;
       seen.add(name);
       if (prop.type === 'object' && prop.properties) {
         const object = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -547,7 +551,7 @@ function DynamicFormInner({
         }
         const field = resolveField(key, child, object[key], change, required, childDisabled,
           formErrors.find(error => error.fieldName === childPath)?.detail, fetchOptions,
-          translations?.[childPath]?.options, arrayErrorsFor(childPath));
+          translations?.[childPath]?.options, arrayErrorsFor(childPath), onBtnClick);
         return <div key={key} className="wx-df-object-field">
           {field.useFormFieldLabel && <label className="wx-df-label">{translations?.[childPath]?.label || field.label}
             {required && <span className="wx-df-required">*</span>}</label>}
@@ -607,6 +611,7 @@ function DynamicFormInner({
       fetchOptions,
       translations?.[settings.fieldName]?.options,
       arrayErrorsFor(settings.fieldName),
+      onBtnClick,
     );
     if (fieldDependencies(merged).length) {
       const name = settings.fieldName;

@@ -355,3 +355,15 @@ Required fields in `items.required` are validated per row, including
 nested objects. Hidden fields skip validation. Removing a row preserves
 the remaining input instances. Submitted row values are formatted using
 their item schemas.
+
+## DynamicForm custom buttons
+
+Set `x-component` to `button` and `x-button-action` to the action name.
+A button of type `button` calls `onBtnClick` with that action, or the field
+name if no action is configured. Layout cells with `controlType: "button"`
+also accept `x-button-action`, `x-button-type` and `x-button-variant`.
+
+Use `x-button-type: "submit"` to run normal validation and submission.
+Use `x-button-type: "reset"` to notify `onBtnClick` and reset the form
+to its initial data. Layout buttons continue to use their `name` for
+`onBtnClick`. Disabled buttons do not dispatch actions.

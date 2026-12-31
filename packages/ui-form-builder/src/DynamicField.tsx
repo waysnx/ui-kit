@@ -210,6 +210,7 @@ export function resolveField(
   fetchOptions?: FetchOptions,
   optionTranslations?: Record<string, string>,
   arrayErrors?: Record<string, string>,
+  onButtonClick?: (action: string) => void,
 ): FormFieldConfig {
   const label = property.title || name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ');
   const hint = property.description;
@@ -282,7 +283,9 @@ export function resolveField(
   else if (customComponent === 'button') {
     component = (
       <Button type={property['x-button-type'] || 'button'} variant={property['x-button-variant'] || 'primary'}
-        onClick={() => console.log(property['x-button-action'] || `${name} clicked`)} disabled={isDisabled}>
+        onClick={() => {
+          if (property['x-button-type'] !== 'submit') onButtonClick?.(property['x-button-action'] || name);
+        }} disabled={isDisabled}>
         {label}
       </Button>
     );
@@ -533,7 +536,7 @@ export function resolveField(
           value={arrayValue} onChange={onChange} canAdd={property['x-can-add']} canDelete={property['x-can-delete']}
           addButtonTitle={property['x-add-button-title']} deleteButtonTitle={property['x-delete-button-title']}
           minItems={property['x-min-items'] ?? property.minItems} maxItems={property['x-max-items'] ?? property.maxItems}
-          disabled={isDisabled} fetchOptions={fetchOptions} errors={arrayErrors} />
+          disabled={isDisabled} fetchOptions={fetchOptions} errors={arrayErrors} onButtonClick={onButtonClick} />
       );
       useFormFieldLabel = false;
     } else if (fileArray) {

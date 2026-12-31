@@ -36,6 +36,7 @@ export interface FormArrayProps {
   fetchOptions?: FetchOptions;
   /** Validation messages keyed by item index and field name, e.g. "0.name". */
   errors?: Record<string, string>;
+  onButtonClick?: (action: string) => void;
 }
 
 export function createEmptyItem(schema: JSONSchema): Record<string, any> {
@@ -74,6 +75,7 @@ export function FormArray({
   testId,
   fetchOptions,
   errors,
+  onButtonClick,
 }: FormArrayProps) {
   // Render the controlled value exactly as supplied. Minimum counts constrain removal.
   const items = value;
@@ -136,7 +138,7 @@ export function FormArray({
       .map(([key, value]) => [key.slice(fieldPath.length + 1), value]));
     if (errors?.[fieldPath]) nestedErrors[''] = errors[fieldPath];
     const field = resolveField(fieldName, property, item?.[fieldName], value => update(fieldName, value),
-      required, fieldDisabled, errors?.[fieldPath], fetchOptions, undefined, nestedErrors);
+      required, fieldDisabled, errors?.[fieldPath], fetchOptions, undefined, nestedErrors, onButtonClick);
     return <div key={fieldName}>
       {field.useFormFieldLabel && <label className="wx-form-array-field-label">{field.label}
         {required && <span className="wx-form-array-required" aria-label="required">*</span>}</label>}

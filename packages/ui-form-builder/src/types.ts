@@ -165,6 +165,9 @@ export interface CellSettings {
   title?: string;
   controlType?: string;
   inputType?: string;
+  'x-button-type'?: 'submit' | 'button' | 'reset';
+  'x-button-variant'?: JSONSchemaProperty['x-button-variant'];
+  'x-button-action'?: string;
   'x-col-size'?: number;
   'x-columns'?: number;
   'x-rows'?: number;
