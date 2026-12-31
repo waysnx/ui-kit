@@ -95,6 +95,7 @@ export function useZoom(bounds?: ViewportBounds): UseZoomReturn {
 
   const onMouseDown = useCallback((e: React.MouseEvent) => {
     // Only pan with middle button or when space is held (handled externally)
+    if (e.button === 0 && (e.target as Element).closest('[role="treeitem"], button, a, input')) return;
     if (e.button === 1 || e.button === 0) {
       isPanningRef.current = true;
       setIsPanning(true);

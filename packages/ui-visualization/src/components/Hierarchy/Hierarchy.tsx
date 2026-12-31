@@ -101,9 +101,11 @@ export function Hierarchy({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const selectionCallback = React.useRef(onSelectionChange);
+  selectionCallback.current = onSelectionChange;
   useEffect(() => {
-    onSelectionChange?.([...selection.selectedIds]);
-  }, [selection.selectedIds, onSelectionChange]);
+    selectionCallback.current?.([...selection.selectedIds]);
+  }, [selection.selectedIds]);
 
   const handleNodeClick = useCallback(
     (event: VisNodeEvent) => {

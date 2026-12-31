@@ -169,9 +169,11 @@ export function OrgChart({
   }, []);
 
   // ─── Notify selection changes ─────────────────────────────────────────────
+  const selectionCallback = React.useRef(onSelectionChange);
+  selectionCallback.current = onSelectionChange;
   useEffect(() => {
-    onSelectionChange?.([...selection.selectedIds]);
-  }, [selection.selectedIds, onSelectionChange]);
+    selectionCallback.current?.([...selection.selectedIds]);
+  }, [selection.selectedIds]);
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
   const handleNodeClick = useCallback(

@@ -51,3 +51,5 @@ Exported via `./hooks` barrel — engine interaction, zoom/pan state, selection,
 - Engine utilities for layout calculation
 - Constants for default configurations
 - Re-exports `TranslationProvider`/`useTranslation` from `@waysnx/ui-i18n`
+
+Visualization updates when the nodes prop changes. Use a new array when changing nodes. Tree nodes support arrow-key navigation and expansion. Reparenting rejects self-parenting and descendant cycles.

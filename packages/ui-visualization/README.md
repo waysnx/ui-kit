@@ -51,3 +51,5 @@ export function Example() {
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
+
+Visualization updates when the nodes prop changes. Use a new array when changing nodes. Tree nodes support arrow-key navigation and expansion. Reparenting rejects self-parenting and descendant cycles.

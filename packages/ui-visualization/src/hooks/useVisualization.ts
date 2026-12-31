@@ -3,7 +3,7 @@
  * Core engine hook — manages nodes, layout, and computed state.
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import type { VisNode, VisEdge, LayoutConfig, LayoutResult, VisualizationConfig } from '../types';
 import { LayoutEngine } from '../engines/LayoutEngine';
 import {
@@ -32,6 +32,7 @@ export function useVisualization(
   config?: VisualizationConfig
 ): UseVisualizationReturn {
   const [nodes, setNodes] = useState<VisNode[]>(initialNodes);
+  useEffect(() => { setNodes(initialNodes); }, [initialNodes]);
   const [layoutConfig, setLayoutConfig] = useState<Partial<LayoutConfig>>(
     config?.layout ?? {}
   );

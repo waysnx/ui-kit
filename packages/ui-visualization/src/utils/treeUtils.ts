@@ -66,32 +66,39 @@ export function findNodeById(nodes: VisNode[], id: string): VisNode | undefined 
  * Get all descendant ids of a node.
  */
 export function getDescendantIds(nodes: VisNode[], nodeId: string): string[] {
-  const descendants: string[] = [];
-
-  function traverse(id: string): void {
-    const children = nodes.filter((n) => n.parentId === id);
-    for (const child of children) {
-      descendants.push(child.id);
-      traverse(child.id);
-    }
+  const children = new Map<string, string[]>();
+  for (const node of nodes) {
+    if (!node.parentId) continue;
+    const ids = children.get(node.parentId) ?? [];
+    ids.push(node.id);
+    children.set(node.parentId, ids);
   }
-
-  traverse(nodeId);
-  return descendants;
+  const result: string[] = [];
+  const seen = new Set([nodeId]);
+  const stack = [...(children.get(nodeId) ?? [])].reverse();
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    result.push(id);
+    stack.push(...[...(children.get(id) ?? [])].reverse());
+  }
+  return result;
 }
 
 /**
  * Get all ancestor ids of a node (from root to direct parent).
  */
 export function getAncestorIds(nodes: VisNode[], nodeId: string): string[] {
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const seen = new Set([nodeId]);
   const ancestors: string[] = [];
-  let current = nodes.find((n) => n.id === nodeId);
-
-  while (current?.parentId) {
+  let current = byId.get(nodeId);
+  while (current?.parentId && !seen.has(current.parentId)) {
+    seen.add(current.parentId);
     ancestors.unshift(current.parentId);
-    current = nodes.find((n) => n.id === current!.parentId);
+    current = byId.get(current.parentId);
   }
-
   return ancestors;
 }
 
@@ -111,6 +118,8 @@ export function reparentNode(
   nodeId: string,
   newParentId: string | null
 ): VisNode[] {
+  if (!nodes.some(n => n.id === nodeId) || (newParentId !== null &&
+    (!nodes.some(n => n.id === newParentId) || newParentId === nodeId || getAncestorIds(nodes, newParentId).includes(nodeId)))) return nodes;
   return nodes.map((n) =>
     n.id === nodeId ? { ...n, parentId: newParentId ?? undefined } : n
   );
@@ -121,7 +130,7 @@ export function reparentNode(
  */
 export function toggleNodeExpanded(nodes: VisNode[], nodeId: string): VisNode[] {
   return nodes.map((n) =>
-    n.id === nodeId ? { ...n, expanded: !n.expanded } : n
+    n.id === nodeId ? { ...n, expanded: n.expanded === false } : n
   );
 }
 
@@ -144,24 +153,25 @@ export function collapseAll(nodes: VisNode[]): VisNode[] {
  * A node is visible if all its ancestors are expanded (or it is the root).
  */
 export function getVisibleNodes(nodes: VisNode[]): VisNode[] {
-  const visibleIds = new Set<string>();
-  const rootNodes = nodes.filter((n) => !n.parentId);
-
-  function traverse(node: VisNode): void {
-    visibleIds.add(node.id);
-    if (node.expanded !== false) {
-      const children = nodes.filter((n) => n.parentId === node.id);
-      for (const child of children) {
-        traverse(child);
-      }
+  const children = new Map<string, VisNode[]>();
+  const roots: VisNode[] = [];
+  for (const node of nodes) {
+    if (!node.parentId) roots.push(node);
+    else {
+      const siblings = children.get(node.parentId) ?? [];
+      siblings.push(node);
+      children.set(node.parentId, siblings);
     }
   }
-
-  for (const root of rootNodes) {
-    traverse(root);
+  const visible = new Set<string>();
+  const queue = [...roots];
+  while (queue.length) {
+    const node = queue.pop()!;
+    if (visible.has(node.id)) continue;
+    visible.add(node.id);
+    if (node.expanded !== false) queue.push(...(children.get(node.id) ?? []));
   }
-
-  return nodes.filter((n) => visibleIds.has(n.id));
+  return nodes.filter(node => visible.has(node.id));
 }
 
 /**
