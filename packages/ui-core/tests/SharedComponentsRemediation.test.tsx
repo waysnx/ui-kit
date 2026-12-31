@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Drawer } from '../../ui-feedback/src/components/Drawer/Drawer';
 import { ConfiguredDrawer } from '../../ui-feedback/src/components/Drawer/ConfiguredDrawer';
 import { ConfiguredTabs } from '../../ui-layout/src/components/Tabs/ConfiguredTabs';
@@ -11,6 +11,17 @@ vi.mock('@waysnx/ui-i18n', () => ({ useTranslation: () => ({ t: (key: string) =>
 afterEach(cleanup);
 
 describe('shared navigation components', () => {
+  it('loads the initially active tab once and allows retry after failure', async () => {
+    const load = vi.fn().mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce('Loaded');
+    render(<React.StrictMode>
+      <ConfiguredTabs lazyLoad tabs={[{ id: 'a', label: 'A', lazyContent: load }]} />
+    </React.StrictMode>);
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(load).toHaveBeenCalledTimes(1);
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.getByRole('tabpanel').textContent).toBe('Loaded'));
+    expect(load).toHaveBeenCalledTimes(2);
+  });
   it('preserves feedback and navigation drawer contracts', () => {
     const close = vi.fn();
     const { rerender } = render(<Drawer open onClose={close} title="Details" testId="drawer">Body</Drawer>);

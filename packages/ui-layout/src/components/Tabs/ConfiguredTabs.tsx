@@ -181,6 +181,10 @@ export const ConfiguredTabs = forwardRef<HTMLDivElement, ConfiguredTabsProps>(
     const [focusedTabId, setFocusedTabId] = useState<string>();
     const [loadedContent, setLoadedContent] = useState<Map<string, ReactNode>>(new Map());
     const [loading, setLoading] = useState<Set<string>>(new Set());
+    const [failed, setFailed] = useState<Set<string>>(new Set());
+    const loadedIds = useRef(new Set<string>());
+    const pendingIds = useRef(new Set<string>());
+    const failedIds = useRef(new Set<string>());
     const tabsRef = useRef<HTMLDivElement>(null);
     const tabListRef = useRef<HTMLDivElement>(null);
 
@@ -197,13 +201,21 @@ export const ConfiguredTabs = forwardRef<HTMLDivElement, ConfiguredTabsProps>(
         const tab = tabs.find((t) => t.id === tabId);
         if (!tab || !tab.lazyContent) return;
 
-        if (loadedContent.has(tabId)) return;
+        if (loadedIds.current.has(tabId) || pendingIds.current.has(tabId)) return;
 
+        pendingIds.current.add(tabId);
+        failedIds.current.delete(tabId);
+        setFailed(prev => { const next = new Set(prev); next.delete(tabId); return next; });
         setLoading((prev) => new Set([...prev, tabId]));
         try {
           const content = await tab.lazyContent();
+          loadedIds.current.add(tabId);
           setLoadedContent((prev) => new Map([...prev, [tabId, content]]));
+        } catch {
+          failedIds.current.add(tabId);
+          setFailed(prev => new Set([...prev, tabId]));
         } finally {
+          pendingIds.current.delete(tabId);
           setLoading((prev) => {
             const next = new Set(prev);
             next.delete(tabId);
@@ -211,8 +223,12 @@ export const ConfiguredTabs = forwardRef<HTMLDivElement, ConfiguredTabsProps>(
           });
         }
       },
-      [tabs, loadedContent]
+      [tabs]
     );
+
+    useEffect(() => {
+      if (lazyLoad && activeId && !failedIds.current.has(activeId)) loadTabContent(activeId);
+    }, [activeId, lazyLoad, loadTabContent]);
 
     // Handle tab change
     const handleTabChange = useCallback(
@@ -223,12 +239,8 @@ export const ConfiguredTabs = forwardRef<HTMLDivElement, ConfiguredTabsProps>(
         setActiveId(tabId);
         onTabChange?.(tabId);
 
-        // Load content if lazy loading is enabled
-        if (lazyLoad && tab?.lazyContent) {
-          loadTabContent(tabId);
-        }
       },
-      [tabs, lazyLoad, loadTabContent, onTabChange]
+      [tabs, onTabChange]
     );
 
     const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -322,8 +334,13 @@ export const ConfiguredTabs = forwardRef<HTMLDivElement, ConfiguredTabsProps>(
             {lazyLoad && activeTab.lazyContent ? (
               loading.has(activeTab.id) ? (
                 <div className="nav-tabs__loading">{t('general.loading')}</div>
+              ) : failed.has(activeTab.id) ? (
+                <div role="alert">
+                  Could not load this tab.{' '}
+                  <button type="button" onClick={() => loadTabContent(activeTab.id)}>Retry</button>
+                </div>
               ) : (
-                loadedContent.get(activeTab.id) || activeTab.content || null
+                loadedContent.has(activeTab.id) ? loadedContent.get(activeTab.id) : activeTab.content ?? null
               )
             ) : (
               activeTab.content
