@@ -266,6 +266,10 @@ Inline mode has no trigger, dialog or focus trap.
 
 Full component and API reference: https://uikit.waysnx.tech
 
+## OCR scanning
+
+Supply `recognize(file, signal)` to `OCRScanner` to integrate your OCR service. It must return a promise of text. `onResult` receives the text and `onError` reports failures. The component checks the `accept` rules and `maxSize` in MiB before calling the provider. Cancellation, replacement and unmount abort the signal and ignore late results. Validate files again on the server and apply your application's data handling policies.
+
 ## Camera scanning
 
 `QRScanner` and `BarcodeScanner` use the browser's `BarcodeDetector` when available. Camera access requires a secure context and permission. For browsers without the API, provide a `decoder` implementing `ScannerDecoder.detect(video, formats?)`, which returns an array of `{ value, format }` results. Return an empty array when no code is detected. The components call `onScan` with the decoded value, format and timestamp, and call `onError` on camera or decoder failure. Use `active={false}` to pause and release the camera. The Stop button and unmount also release it. Consecutive identical results are suppressed until the code changes or leaves the frame.

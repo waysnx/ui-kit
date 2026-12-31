@@ -23,5 +23,5 @@ File and document viewing — PDF viewer with pagination/zoom and smart document
 
 | Component | Purpose |
 |-----------|---------|
-| `PDFViewer` | PDF document viewer with pagination and zoom |
+| `PDFViewer` | Browser PDF viewer with an external-open fallback |
 | `DocumentPreview` | Smart document preview with automatic type detection |

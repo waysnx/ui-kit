@@ -1,69 +1,84 @@
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { OCRScannerProps } from '../../types';
 
-/**
- * OCRScanner — SHELL / INTEGRATION component (no built-in OCR engine).
- *
- * Provides the upload/drag-and-drop UI for OCR workflows but does NOT extract
- * text on its own. To obtain real results, integrate an OCR engine
- * (e.g. Tesseract.js) or a cloud OCR API in your application and feed the
- * recognized text back to your own state.
- *
- * Importantly, this shell does NOT fabricate OCR output: the `onResult`
- * callback is only invoked with genuine text, so it will not fire until a real
- * OCR integration is wired up. This avoids presenting placeholder text as if it
- * were extracted content.
- */
-export function OCRScanner({ onResult: _onResult, accept = '.jpg,.jpeg,.png,.pdf', maxSize: _maxSize = 10, className = '' }: OCRScannerProps) {
-  const [filename, setFilename] = useState('');
+function accepts(file: File, accept: string) {
+  const rules = accept.split(',').map(rule => rule.trim().toLowerCase()).filter(Boolean);
+  return !rules.length || rules.some(rule => rule.startsWith('.')
+    ? file.name.toLowerCase().endsWith(rule)
+    : rule.endsWith('/*') ? file.type.toLowerCase().startsWith(rule.slice(0, -1)) : file.type.toLowerCase() === rule);
+}
+
+export function OCRScanner({ recognize, onResult, onError, accept = '.jpg,.jpeg,.png,.pdf', maxSize = 10, className = '' }: OCRScannerProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const request = useRef<AbortController | null>(null);
+  const callbacks = useRef({ onResult, onError });
+  callbacks.current = { onResult, onError };
   const [dragging, setDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [filename, setFilename] = useState('');
+  const [text, setText] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [processing, setProcessing] = useState(false);
 
-  const handleFile = (file: File) => {
-    // Record the selection only. No OCR is performed and no result is emitted;
-    // integrate an OCR engine/API to produce and surface real extracted text.
+  useEffect(() => {
+    setProcessing(false);
+    return () => { request.current?.abort(); request.current = null; };
+  }, [recognize]);
+
+  const processFile = async (file: File) => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setFilename(file.name);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
+    setText(null);
+    setError('');
+    setProcessing(false);
+    try {
+      if (!accepts(file, accept)) throw new Error('File type is not accepted.');
+      if (file.size > maxSize * 1024 * 1024) throw new Error(`File exceeds the ${maxSize} MB limit.`);
+      if (!recognize) throw new Error('OCR is unavailable. Configure a recognition provider.');
+      setProcessing(true);
+      const result = await recognize(file, controller.signal);
+      if (controller.signal.aborted) return;
+      if (typeof result !== 'string') throw new Error('OCR returned an invalid result.');
+      setText(result);
+      callbacks.current.onResult?.(result);
+    } catch (reason) {
+      if (controller.signal.aborted) return;
+      const err = reason instanceof Error ? reason : new Error('OCR failed.');
+      setError(err.message);
+      callbacks.current.onError?.(err);
+    } finally {
+      if (!controller.signal.aborted) setProcessing(false);
+    }
   };
 
   return (
     <div className={`wx-adv-ocr ${className}`}>
-      <div
-        className="wx-adv-ocr__dropzone"
-        style={{ borderColor: dragging ? 'var(--wx-color-primary)' : undefined }}
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+      <button type="button" className="wx-adv-ocr__dropzone" style={{ borderColor: dragging ? 'var(--wx-color-primary)' : undefined }}
+        onClick={() => input.current?.click()}
+        onDragOver={event => { event.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
-        onDrop={handleDrop}
-        onClick={() => inputRef.current?.click()}
-        role="button"
-        tabIndex={0}
-        aria-label="Upload image or PDF for OCR"
-      >
-        <div style={{ fontSize: 28 }}>📄</div>
-        <div style={{ fontWeight: 500 }}>Upload image or PDF</div>
-        <div>or drag &amp; drop</div>
-        <input ref={inputRef} type="file" accept={accept} style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
-      </div>
-
-      {filename && (
-        <div className="wx-adv-ocr__result">
-          <div className="wx-adv-ocr__result-header">
-            <span>Selected file</span>
-          </div>
-          <div className="wx-adv-ocr__result-text">
-            {filename}
-            {'\n\n'}
-            No text was extracted. OCRScanner is an integration shell — connect an
-            OCR engine (e.g. Tesseract.js) or a cloud OCR API to extract real text.
-          </div>
-        </div>
-      )}
+        onDrop={event => {
+          event.preventDefault(); setDragging(false);
+          const file = event.dataTransfer.files[0];
+          if (file) void processFile(file);
+        }}>
+        Upload image or PDF or drag and drop
+      </button>
+      <input ref={input} type="file" accept={accept} hidden onChange={event => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = '';
+        if (file) void processFile(file);
+      }} />
+      {filename && <div className="wx-adv-ocr__result">
+        <div className="wx-adv-ocr__result-header">{filename}</div>
+        {processing && <div role="status">Recognizing text…</div>}
+        {error && <div role="alert">{error}</div>}
+        {text !== null && <div className="wx-adv-ocr__result-text">{text}</div>}
+        {processing && <button type="button" onClick={() => {
+          request.current?.abort(); setProcessing(false);
+        }}>Cancel</button>}
+      </div>}
     </div>
   );
 }

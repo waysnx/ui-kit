@@ -39,6 +39,10 @@ export function Example() {
 }
 ```
 
+## PDF viewing
+
+`PDFViewer` embeds the browser's PDF viewer for HTTP(S), relative and blob URLs and provides an open-in-new-tab link. `initialPage`, `showToolbar` and `showThumbnails` are browser viewer hints and support varies by browser. Browsers without an embedded PDF viewer can use the link. Serve trusted PDF content with the correct content type and appropriate access controls.
+
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech

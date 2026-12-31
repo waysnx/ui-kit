@@ -261,7 +261,10 @@ export interface CropperProps {
 }
 
 export interface OCRScannerProps {
+  /** Application OCR integration. The signal is aborted when a request is replaced or cancelled. */
+  recognize?: (file: File, signal: AbortSignal) => Promise<string>;
   onResult?: (text: string) => void;
+  onError?: (error: Error) => void;
   accept?: string;
   maxSize?: number;
   className?: string;

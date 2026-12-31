@@ -413,6 +413,10 @@ Default values ensure:
 - Hex format output (default) unchanged
 - Presets and recent colors are shown only when supplied
 
+## OCR scanning
+
+Provide `recognize(file, signal): Promise<string>` to `OCRScanner`. Handle `onResult` and `onError`. The component checks `accept` and `maxSize` in MiB and aborts pending requests on cancellation, replacement or unmount. Validate uploaded files on the server.
+
 ## Camera scanning
 
 `QRScanner` and `BarcodeScanner` use native `BarcodeDetector` or an application-provided `ScannerDecoder`. Supply `decoder.detect(video, formats?)` for unsupported browsers. Handle `onError` and validate `onScan` values in the application. Setting `active` to false releases camera resources.
