@@ -79,6 +79,8 @@ export interface AccessibilityProviderProps {
  * Accessibility Center Props
  */
 export interface AccessibilityCenterProps {
+  /** Optional measured accessibility score, from 0 to 100. */
+  accessibilityScore?: number;
   position?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
   variant?: 'floating-button' | 'drawer' | 'modal' | 'panel';
   showProfile?: boolean;
@@ -96,6 +98,8 @@ export interface AccessibilityCenterProps {
  * Floating Button Props
  */
 export interface FloatingButtonProps {
+  expanded?: boolean;
+  controls?: string;
   position?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
   onClick?: () => void;
   className?: string;

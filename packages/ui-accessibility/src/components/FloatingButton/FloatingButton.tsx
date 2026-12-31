@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from '@waysnx/ui-i18n';
 import { FloatingButtonProps } from '../../types';
 import './FloatingButton.css';
@@ -15,10 +15,11 @@ export const FloatingButton = React.forwardRef<HTMLButtonElement, FloatingButton
       className,
       style,
       ariaLabel,
+      expanded,
+      controls,
     },
     ref
   ) => {
-    const [isHovered, setIsHovered] = useState(false);
     const { t } = useTranslation();
 
     const positionClass = `wx-floating-button--${position}`;
@@ -30,10 +31,9 @@ export const FloatingButton = React.forwardRef<HTMLButtonElement, FloatingButton
         className={`wx-floating-button ${positionClass} ${className || ''}`}
         style={style}
         onClick={onClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
         aria-label={finalAriaLabel}
-        aria-pressed={isHovered}
+        aria-expanded={expanded}
+        aria-controls={controls}
         type="button"
       >
         {/* Accessibility Icon */}

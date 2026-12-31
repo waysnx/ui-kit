@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import { useAccessibility } from '../../hooks/useAccessibility';
 import { AccessibilityCenterProps } from '../../types';
 import type { AccessibilitySettings } from '../../types';
+import { DEFAULT_SETTINGS } from '../../utils/constants';
 import { FloatingButton } from '../FloatingButton/FloatingButton';
 import { useTranslation } from '@waysnx/ui-i18n';
 import './AccessibilityCenter.css';
@@ -17,6 +18,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
       variant = 'floating-button',
       showProfile = true,
       showAccessibilityScore = false,
+      accessibilityScore,
       showQuickActions = true,
       showSettings = true,
       className,
@@ -39,6 +41,16 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<'profiles' | 'settings' | 'score'>('profiles');
+    const id = useId();
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const wasOpen = useRef(false);
+
+    useEffect(() => {
+      if (isOpen && (variant === 'modal' || variant === 'drawer')) panelRef.current?.focus();
+      if (!isOpen && wasOpen.current) triggerRef.current?.focus();
+      wasOpen.current = isOpen;
+    }, [isOpen, variant]);
 
     // Helper to resolve translation with fallback
     const label = (key: string, fallback: string) => {
@@ -50,16 +62,17 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
     const availableProfiles = customProfiles ? [...profiles, ...customProfiles] : profiles;
 
     const handleProfileChange = (profileId: string) => {
-      const profile = profiles.find((p) => p.id === profileId);
+      const profile = availableProfiles.find((p) => p.id === profileId);
       if (profile) {
         applyProfile(profile);
         onProfileChange?.(profile);
+        onSettingsChange?.(profile.settings);
       }
     };
 
     const handleSettingChange = (key: string, value: string | boolean) => {
       updateSetting(key as keyof AccessibilitySettings, value as AccessibilitySettings[keyof AccessibilitySettings]);
-      onSettingsChange?.(settings);
+      onSettingsChange?.({ ...settings, [key]: value });
     };
 
     // Build tabs based on visible sections
@@ -73,18 +86,49 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
     if (showAccessibilityScore) {
       tabs.push({ id: 'score', label: 'Score' });
     }
+    const selectedTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : tabs[0]?.id;
+    const handleTabKey = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+      const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+        : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+      if (next < 0) return;
+      event.preventDefault();
+      setActiveTab(tabs[next].id);
+      document.getElementById(`${id}-tab-${tabs[next].id}`)?.focus();
+    };
+    const handlePanelKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOpen(false);
+      }
+      if (event.key !== 'Tab' || (variant !== 'modal' && variant !== 'drawer')) return;
+      const controls = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), select:not([disabled]), input:not([disabled]), a[href], [tabindex="0"]'
+      ) || []).filter((el) => el.tabIndex >= 0);
+      if (!controls.length) { event.preventDefault(); return; }
+      if (event.shiftKey && (document.activeElement === controls[0] || document.activeElement === panelRef.current)) {
+        event.preventDefault(); controls[controls.length - 1].focus();
+      } else if (!event.shiftKey && document.activeElement === controls[controls.length - 1]) {
+        event.preventDefault(); controls[0].focus();
+      }
+    };
 
     const renderContent = () => (
       <div className="wx-accessibility-center-content">
         {/* Tab Navigation */}
         {tabs.length > 1 && (
           <div className="wx-a11y-tabs" role="tablist">
-            {tabs.map((tab) => (
+            {tabs.map((tab, index) => (
               <button
                 key={tab.id}
                 role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`wx-a11y-tab ${activeTab === tab.id ? 'wx-a11y-tab-active' : ''}`}
+                id={`${id}-tab-${tab.id}`}
+                aria-controls={`${id}-panel-${tab.id}`}
+                aria-selected={selectedTab === tab.id}
+                tabIndex={selectedTab === tab.id ? 0 : -1}
+                onKeyDown={(event) => handleTabKey(event, index)}
+                className={`wx-a11y-tab ${selectedTab === tab.id ? 'wx-a11y-tab-active' : ''}`}
                 onClick={() => setActiveTab(tab.id)}
               >
                 {tab.label}
@@ -94,8 +138,9 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
         )}
 
         {/* Profiles & Quick Actions Tab */}
-        {activeTab === 'profiles' && (showProfile || showQuickActions) && (
-          <div className="wx-a11y-tab-content" role="tabpanel">
+        {selectedTab === 'profiles' && (showProfile || showQuickActions) && (
+          <div className="wx-a11y-tab-content" role={tabs.length > 1 ? 'tabpanel' : undefined}
+            id={`${id}-panel-profiles`} aria-labelledby={tabs.length > 1 ? `${id}-tab-profiles` : undefined}>
             {showProfile && (
               <div className="wx-a11y-section">
                 <h3 className="wx-a11y-section-subtitle">Current Profile</h3>
@@ -112,7 +157,10 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
                 <div className="wx-quick-actions wx-quick-actions-grid">
                   <button
                     className="wx-quick-action-btn"
-                    onClick={() => resetToDefaults()}
+                    onClick={() => {
+                      resetToDefaults();
+                      onSettingsChange?.(DEFAULT_SETTINGS);
+                    }}
                     aria-label="Reset all accessibility settings"
                   >
                     Reset All
@@ -137,14 +185,15 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
         )}
 
         {/* Settings Tab */}
-        {activeTab === 'settings' && showSettings && (
-          <div className="wx-a11y-tab-content" role="tabpanel">
+        {selectedTab === 'settings' && showSettings && (
+          <div className="wx-a11y-tab-content" role={tabs.length > 1 ? 'tabpanel' : undefined}
+            id={`${id}-panel-settings`} aria-labelledby={tabs.length > 1 ? `${id}-tab-settings` : undefined}>
             <div className="wx-settings-panel">
               {/* Text Size */}
               <div className="wx-setting">
-                <label htmlFor="text-size">{label('accessibility.setting.textSize', 'Text Size')}</label>
+                <label htmlFor={`${id}-text-size`}>{label('accessibility.setting.textSize', 'Text Size')}</label>
                 <select
-                  id="text-size"
+                  id={`${id}-text-size`}
                   value={settings.textSize}
                   onChange={(e) => handleSettingChange('textSize', e.target.value)}
                   className="wx-select"
@@ -158,9 +207,9 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
 
               {/* Contrast */}
               <div className="wx-setting">
-                <label htmlFor="contrast">{label('accessibility.setting.contrast', 'Contrast')}</label>
+                <label htmlFor={`${id}-contrast`}>{label('accessibility.setting.contrast', 'Contrast')}</label>
                 <select
-                  id="contrast"
+                  id={`${id}-contrast`}
                   value={settings.contrast}
                   onChange={(e) => handleSettingChange('contrast', e.target.value)}
                   className="wx-select"
@@ -173,9 +222,9 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
 
               {/* Focus Mode */}
               <div className="wx-setting">
-                <label htmlFor="focus-mode">{label('accessibility.setting.focusMode', 'Focus Mode')}</label>
+                <label htmlFor={`${id}-focus-mode`}>{label('accessibility.setting.focusMode', 'Focus Mode')}</label>
                 <select
-                  id="focus-mode"
+                  id={`${id}-focus-mode`}
                   value={settings.focusMode}
                   onChange={(e) => handleSettingChange('focusMode', e.target.value)}
                   className="wx-select"
@@ -188,9 +237,9 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
 
               {/* Font */}
               <div className="wx-setting">
-                <label htmlFor="font">{label('accessibility.setting.font', 'Font')}</label>
+                <label htmlFor={`${id}-font`}>{label('accessibility.setting.font', 'Font')}</label>
                 <select
-                  id="font"
+                  id={`${id}-font`}
                   value={settings.font}
                   onChange={(e) => handleSettingChange('font', e.target.value)}
                   className="wx-select"
@@ -202,9 +251,9 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
 
               {/* Text Spacing */}
               <div className="wx-setting">
-                <label htmlFor="text-spacing">{label('accessibility.setting.textSpacing', 'Text Spacing')}</label>
+                <label htmlFor={`${id}-text-spacing`}>{label('accessibility.setting.textSpacing', 'Text Spacing')}</label>
                 <select
-                  id="text-spacing"
+                  id={`${id}-text-spacing`}
                   value={settings.textSpacing}
                   onChange={(e) => handleSettingChange('textSpacing', e.target.value)}
                   className="wx-select"
@@ -219,7 +268,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
               <div className="wx-settings-checkboxes">
                 <label className="wx-setting-checkbox">
                   <input
-                    id="reduced-motion"
+                    id={`${id}-reduced-motion`}
                     type="checkbox"
                     checked={settings.reducedMotion}
                     onChange={(e) => handleSettingChange('reducedMotion', e.target.checked)}
@@ -229,7 +278,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
 
                 <label className="wx-setting-checkbox">
                   <input
-                    id="reading-guide"
+                    id={`${id}-reading-guide`}
                     type="checkbox"
                     checked={settings.readingGuide}
                     onChange={(e) => handleSettingChange('readingGuide', e.target.checked)}
@@ -239,7 +288,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
 
                 <label className="wx-setting-checkbox">
                   <input
-                    id="highlight-links"
+                    id={`${id}-highlight-links`}
                     type="checkbox"
                     checked={settings.highlightLinks}
                     onChange={(e) => handleSettingChange('highlightLinks', e.target.checked)}
@@ -249,7 +298,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
 
                 <label className="wx-setting-checkbox">
                   <input
-                    id="magnifier"
+                    id={`${id}-magnifier`}
                     type="checkbox"
                     checked={settings.magnifier}
                     onChange={(e) => handleSettingChange('magnifier', e.target.checked)}
@@ -262,11 +311,14 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
         )}
 
         {/* Score Tab */}
-        {activeTab === 'score' && showAccessibilityScore && (
-          <div className="wx-a11y-tab-content" role="tabpanel">
+        {selectedTab === 'score' && showAccessibilityScore && (
+          <div className="wx-a11y-tab-content" role={tabs.length > 1 ? 'tabpanel' : undefined}
+            id={`${id}-panel-score`} aria-labelledby={tabs.length > 1 ? `${id}-tab-score` : undefined}>
             <div className="wx-score">
-              <div className="wx-score-circle">92%</div>
-              <p>Setting updated</p>
+              {typeof accessibilityScore === 'number' && Number.isFinite(accessibilityScore)
+                && accessibilityScore >= 0 && accessibilityScore <= 100 ? (
+                <div className="wx-score-circle">{accessibilityScore}%</div>
+              ) : <p>Accessibility score unavailable</p>}
             </div>
           </div>
         )}
@@ -277,12 +329,16 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
       return (
         <div ref={ref} className={`wx-accessibility-center ${className || ''}`} style={style}>
           <FloatingButton
+            ref={triggerRef}
+            expanded={isOpen}
+            controls={isOpen ? `${id}-panel` : undefined}
             position={position}
             onClick={() => setIsOpen(!isOpen)}
             ariaLabel="Toggle accessibility settings"
           />
           {isOpen && (
-            <div className={`wx-accessibility-panel wx-position-${position}`}>
+            <div id={`${id}-panel`} className={`wx-accessibility-panel wx-position-${position}`}
+              onKeyDown={handlePanelKey}>
               {renderContent()}
             </div>
           )}
@@ -306,6 +362,9 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
       return (
         <div ref={ref} className={`wx-accessibility-center ${className || ''}`} style={style}>
           <FloatingButton
+            ref={triggerRef}
+            expanded={isOpen}
+            controls={isOpen ? `${id}-panel` : undefined}
             position={position}
             onClick={() => setIsOpen(!isOpen)}
             ariaLabel="Toggle accessibility settings"
@@ -316,7 +375,10 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
                 className="wx-accessibility-drawer-backdrop"
                 onClick={() => setIsOpen(false)}
               />
-              <div className={`wx-accessibility-drawer wx-position-${position}`}>
+              <div id={`${id}-panel`} ref={panelRef} tabIndex={-1} role="dialog"
+                aria-modal="true" aria-label="Accessibility settings" onKeyDown={handlePanelKey}
+                className={`wx-accessibility-drawer wx-position-${position}`}>
+                <button type="button" onClick={() => setIsOpen(false)} aria-label="Close accessibility settings">Close</button>
                 {renderContent()}
               </div>
             </>
@@ -329,6 +391,9 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
       return (
         <div ref={ref} className={`wx-accessibility-center ${className || ''}`} style={style}>
           <FloatingButton
+            ref={triggerRef}
+            expanded={isOpen}
+            controls={isOpen ? `${id}-panel` : undefined}
             position={position}
             onClick={() => setIsOpen(!isOpen)}
             ariaLabel="Toggle accessibility settings"
@@ -339,9 +404,10 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
                 className="wx-accessibility-modal-backdrop"
                 onClick={() => setIsOpen(false)}
               />
-              <div className="wx-accessibility-modal" role="dialog" aria-modal="true">
+              <div id={`${id}-panel`} ref={panelRef} tabIndex={-1} className="wx-accessibility-modal"
+                role="dialog" aria-modal="true" aria-labelledby={`${id}-dialog-title`} onKeyDown={handlePanelKey}>
                 <div className="wx-accessibility-modal-header">
-                  <h2>Accessibility Settings</h2>
+                  <h2 id={`${id}-dialog-title`}>Accessibility Settings</h2>
                   <button
                     className="wx-accessibility-modal-close"
                     onClick={() => setIsOpen(false)}

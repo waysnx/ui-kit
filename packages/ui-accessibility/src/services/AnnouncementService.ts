@@ -7,6 +7,7 @@ type AnnouncementLevel = 'polite' | 'assertive' | 'alert';
 
 class AnnouncementService {
   private liveRegion: HTMLElement | null = null;
+  private pending: ReturnType<typeof setTimeout> | null = null;
 
   /**
    * Initialize the announcement service
@@ -39,11 +40,15 @@ class AnnouncementService {
     if (!this.liveRegion) return;
 
     // Update ARIA live level
-    this.liveRegion.setAttribute('aria-live', level);
+    this.liveRegion.setAttribute('aria-live', level === 'alert' ? 'assertive' : level);
+    if (level === 'alert') this.liveRegion.setAttribute('role', 'alert');
+    else this.liveRegion.removeAttribute('role');
 
     // Clear and set new message
     this.liveRegion.textContent = '';
-    setTimeout(() => {
+    if (this.pending !== null) clearTimeout(this.pending);
+    this.pending = setTimeout(() => {
+      this.pending = null;
       if (this.liveRegion) {
         this.liveRegion.textContent = message;
       }
@@ -82,6 +87,10 @@ class AnnouncementService {
    * Clear all announcements
    */
   clear(): void {
+    if (this.pending !== null) {
+      clearTimeout(this.pending);
+      this.pending = null;
+    }
     if (this.liveRegion) {
       this.liveRegion.textContent = '';
     }
@@ -91,6 +100,7 @@ class AnnouncementService {
    * Destroy the announcement service
    */
   destroy(): void {
+    this.clear();
     if (this.liveRegion) {
       this.liveRegion.remove();
       this.liveRegion = null;
@@ -101,8 +111,4 @@ class AnnouncementService {
 // Export singleton instance
 export const announcementService = new AnnouncementService();
 
-// Initialize when the document body is available.
-if (typeof document !== 'undefined') {
-  if (document.body) announcementService.initialize();
-  else document.addEventListener('DOMContentLoaded', () => announcementService.initialize(), { once: true });
-}
+// Create the live region lazily when an announcement is requested.

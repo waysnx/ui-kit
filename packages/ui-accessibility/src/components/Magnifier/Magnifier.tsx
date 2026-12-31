@@ -1,87 +1,103 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAccessibility } from '../../hooks/useAccessibility';
-import { useTranslation } from '@waysnx/ui-i18n';
 import './Magnifier.css';
 
-/**
- * Magnifier Component
- * Provides a magnified view of page content for users with low vision
- * Follows cursor/scroll position
- */
+type CaretDocument = Document & {
+  caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+};
+
+interface LensContent {
+  text: string;
+  x: number;
+  y: number;
+  offsetX: number;
+  offsetY: number;
+  font: string;
+  color: string;
+}
+
+const ZOOM = 2;
+
+/** A pointer-following lens for text under the cursor. */
 export const Magnifier: React.FC = () => {
   const { settings } = useAccessibility();
-  const { t } = useTranslation();
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [visible, setVisible] = useState(false);
-  const magnifierRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  // Default zoom level when magnifier is enabled (2x)
-  const zoomLevel = 2;
-  const magnifierSize = 150; // 150x150px viewing area
+  const [content, setContent] = useState<LensContent | null>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (!settings.magnifier) {
-      setVisible(false);
+    if (!settings.magnifier || typeof window === 'undefined') {
+      setContent(null);
       return;
     }
 
-    const handleMouseMove = (e: MouseEvent) => {
-      setPosition({ x: e.clientX, y: e.clientY });
-      setVisible(true);
-    };
-
-    const handleMouseLeave = () => {
-      setVisible(false);
-    };
-
-    const handleScroll = () => {
-      if (contentRef.current) {
-        contentRef.current.style.transform = `scale(${zoomLevel}) translate(${-window.scrollX / zoomLevel}px, ${-window.scrollY / zoomLevel}px)`;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const point = pointer.current;
+      if (!point) return;
+      const doc = document as CaretDocument;
+      const caret = doc.caretPositionFromPoint?.(point.x, point.y);
+      const range = caret ? document.createRange() : doc.caretRangeFromPoint?.(point.x, point.y);
+      if (caret && range) range.setStart(caret.offsetNode, caret.offset);
+      const node = range?.startContainer;
+      const parent = node?.parentElement;
+      if (!node || node.nodeType !== Node.TEXT_NODE || !parent || !node.textContent?.trim()
+        || parent.closest('script, style, input, textarea, [aria-hidden="true"], .wx-magnifier')) {
+        setContent(null);
+        return;
       }
+      range!.selectNodeContents(node);
+      const rect = range!.getBoundingClientRect();
+      if (!rect.width || !rect.height || point.x < rect.left || point.x > rect.right
+        || point.y < rect.top || point.y > rect.bottom) {
+        setContent(null);
+        return;
+      }
+      const style = window.getComputedStyle(parent);
+      setContent({
+        text: node.textContent,
+        x: point.x, y: point.y,
+        offsetX: (point.x - rect.left) * ZOOM,
+        offsetY: (point.y - rect.top) * ZOOM,
+        font: style.font || `${style.fontSize} ${style.fontFamily}`,
+        color: style.color,
+      });
     };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
-    window.addEventListener('scroll', handleScroll);
-
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    const move = (event: MouseEvent) => {
+      pointer.current = { x: event.clientX, y: event.clientY };
+      schedule();
+    };
+    const leave = () => {
+      pointer.current = null;
+      setContent(null);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseleave', leave);
+    window.addEventListener('scroll', schedule, true);
+    window.addEventListener('resize', schedule);
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseleave', leave);
+      window.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+      pointer.current = null;
     };
   }, [settings.magnifier]);
 
-  if (!settings.magnifier) {
-    return null;
-  }
+  if (!settings.magnifier || !content) return null;
 
   return (
-    <div
-      ref={magnifierRef}
-      className={`wx-magnifier ${visible ? 'wx-magnifier-visible' : ''}`}
-      style={{
-        left: `${position.x - magnifierSize / 2}px`,
-        top: `${position.y - magnifierSize / 2}px`,
-      }}
-      role="presentation"
-      aria-label={t('accessibility.aria.magnifier')}
-      aria-hidden="true"
-    >
-      <div
-        ref={contentRef}
-        className="wx-magnifier-content"
-        style={{
-          width: `${window.innerWidth}px`,
-          height: `${window.innerHeight}px`,
-          transform: `scale(${zoomLevel}) translate(${-position.x / zoomLevel + magnifierSize / (2 * zoomLevel)}px, ${-position.y / zoomLevel + magnifierSize / (2 * zoomLevel)}px)`,
-        }}
-      >
-        {/* Content is clipped by parent container */}
-      </div>
-
-      {/* Crosshair cursor */}
-      <div className="wx-magnifier-crosshair" />
+    <div className="wx-magnifier wx-magnifier-visible" aria-hidden="true"
+      style={{ left: content.x, top: content.y, transform: 'translate(-50%, -50%)' }}>
+      <div className="wx-magnifier-content" style={{
+        font: content.font, color: content.color, whiteSpace: 'pre',
+        transform: `translate(calc(var(--wx-lens-size, 150px) / 2 - ${content.offsetX}px), calc(var(--wx-lens-size, 150px) / 2 - ${content.offsetY}px)) scale(${ZOOM})`,
+      }}>{content.text}</div>
     </div>
   );
 };
