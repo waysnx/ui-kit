@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { MarkdownEditor } from '@waysnx/ui-data';
 import { TestBadge } from '../TestBadge';
@@ -31,5 +32,13 @@ export const MaliciousHtml: Story = {
     showPreview: true,
     showToolbar: true,
     minHeight: 250,
+  },
+};
+
+export const ExternalReset: Story = {
+  render: function ExternalResetStory() {
+    const [value, setValue] = useState(SAMPLE);
+    return <><button type="button" onClick={() => setValue(SAMPLE)}>Reset</button>
+      <MarkdownEditor value={value} onChange={setValue} /></>;
   },
 };

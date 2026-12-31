@@ -29,3 +29,5 @@ Data editing and viewing components — JSON editor, XML viewer, code editor/vie
 | `CodeEditor` | Editable code with syntax highlighting |
 | `MarkdownEditor` | Markdown editing with toolbar |
 | `MarkdownViewer` | Rendered markdown display |
+
+Editor values synchronize when the value prop changes. JSONEditor retains invalid drafts locally and emits onChange for valid JSON. Markdown previews and XML highlighting render source as text. MarkdownViewer and MarkdownEditor support a small Markdown subset.

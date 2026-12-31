@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { CodeEditorProps } from '../../types';
 
 export function CodeEditor({ value, onChange, language = 'typescript', readOnly = false, showLineNumbers = true, minHeight = 200, className = '' }: CodeEditorProps) {
   const [localValue, setLocalValue] = useState(value);
+  useEffect(() => { setLocalValue(value); }, [value]);
 
   const lineCount = useMemo(() => localValue.split('\n').length, [localValue]);
 
@@ -12,7 +13,7 @@ export function CodeEditor({ value, onChange, language = 'typescript', readOnly 
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab') {
+    if (e.key === 'Tab' && !readOnly) {
       e.preventDefault();
       const start = e.currentTarget.selectionStart;
       const end = e.currentTarget.selectionEnd;

@@ -241,3 +241,9 @@
   background: var(--wx-adv-editor-highlight-bg);
   display: block;
 }
+
+/* XML syntax highlighting */
+.wx-adv-xml-tag { color: var(--wx-color-primary); }
+.wx-adv-xml-attribute { color: var(--wx-color-text); }
+.wx-adv-xml-string { color: var(--wx-color-success); }
+.wx-adv-xml-comment { color: var(--wx-color-text-muted); font-style: italic; }

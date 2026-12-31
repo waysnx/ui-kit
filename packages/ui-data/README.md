@@ -42,3 +42,5 @@ export function Example() {
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
+
+Editor values synchronize when the value prop changes. JSONEditor retains invalid drafts locally and emits onChange for valid JSON. Markdown previews and XML highlighting render source as text. MarkdownViewer and MarkdownEditor support a small Markdown subset.

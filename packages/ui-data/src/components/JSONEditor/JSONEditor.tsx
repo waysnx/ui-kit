@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { JSONEditorProps } from '../../types';
 
 export function JSONEditor({
@@ -18,6 +18,11 @@ export function JSONEditor({
 
   const [localValue, setLocalValue] = useState(stringValue);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setLocalValue(stringValue);
+    try { JSON.parse(stringValue); setError(null); }
+    catch (err) { setError((err as Error).message); }
+  }, [stringValue]);
 
   const lineCount = localValue.split('\n').length;
 
