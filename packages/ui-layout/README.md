@@ -48,3 +48,5 @@ export function Example() {
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
+
+ConfiguredTabs and NavigationBreadcrumb support the navigation package APIs. Existing Tabs and Breadcrumb exports remain available.

@@ -198,3 +198,5 @@ uses `--wx-nav-transition` for its width transition and `--wx-overlay-bg`
 for the mobile backdrop. Header and content padding are internal CSS values.
 
 See the Menu and Sidebar component references in the documentation site for API details.
+
+Drawer, Tabs and Breadcrumb retain their navigation props and use shared implementations from ui-feedback and ui-layout. Install the declared peer dependencies and include the package styles.

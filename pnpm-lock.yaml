@@ -665,9 +665,15 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^4.3.0
         version: 4.7.0(vite@6.4.6(@types/node@25.9.5))
+      '@waysnx/ui-feedback':
+        specifier: workspace:^
+        version: link:../ui-feedback
       '@waysnx/ui-i18n':
         specifier: workspace:^
         version: link:../ui-i18n
+      '@waysnx/ui-layout':
+        specifier: workspace:^
+        version: link:../ui-layout
       copyfiles:
         specifier: ^2.4.1
         version: 2.4.1

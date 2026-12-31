@@ -13,10 +13,14 @@
   "author": "WaysNX Technologies",
   "peerDependencies": {
     "@waysnx/ui-i18n": "workspace:^",
+    "@waysnx/ui-feedback": "workspace:^",
+    "@waysnx/ui-layout": "workspace:^",
     "react": ">=18",
     "react-dom": ">=18"
   },
   "devDependencies": {
+    "@waysnx/ui-feedback": "workspace:^",
+    "@waysnx/ui-layout": "workspace:^",
     "@waysnx/ui-i18n": "workspace:^",
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.0.0",

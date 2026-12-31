@@ -116,3 +116,5 @@ export function Example() {
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
+
+Drawer uses the shared ConfiguredDrawer implementation. The existing open, size and closeOnBackdrop props remain supported.
