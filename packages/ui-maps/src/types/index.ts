@@ -62,6 +62,9 @@ export interface GeofenceZone {
 }
 
 export interface MapsAdapter {
+  setMapType?(type: NonNullable<MapOptions['mapType']>): void;
+  onMapClick?(handler: (coords: GeoCoordinates) => void): () => void;
+  onMarkerClick?(handler: (markerId: string) => void): () => void;
   initialize(container: HTMLElement, options: MapOptions): Promise<void>;
   setCenter(coords: GeoCoordinates): void;
   setZoom(level: number): void;
@@ -75,6 +78,8 @@ export interface MapsAdapter {
 export type CalculateRoute = (addresses: Address[], mode: TransportMode) => Promise<RouteInfo>;
 
 export interface MapsConfig {
+  /** Create a separate adapter for each mounted map. */
+  createAdapter?: () => MapsAdapter;
   calculateRoute?: CalculateRoute;
   adapter?: MapsAdapter;
   apiKey?: string;
@@ -114,6 +119,7 @@ export interface AddressAutocompleteProps {
 }
 
 export interface MapViewProps {
+  onError?: (error: Error) => void;
   center?: GeoCoordinates;
   zoom?: number;
   markers?: MapMarkerData[];

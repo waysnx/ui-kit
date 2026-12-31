@@ -57,3 +57,7 @@ import { MapsProvider } from '@waysnx/ui-maps';
 Pass `calculateRoute(addresses, mode)` to either component or through `MapsProvider` config. A component callback overrides the provider. Return a promise for the complete route with display strings `distance` and `duration`, plus numeric `distanceMeters` and `durationSeconds`. Reject when routing fails.
 
 Supply stops in travel order. At least two nonblank formatted addresses are required. `DistanceCalculator` passes the result to `onCalculate(route)`. `RoutePlanner` passes the total as `onCalculate([route])`. Neither component generates example routes. The action is disabled without a provider. Input changes discard pending results.
+
+## MapView adapter
+
+Configure `MapsProvider` with `createAdapter` for independent map instances or `adapter` for a single map. Implement optional map-type and click subscription methods to enable those features. `onError` reports initialization failures. The application supplies the SDK and credentials.

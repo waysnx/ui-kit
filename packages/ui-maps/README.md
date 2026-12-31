@@ -26,7 +26,7 @@ import "@waysnx/ui-maps/dist/index.css";
 
 `@waysnx/ui-maps` is **adapter-based by design**. The package ships the UI, layout, and interaction shells but deliberately contains **no bundled maps vendor SDK or backend**. The following components require an external maps/geocoding adapter or backend to become functional:
 
-- **`MapView`** — renders map chrome and controls; requires a maps adapter to display actual map tiles and markers.
+- **`MapView`** - initializes a maps adapter and forwards map options, markers and supported click events.
 - **`AddressAutocomplete`** — requires a geocoding/places backend to return address suggestions.
 - **`AddressSelector`** — requires a geocoding backend for address lookup/selection.
 - **`DistanceCalculator`** — requires a routing/distance backend to compute real distances.
@@ -47,8 +47,9 @@ See the documentation site for the complete, authoritative export and prop refer
 import { MapsProvider, MapView } from "@waysnx/ui-maps";
 
 export function Example() {
+  // makeMapAdapter is supplied by your application.
   return (
-    <MapsProvider>
+    <MapsProvider config={{ createAdapter: makeMapAdapter }}>
       <MapView />
     </MapsProvider>
   );
@@ -58,6 +59,12 @@ export function Example() {
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
+
+## MapView adapter lifecycle
+
+Use `createAdapter` to create a separate `MapsAdapter` for each map. An existing `config.adapter` is also supported for a single map at a time. The adapter initializes the supplied container, adds and removes markers, and is destroyed on unmount. Implement optional `setMapType`, `onMapClick` and `onMarkerClick` methods to enable map type controls and click callbacks. Marker click handlers receive the ID returned by `addMarker`. Click subscription methods return an unsubscribe function. Handle initialization failures with `onError`.
+
+The application supplies its map SDK, credentials and adapter. No map tiles are loaded without one.
 
 ## Routing provider
 

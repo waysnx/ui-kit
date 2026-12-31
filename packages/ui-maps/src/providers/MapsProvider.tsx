@@ -20,7 +20,7 @@ export function MapsProvider({ config, children }: MapsProviderProps) {
     adapter: config.adapter || null,
     config,
     defaultCenter: config.defaultCenter || { lat: 40.7128, lng: -74.006 },
-    defaultZoom: config.defaultZoom || 12,
+    defaultZoom: config.defaultZoom ?? 12,
   };
 
   return <MapsContext.Provider value={value}>{children}</MapsContext.Provider>;
