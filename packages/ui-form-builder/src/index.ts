@@ -2,6 +2,8 @@ export type { JSONSchema, JSONSchemaProperty, FormOption, OptionValue, FormValue
 export { DEFAULT_LAYOUT_SETTINGS } from './types';
 export type { TypedJSONSchema, TypedSchemaProperty } from './types';
 export { resolveField } from './DynamicField';
+export { getFormSchemaDiagnostics } from './schemaDiagnostics';
+export type { FormSchemaDiagnostic } from './schemaDiagnostics';
 export { schemaToFormFields } from './SchemaRenderer';
 export { FormArray } from './FormArray';
 export type { FormArrayProps } from './FormArray';

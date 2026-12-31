@@ -23,6 +23,7 @@ import { FORM_BUILDER_API_URL } from './config';
 import './DynamicForm.css';
 import { formatFormData, isValidDateValue } from './valueFormatting';
 import { parseFormConfig } from './parseFormConfig';
+import type { FormSchemaDiagnostic } from './schemaDiagnostics';
 import { DependentField, fieldDependencies } from './DependentField';
 import { createEmptyItem } from './FormArray';
 import { FieldLabel } from './FieldLabel';
@@ -123,6 +124,8 @@ export interface DynamicFormProps<T extends object = Record<string, any>> {
   onStateChange?: (state: DynamicFormState) => void;
   /** Components keyed by the schema's x-component name. */
   renderers?: FieldRendererRegistry;
+  /** Receives non-blocking schema warnings, including unregistered component names. */
+  onSchemaWarning?: (warning: FormSchemaDiagnostic) => void;
   onBtnClick?: (buttonName: string) => void;
   /** Explicit handlers for x-button-action. Unknown actions are disabled. */
   actions?: Record<string, FormAction<FormDraft<T>>>;
@@ -275,6 +278,7 @@ function DynamicFormInternal({
   errors: externalErrors,
   onStateChange,
   renderers,
+  onSchemaWarning,
   onBtnClick,
   actions,
   onFieldChange,
@@ -320,9 +324,20 @@ function DynamicFormInternal({
   const resolvedSchemaProp = formLayoutId ? currentRemote?.schema : schemaProp;
   const resolvedLayoutProp = formLayoutId ? currentRemote?.layout : layoutProp;
   const config = useMemo(
-    () => resolvedSchemaProp === undefined ? null : parseFormConfig(resolvedSchemaProp, resolvedLayoutProp),
-    [resolvedSchemaProp, resolvedLayoutProp],
+    () => resolvedSchemaProp === undefined ? null : parseFormConfig(resolvedSchemaProp, resolvedLayoutProp, renderers),
+    [resolvedSchemaProp, resolvedLayoutProp, renderers],
   );
+  const warningRef = useRef(onSchemaWarning);
+  warningRef.current = onSchemaWarning;
+  useEffect(() => {
+    if (!config || !('warnings' in config)) return;
+    for (const warning of config.warnings) {
+      if (warningRef.current) warningRef.current(warning);
+      else if (typeof process !== 'undefined' && process.env.NODE_ENV === 'development') {
+        console.warn('DynamicForm schema:', warning.path, warning.message);
+      }
+    }
+  }, [config]);
 
   // Show loading/error states when using formLayoutId
   if (formLayoutId && !currentRemote) {

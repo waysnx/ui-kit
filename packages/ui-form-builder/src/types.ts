@@ -143,6 +143,8 @@ export interface ControlCondition {
 
 export interface JSONSchema {
   type: 'object';
+  /** Optional WaysNX form schema format version. Unversioned schemas remain supported. */
+  'x-schema-version'?: '1';
   title?: string;
   properties: Record<string, JSONSchemaProperty>;
   required?: string[];

@@ -581,3 +581,10 @@ Pass `renderers: FieldRendererRegistry` to DynamicForm. Keys match
 `CustomFieldProps` with name, path, label, property, value, onChange, required,
 disabled, readOnly and error. Keep component identities stable across renders.
 Custom controls should associate accessible labels and error descriptions.
+# Schema diagnostics
+
+- Optional root `x-schema-version: "1"` identifies the supported form format.
+- Invalid rules and unsupported versions block rendering with a field path.
+- `onSchemaWarning` receives non-blocking diagnostics for unknown renderers
+  and undeclared required fields. Custom names can be supplied via `renderers`.
+- `getFormSchemaDiagnostics(schema, renderers?)` inspects a typed schema.

@@ -498,3 +498,13 @@ required, disabled, readOnly and error state. Provide accessible labels and
 error associations in custom controls. Read-only and disabled fields reject
 changes through the supplied handler. Registries also apply to nested fields
 and array rows.
+# Schema diagnostics
+
+Schemas may declare `"x-schema-version": "1"`. Existing unversioned schemas
+remain supported. Unsupported versions and invalid validation rules produce a
+form-level error with the affected path.
+
+Use `onSchemaWarning` to receive non-blocking diagnostics for unregistered
+component names and undeclared required fields. Without a callback, warnings
+are logged in development. Register custom components through `renderers`.
+The exported `getFormSchemaDiagnostics` also checks a typed schema directly.
