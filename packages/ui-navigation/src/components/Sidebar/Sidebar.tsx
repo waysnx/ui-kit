@@ -3,7 +3,7 @@
  * Sidebar component for application navigation
  */
 
-import React, { useState, useCallback, useRef, useEffect, forwardRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useId, forwardRef } from 'react';
 import { Menu } from '../Menu';
 import type { MenuProps } from '../Menu';
 import './sidebar.css';
@@ -444,6 +444,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
     const [isMobile, setIsMobile] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+    const sidebarId = useId();
     const mobileCloseRef = useRef<HTMLButtonElement>(null);
     useEffect(() => {
       if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -470,7 +471,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
     useEffect(() => {
       if (!isMobile || !mobileOpen) return;
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') closeMobile();
+        if (event.key === 'Escape' && !event.defaultPrevented) closeMobile();
       };
       window.addEventListener('keydown', onKeyDown);
       return () => window.removeEventListener('keydown', onKeyDown);
@@ -585,15 +586,16 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
       <>
       {isMobile && !mobileOpen && (
         <button type="button" ref={mobileTriggerRef} className="nav-sidebar-mobile-trigger"
-          aria-label="Open sidebar" aria-expanded={false} onClick={() => setMobileOpen(true)}>
+          aria-label="Open sidebar" aria-expanded={false} aria-controls={sidebarId} onClick={() => setMobileOpen(true)}>
           Open navigation
         </button>
       )}
       {isMobile && mobileOpen && overlay && (
         <button type="button" className="nav-sidebar-overlay nav-sidebar-overlay--visible"
-          aria-label="Close sidebar" onClick={closeMobile} />
+          aria-hidden="true" tabIndex={-1} onClick={closeMobile} />
       )}
       <aside
+        id={sidebarId}
         hidden={isMobile && !mobileOpen}
         ref={mergedRef}
         className={`nav-sidebar nav-sidebar--${position} nav-sidebar--${renderCollapsed && !isMobile ? 'collapsed' : 'expanded'} ${isMobile && mobileOpen ? 'nav-sidebar--mobile-open' : ''} nav-component ${className}`}
@@ -608,7 +610,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(
         data-color-scheme={colorScheme}
       >
         {/* Sidebar header with logo */}
-        {(header || logo || collapsible) && (
+        {(header || logo || collapsible || (isMobile && mobileOpen)) && (
         <div className="nav-sidebar__header">
           {header && (
             <div className="nav-sidebar__header-content">

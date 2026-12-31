@@ -3,7 +3,7 @@
  * MenuItem component - child item within a Menu
  */
 
-import React, { useCallback, useMemo, forwardRef } from 'react';
+import React, { useCallback, useMemo, useId, forwardRef } from 'react';
 import type { NavigationItem, SecurityContext } from '../../types';
 import { isMenuItemDisabled, isMenuItemHidden } from '../../utils';
 
@@ -134,6 +134,7 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
   ) => {
     const isDisabled = isMenuItemDisabled(item);
     const isHidden = isMenuItemHidden(item);
+    const submenuId = useId();
     const hasChildren = useMemo(
       () => (item.children?.length || 0) > 0 && depth < (maxDepth || 5),
       [item.children, depth, maxDepth]
@@ -179,6 +180,17 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
     return (
       <li
         ref={ref}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !isExpanded || !hasChildren || !onToggleExpand || isDisabled) return;
+          const control = event.currentTarget.querySelector<HTMLButtonElement>(
+            ':scope > .nav-menu-item__disclosure, :scope > .nav-menu-item__controls > button, :scope > .nav-menu-item__rail-controls > button'
+          );
+          if (!control) return;
+          event.preventDefault();
+          event.stopPropagation();
+          control.focus();
+          onToggleExpand(item.id);
+        }}
         className={`nav-menu-item nav-component ${isActive ? 'nav-menu-item--active' : ''} ${
           isFocused ? 'nav-menu-item--focused' : ''
         } ${isDisabled ? 'nav-menu-item--disabled' : ''} ${
@@ -190,7 +202,8 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
           <div className="nav-menu-item__controls nav-menu-item__rail-controls">
             {hasChildren ? (
               <button type="button" className="nav-menu-item__link nav-menu-item__rail-control"
-                aria-label={item.label} title={item.label} aria-expanded={isExpanded} disabled={isDisabled}
+                aria-label={item.label} title={item.label} aria-expanded={isExpanded}
+                aria-controls={isExpanded ? submenuId : undefined} disabled={isDisabled}
                 onFocus={handleFocus} onBlur={handleBlur} onClick={() => onToggleExpand?.(item.id)}>
                 <span aria-hidden="true">{compactLabel}</span>
               </button>
@@ -216,6 +229,7 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
             onFocus={handleFocus}
             onBlur={handleBlur}
             aria-expanded={isExpanded}
+            aria-controls={isExpanded ? submenuId : undefined}
             aria-disabled={isDisabled}
             disabled={isDisabled}
           >
@@ -285,6 +299,7 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
                 className="nav-menu-item__chevron nav-menu-item__chevron-button"
                 aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${item.label}`}
                 aria-expanded={isExpanded}
+                aria-controls={isExpanded ? submenuId : undefined}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -313,7 +328,7 @@ export const MenuItem = forwardRef<HTMLLIElement, MenuItemProps>(
         )}
 
         {hasChildren && isExpanded && item.children && (
-          <ul className={`nav-menu-item__submenu ${compactRail ? 'nav-menu-item__rail-submenu' : ''}`} role="list">
+          <ul id={submenuId} className={`nav-menu-item__submenu ${compactRail ? 'nav-menu-item__rail-submenu' : ''}`} role="list">
             {compactRail && item.href && !isDisabled && (
               <li><a className="nav-menu-item__link nav-menu-item__rail-control" href={item.href} title={item.label}
                 aria-label={item.label} aria-current={isActive ? 'page' : undefined} onClick={handleClick}>

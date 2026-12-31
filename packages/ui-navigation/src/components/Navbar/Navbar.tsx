@@ -3,7 +3,7 @@
  * Navbar component for horizontal navigation
  */
 
-import React, { useState, useCallback, useRef, useEffect, forwardRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useId, forwardRef } from 'react';
 import { Menu } from '../Menu';
 import type { MenuProps } from '../Menu';
 import './navbar.css';
@@ -108,6 +108,13 @@ export const Navbar = forwardRef<HTMLElement, NavbarProps>(
   ) => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const navbarRef = useRef<HTMLElement>(null);
+    const mobileButtonRef = useRef<HTMLButtonElement>(null);
+    const mobileMenuId = useId();
+
+    const closeMobileMenu = useCallback(() => {
+      setMobileMenuOpen(false);
+      onMobileMenuToggle?.(false);
+    }, [onMobileMenuToggle]);
 
     // Handle mobile menu toggle
     const handleMobileMenuToggle = useCallback(() => {
@@ -123,7 +130,7 @@ export const Navbar = forwardRef<HTMLElement, NavbarProps>(
           navbarRef.current &&
           !navbarRef.current.contains(e.target as Node)
         ) {
-          setMobileMenuOpen(false);
+          closeMobileMenu();
         }
       };
 
@@ -133,7 +140,7 @@ export const Navbar = forwardRef<HTMLElement, NavbarProps>(
           document.removeEventListener('click', handleClickOutside);
         };
       }
-    }, [mobileMenuOpen]);
+    }, [mobileMenuOpen, closeMobileMenu]);
 
     // Combine refs
     useEffect(() => {
@@ -202,11 +209,19 @@ export const Navbar = forwardRef<HTMLElement, NavbarProps>(
 
             {showMobileMenu && (
               <button
+                ref={mobileButtonRef}
                 className="nav-navbar__mobile-menu-btn"
                 onClick={handleMobileMenuToggle}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && mobileMenuOpen) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeMobileMenu();
+                  }
+                }}
                 aria-label="Toggle menu"
                 aria-expanded={mobileMenuOpen}
-                aria-haspopup="menu"
+                aria-controls={mobileMenuOpen ? mobileMenuId : undefined}
                 type="button"
               >
                 <span className="nav-navbar__hamburger">
@@ -221,7 +236,17 @@ export const Navbar = forwardRef<HTMLElement, NavbarProps>(
 
         {/* Mobile menu - dropdown */}
         {showMobileMenu && mobileMenuOpen && (
-          <div className="nav-navbar__mobile-menu">
+          <div
+            id={mobileMenuId}
+            className="nav-navbar__mobile-menu"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              event.stopPropagation();
+              closeMobileMenu();
+              mobileButtonRef.current?.focus();
+            }}
+          >
             <Menu
               items={items}
               {...menuProps}
