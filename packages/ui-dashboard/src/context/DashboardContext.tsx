@@ -3,7 +3,7 @@
  * Dashboard context for managing dashboard state across components
  */
 
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useState, useMemo, ReactNode } from "react";
 import {
   DashboardContextType,
   DashboardConfig,
@@ -54,9 +54,9 @@ interface DashboardProviderProps {
  */
 export const DashboardProvider: React.FC<DashboardProviderProps> = ({
   children,
-  config = {},
+  config,
 }) => {
-  const mergedConfig: DashboardConfig = { ...DEFAULT_CONFIG, ...config };
+  const mergedConfig = useMemo<DashboardConfig>(() => ({ ...DEFAULT_CONFIG, ...config }), [config]);
 
   const [theme, setTheme] = useState<DashboardTheme>(mergedConfig.theme || "light");
   const [filters, setFilters] = useState<Record<string, any>>({});
@@ -66,7 +66,7 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedWidget, setSelectedWidget] = useState<string>();
 
-  const value: DashboardContextType = {
+  const value = useMemo<DashboardContextType>(() => ({
     theme,
     setTheme,
     filters,
@@ -82,7 +82,7 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({
     selectedWidget,
     setSelectedWidget,
     config: mergedConfig,
-  };
+  }), [theme, filters, layout, isRefreshing, widgets, isFullscreen, selectedWidget, mergedConfig]);
 
   return (
     <DashboardContext.Provider value={value}>{children}</DashboardContext.Provider>

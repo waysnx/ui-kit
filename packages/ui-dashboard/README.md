@@ -53,3 +53,5 @@ export function Example() {
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
+
+Dashboard inherits an enclosing DashboardProvider by default. Use providerMode="independent" to create isolated state and apply the Dashboard config locally. CSV export quotes text, escapes quotes, protects formula-like strings, and includes columns found in later rows.

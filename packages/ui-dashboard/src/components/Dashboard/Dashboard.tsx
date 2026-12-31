@@ -3,9 +3,9 @@
  * Main dashboard container component
  */
 
-import React, { ReactNode, CSSProperties, useEffect } from "react";
+import React, { ReactNode, CSSProperties, useEffect, useContext, useId, useRef } from "react";
 import { useTranslation } from "@waysnx/ui-i18n";
-import { DashboardProvider } from "../../context";
+import { DashboardProvider, DashboardContext } from "../../context";
 import { useDashboard } from "../../hooks";
 import { DashboardConfig, DashboardTheme } from "../../types";
 import "../../styles/index.css";
@@ -59,6 +59,9 @@ export interface DashboardProps {
    */
   style?: CSSProperties;
 
+  /** Reuse an enclosing provider by default. Set independent for isolated state. */
+  providerMode?: "inherit" | "independent";
+
   /**
    * Dashboard configuration
    */
@@ -93,18 +96,17 @@ const DashboardInner: React.FC<DashboardProps> = ({
 }) => {
   const { theme, filters } = useDashboard();
   const { t } = useTranslation();
+  const contentId = useId();
+  const callbacks = useRef({ onThemeChange, onFiltersChange });
+  callbacks.current = { onThemeChange, onFiltersChange };
 
   useEffect(() => {
-    if (onThemeChange) {
-      onThemeChange(theme);
-    }
-  }, [theme, onThemeChange]);
+    callbacks.current.onThemeChange?.(theme);
+  }, [theme]);
 
   useEffect(() => {
-    if (onFiltersChange) {
-      onFiltersChange(filters);
-    }
-  }, [filters, onFiltersChange]);
+    callbacks.current.onFiltersChange?.(filters);
+  }, [filters]);
 
   return (
     <div
@@ -113,7 +115,7 @@ const DashboardInner: React.FC<DashboardProps> = ({
       data-dashboard-theme={theme}
     >
       {/* Skip link for accessibility */}
-      <a href="#dashboard-content" className="dashboard-skip-link">
+      <a href={`#${contentId}`} className="dashboard-skip-link">
         {t('dashboard.skipToContent')}
       </a>
 
@@ -144,7 +146,7 @@ const DashboardInner: React.FC<DashboardProps> = ({
           )}
 
           {/* Content */}
-          <div id="dashboard-content" className="dashboard-content">
+          <div id={contentId} className="dashboard-content">
             {children}
           </div>
         </main>
@@ -177,8 +179,11 @@ const DashboardInner: React.FC<DashboardProps> = ({
  */
 export const Dashboard: React.FC<DashboardProps & { config?: Partial<DashboardConfig> }> = ({
   config,
+  providerMode = "inherit",
   ...props
 }) => {
+  const parent = useContext(DashboardContext);
+  if (parent && providerMode === "inherit") return <DashboardInner {...props} />;
   return (
     <DashboardProvider config={config}>
       <DashboardInner {...props} />

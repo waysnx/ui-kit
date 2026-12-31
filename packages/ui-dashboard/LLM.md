@@ -150,3 +150,5 @@ Dashboard components use the following translation keys internally via `useTrans
 | `dashboard.permissionDenied` | "Permission Denied" | Widget permission state title |
 | `dashboard.permissionDeniedMessage` | "You do not have permission to view this widget" | Widget permission description |
 | `dashboard.tryAgain` | "Try Again" | Error retry button |
+
+Dashboard inherits an enclosing DashboardProvider by default. Use providerMode="independent" to create isolated state and apply the Dashboard config locally. CSV export quotes text, escapes quotes, protects formula-like strings, and includes columns found in later rows.

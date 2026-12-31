@@ -23,15 +23,20 @@ function csvCell(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-export function exportDataAsCSV(data: Row[], fileName = 'data.csv'): void {
-  if (!Array.isArray(data) || !data.length || !data[0] || !Object.keys(data[0]).length) {
-    throw new Error('CSV export requires non-empty data with columns.');
+/** Serialize rows using the union of their own columns, in first-seen order. */
+export function serializeDashboardCSV(data: Row[]): string {
+  if (!Array.isArray(data) || !data.length || data.some(row => !row || typeof row !== 'object' || Array.isArray(row))) {
+    throw new Error('CSV export requires an array of objects.');
   }
-  const headers = Object.keys(data[0]);
-  const content = [headers.map(csvCell).join(','), ...data.map(row => {
-    if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('CSV rows must be objects.');
-    return headers.map(header => csvCell(row[header])).join(',');
-  })].join('\r\n');
+  const headers = [...new Set(data.flatMap(row => Object.keys(row)))];
+  if (!headers.length) throw new Error('CSV export requires data with columns.');
+  return [headers.map(csvCell).join(','), ...data.map(row =>
+    headers.map(header => csvCell(Object.prototype.hasOwnProperty.call(row, header) ? row[header] : undefined)).join(',')
+  )].join('\r\n');
+}
+
+export function exportDataAsCSV(data: Row[], fileName = 'data.csv'): void {
+  const content = serializeDashboardCSV(data);
   if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') {
     throw new Error('File downloads are unavailable in this environment.');
   }
