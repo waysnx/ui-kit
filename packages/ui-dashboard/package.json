@@ -17,7 +17,7 @@
     "react-dom": ">=18"
   },
   "dependencies": {
-    "dompurify": "^3.3.1"
+    "dompurify": "^3.5.0"
   },
   "devDependencies": {
     "@waysnx/ui-i18n": "workspace:^",

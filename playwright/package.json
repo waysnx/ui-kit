@@ -12,6 +12,6 @@
     "test:webkit": "playwright test --project=webkit"
   },
   "devDependencies": {
-    "@playwright/test": "^1.48.2"
+    "@playwright/test": "^1.55.1"
   }
 }
