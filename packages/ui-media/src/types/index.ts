@@ -36,6 +36,11 @@ export interface ScanResult {
   timestamp: Date;
 }
 
+/** Decode a video frame. Return only values actually detected in the frame. */
+export interface ScannerDecoder {
+  detect: (video: HTMLVideoElement, formats?: readonly BarcodeFormat[]) => Promise<Array<{ value: string; format: string }>>;
+}
+
 // ─── Signature ───────────────────────────────────────────────────────────────
 
 export interface SignatureData {
@@ -143,6 +148,7 @@ export interface BarcodeProps {
 }
 
 export interface QRScannerProps {
+  decoder?: ScannerDecoder;
   onScan?: (result: ScanResult) => void;
   onError?: (error: Error) => void;
   active?: boolean;
@@ -150,6 +156,7 @@ export interface QRScannerProps {
 }
 
 export interface BarcodeScannerProps {
+  decoder?: ScannerDecoder;
   onScan?: (result: ScanResult) => void;
   onError?: (error: Error) => void;
   active?: boolean;

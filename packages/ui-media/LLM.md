@@ -413,6 +413,10 @@ Default values ensure:
 - Hex format output (default) unchanged
 - Presets and recent colors are shown only when supplied
 
+## Camera scanning
+
+`QRScanner` and `BarcodeScanner` use native `BarcodeDetector` or an application-provided `ScannerDecoder`. Supply `decoder.detect(video, formats?)` for unsupported browsers. Handle `onError` and validate `onScan` values in the application. Setting `active` to false releases camera resources.
+
 ## Barcode output
 
 `Barcode` renders CODE128 for printable ASCII, EAN13, EAN8 and UPC-A (`UPC`). Retail values must include a valid check digit. Pass values as strings to preserve leading zeros. The SVG includes clear margins and uses whole modules. Increase the width if the value does not fit.

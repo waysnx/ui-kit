@@ -266,6 +266,12 @@ Inline mode has no trigger, dialog or focus trap.
 
 Full component and API reference: https://uikit.waysnx.tech
 
+## Camera scanning
+
+`QRScanner` and `BarcodeScanner` use the browser's `BarcodeDetector` when available. Camera access requires a secure context and permission. For browsers without the API, provide a `decoder` implementing `ScannerDecoder.detect(video, formats?)`, which returns an array of `{ value, format }` results. Return an empty array when no code is detected. The components call `onScan` with the decoded value, format and timestamp, and call `onError` on camera or decoder failure. Use `active={false}` to pause and release the camera. The Stop button and unmount also release it. Consecutive identical results are suppressed until the code changes or leaves the frame.
+
+Native format support varies by browser. Supply a decoder for formats the browser does not support. Applications must validate scanned values before using them.
+
 ## Barcode output
 
 `Barcode` renders CODE128 for printable ASCII, EAN13, EAN8 and UPC-A (`UPC`). Retail values must include a valid check digit. Pass values as strings to preserve leading zeros. The SVG includes clear margins and uses whole modules. Increase the width if the value does not fit.
