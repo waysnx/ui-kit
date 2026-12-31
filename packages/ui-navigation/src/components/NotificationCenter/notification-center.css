@@ -370,129 +370,225 @@
 }
 
 /* Dark Mode */
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__trigger:hover {
+    background-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__trigger:active {
+    background-color: var(--color-gray-700, #374151);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__panel {
+    background: var(--color-gray-900, #111827);
+    border-color: var(--color-gray-700, #374151);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__header {
+    border-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__title {
+    color: var(--color-gray-100, #f3f4f6);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__mark-all {
+    color: var(--color-primary-400, #60a5fa);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__mark-all:hover {
+    color: var(--color-primary-300, #93c5fd);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__categories {
+    border-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__category {
+    border-color: var(--color-gray-700, #374151);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__category:hover {
+    border-color: var(--color-primary-600, #2563eb);
+    background: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__category--active {
+    border-color: var(--color-primary-500, #3b82f6);
+    background: var(--color-gray-800, #1f2937);
+    color: var(--color-primary-400, #60a5fa);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__list {
+    border-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item {
+    border-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item:hover {
+    background-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item--unread {
+    background-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-icon {
+    background: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-icon-default {
+    background: var(--color-primary-900, #0c3d7c);
+    color: var(--color-primary-100, #dbeafe);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-title {
+    color: var(--color-gray-100, #f3f4f6);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-message {
+    color: var(--color-gray-400, #9ca3af);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-time {
+    color: var(--color-gray-500, #6b7280);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-action {
+    border-color: var(--color-primary-700, #1d4ed8);
+    background: var(--color-gray-800, #1f2937);
+    color: var(--color-primary-400, #60a5fa);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-action:hover {
+    background: var(--color-gray-700, #374151);
+    border-color: var(--color-primary-600, #2563eb);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-close {
+    color: var(--color-gray-500, #6b7280);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__item-close:hover {
+    color: var(--color-gray-400, #9ca3af);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__empty {
+    color: var(--color-gray-400, #9ca3af);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__footer {
+    border-color: var(--color-gray-800, #1f2937);
+    background: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__footer-info {
+    color: var(--color-gray-400, #9ca3af);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__clear-all {
+    color: var(--color-error-400, #f87171);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).notification-center__clear-all:hover {
+    color: var(--color-error-300, #fca5a5);
+  }
 @media (prefers-color-scheme: dark) {
-  .notification-center__trigger:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__trigger:hover {
     background-color: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__trigger:active {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__trigger:active {
     background-color: var(--color-gray-700, #374151);
   }
 
-  .notification-center__panel {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__panel {
     background: var(--color-gray-900, #111827);
     border-color: var(--color-gray-700, #374151);
   }
 
-  .notification-center__header {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__header {
     border-color: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__title {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__title {
     color: var(--color-gray-100, #f3f4f6);
   }
 
-  .notification-center__mark-all {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__mark-all {
     color: var(--color-primary-400, #60a5fa);
   }
 
-  .notification-center__mark-all:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__mark-all:hover {
     color: var(--color-primary-300, #93c5fd);
   }
 
-  .notification-center__categories {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__categories {
     border-color: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__category {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__category {
     border-color: var(--color-gray-700, #374151);
   }
 
-  .notification-center__category:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__category:hover {
     border-color: var(--color-primary-600, #2563eb);
     background: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__category--active {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__category--active {
     border-color: var(--color-primary-500, #3b82f6);
     background: var(--color-gray-800, #1f2937);
     color: var(--color-primary-400, #60a5fa);
   }
 
-  .notification-center__list {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__list {
     border-color: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__item {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item {
     border-color: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__item:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item:hover {
     background-color: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__item--unread {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item--unread {
     background-color: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__item-icon {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-icon {
     background: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__item-icon-default {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-icon-default {
     background: var(--color-primary-900, #0c3d7c);
     color: var(--color-primary-100, #dbeafe);
   }
 
-  .notification-center__item-title {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-title {
     color: var(--color-gray-100, #f3f4f6);
   }
 
-  .notification-center__item-message {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-message {
     color: var(--color-gray-400, #9ca3af);
   }
 
-  .notification-center__item-time {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-time {
     color: var(--color-gray-500, #6b7280);
   }
 
-  .notification-center__item-action {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-action {
     border-color: var(--color-primary-700, #1d4ed8);
     background: var(--color-gray-800, #1f2937);
     color: var(--color-primary-400, #60a5fa);
   }
 
-  .notification-center__item-action:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-action:hover {
     background: var(--color-gray-700, #374151);
     border-color: var(--color-primary-600, #2563eb);
   }
 
-  .notification-center__item-close {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-close {
     color: var(--color-gray-500, #6b7280);
   }
 
-  .notification-center__item-close:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__item-close:hover {
     color: var(--color-gray-400, #9ca3af);
   }
 
-  .notification-center__empty {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__empty {
     color: var(--color-gray-400, #9ca3af);
   }
 
-  .notification-center__footer {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__footer {
     border-color: var(--color-gray-800, #1f2937);
     background: var(--color-gray-800, #1f2937);
   }
 
-  .notification-center__footer-info {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__footer-info {
     color: var(--color-gray-400, #9ca3af);
   }
 
-  .notification-center__clear-all {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__clear-all {
     color: var(--color-error-400, #f87171);
   }
 
-  .notification-center__clear-all:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).notification-center__clear-all:hover {
     color: var(--color-error-300, #fca5a5);
   }
 }

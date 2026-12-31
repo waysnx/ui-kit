@@ -311,46 +311,80 @@
 }
 
 /* Dark mode */
+:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu {
+    background-color: var(--nav-menu-bg-dark, #0f172a);
+    color: var(--nav-menu-text-dark, #e2e8f0);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item__link {
+    color: var(--nav-menu-item-text-dark, #e2e8f0);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item__link:hover:not([aria-disabled="true"]) {
+    background-color: var(--nav-menu-item-hover-bg-dark, #1e293b);
+    color: var(--nav-menu-item-hover-text-dark, #e2e8f0);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item:not(.nav-menu-item--disabled):not(.nav-menu-item--active) > .nav-menu-item__controls:hover {
+    background-color: var(--nav-menu-item-hover-bg-dark, #1e293b);
+    color: var(--nav-menu-item-hover-text-dark, #e2e8f0);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__link,
+  :where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__controls,
+  :where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__controls:hover {
+    background-color: var(--nav-menu-item-active-bg-dark, rgba(241, 153, 36, 0.15));
+    color: var(--nav-menu-item-active-text-dark, #fbbf24);
+    box-shadow: inset 3px 0 0 var(--nav-menu-item-active-border-dark, #f19924);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item > .nav-menu-item__controls > .nav-menu-item__link:hover {
+    background: transparent;
+    color: inherit;
+  }
+:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item--disabled > .nav-menu-item__controls > .nav-menu-item__link,
+  :where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu-item--disabled > .nav-menu-item__link {
+    color: var(--nav-menu-item-disabled-text-dark, #64748b);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *):where(:not([data-nav-theme="light"] *)).nav-menu--horizontal .nav-menu-item__submenu {
+    background-color: var(--nav-menu-submenu-bg-dark, #1a1f35);
+    border-color: var(--nav-menu-border-dark, #334155);
+  }
 @media (prefers-color-scheme: dark) {
-  :where(:not([data-nav-theme="light"] *)).nav-menu {
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu {
     background-color: var(--nav-menu-bg-dark, #0f172a);
     color: var(--nav-menu-text-dark, #e2e8f0);
   }
 
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item__link {
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item__link {
     color: var(--nav-menu-item-text-dark, #e2e8f0);
   }
 
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item__link:hover:not([aria-disabled="true"]) {
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item__link:hover:not([aria-disabled="true"]) {
     background-color: var(--nav-menu-item-hover-bg-dark, #1e293b);
     color: var(--nav-menu-item-hover-text-dark, #e2e8f0);
   }
 
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item:not(.nav-menu-item--disabled):not(.nav-menu-item--active) > .nav-menu-item__controls:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item:not(.nav-menu-item--disabled):not(.nav-menu-item--active) > .nav-menu-item__controls:hover {
     background-color: var(--nav-menu-item-hover-bg-dark, #1e293b);
     color: var(--nav-menu-item-hover-text-dark, #e2e8f0);
   }
 
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__link,
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__controls,
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__controls:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__link,
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__controls,
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item--active > .nav-menu-item__controls:hover {
     background-color: var(--nav-menu-item-active-bg-dark, rgba(241, 153, 36, 0.15));
     color: var(--nav-menu-item-active-text-dark, #fbbf24);
     box-shadow: inset 3px 0 0 var(--nav-menu-item-active-border-dark, #f19924);
   }
 
 
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item > .nav-menu-item__controls > .nav-menu-item__link:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item > .nav-menu-item__controls > .nav-menu-item__link:hover {
     background: transparent;
     color: inherit;
   }
 
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item--disabled > .nav-menu-item__controls > .nav-menu-item__link,
-  :where(:not([data-nav-theme="light"] *)).nav-menu-item--disabled > .nav-menu-item__link {
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item--disabled > .nav-menu-item__controls > .nav-menu-item__link,
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu-item--disabled > .nav-menu-item__link {
     color: var(--nav-menu-item-disabled-text-dark, #64748b);
   }
 
-  :where(:not([data-nav-theme="light"] *)).nav-menu--horizontal .nav-menu-item__submenu {
+  :where(:not([data-theme="light"], [data-theme="light"] *)):where(:not([data-nav-theme="light"] *)).nav-menu--horizontal .nav-menu-item__submenu {
     background-color: var(--nav-menu-submenu-bg-dark, #1a1f35);
     border-color: var(--nav-menu-border-dark, #334155);
   }

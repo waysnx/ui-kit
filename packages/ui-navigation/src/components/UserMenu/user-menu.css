@@ -240,63 +240,108 @@
 }
 
 /* Dark Mode */
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__trigger:hover {
+    background-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__trigger:active {
+    background-color: var(--color-gray-700, #374151);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__avatar--placeholder {
+    background: var(--color-primary-900, #0c3d7c);
+    color: var(--color-primary-100, #dbeafe);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__dropdown {
+    background: var(--color-gray-900, #111827);
+    border-color: var(--color-gray-700, #374151);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__header {
+    border-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__header-avatar--placeholder {
+    background: var(--color-primary-900, #0c3d7c);
+    color: var(--color-primary-100, #dbeafe);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__header-name {
+    color: var(--color-gray-100, #f3f4f6);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__header-email {
+    color: var(--color-gray-400, #9ca3af);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__divider {
+    background: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__item {
+    color: var(--color-gray-100, #f3f4f6);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__item:hover:not(:disabled) {
+    background-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__item:active:not(:disabled) {
+    background-color: var(--color-gray-700, #374151);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__item:focus {
+    background-color: var(--color-gray-800, #1f2937);
+  }
+:where([data-theme="dark"], [data-theme="dark"] *).user-menu__item--destructive:hover:not(:disabled) {
+    background-color: var(--color-error-900, #7f1d1d);
+  }
 @media (prefers-color-scheme: dark) {
-  .user-menu__trigger:hover {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__trigger:hover {
     background-color: var(--color-gray-800, #1f2937);
   }
 
-  .user-menu__trigger:active {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__trigger:active {
     background-color: var(--color-gray-700, #374151);
   }
 
-  .user-menu__avatar--placeholder {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__avatar--placeholder {
     background: var(--color-primary-900, #0c3d7c);
     color: var(--color-primary-100, #dbeafe);
   }
 
-  .user-menu__dropdown {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__dropdown {
     background: var(--color-gray-900, #111827);
     border-color: var(--color-gray-700, #374151);
   }
 
-  .user-menu__header {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__header {
     border-color: var(--color-gray-800, #1f2937);
   }
 
-  .user-menu__header-avatar--placeholder {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__header-avatar--placeholder {
     background: var(--color-primary-900, #0c3d7c);
     color: var(--color-primary-100, #dbeafe);
   }
 
-  .user-menu__header-name {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__header-name {
     color: var(--color-gray-100, #f3f4f6);
   }
 
-  .user-menu__header-email {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__header-email {
     color: var(--color-gray-400, #9ca3af);
   }
 
-  .user-menu__divider {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__divider {
     background: var(--color-gray-800, #1f2937);
   }
 
-  .user-menu__item {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__item {
     color: var(--color-gray-100, #f3f4f6);
   }
 
-  .user-menu__item:hover:not(:disabled) {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__item:hover:not(:disabled) {
     background-color: var(--color-gray-800, #1f2937);
   }
 
-  .user-menu__item:active:not(:disabled) {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__item:active:not(:disabled) {
     background-color: var(--color-gray-700, #374151);
   }
 
-  .user-menu__item:focus {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__item:focus {
     background-color: var(--color-gray-800, #1f2937);
   }
 
-  .user-menu__item--destructive:hover:not(:disabled) {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).user-menu__item--destructive:hover:not(:disabled) {
     background-color: var(--color-error-900, #7f1d1d);
   }
 }

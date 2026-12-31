@@ -5,7 +5,7 @@
 }
 
 .wx-link {
-  color: var(--wx-color-primary);
+  color: var(--wx-color-link, #92400e);
   text-decoration: none;
   font-size: 14px;
   cursor: pointer;
@@ -14,7 +14,11 @@
 
 .wx-link:hover {
   text-decoration: underline;
-  opacity: 0.8;
+}
+
+.wx-link:focus-visible {
+  outline: 2px solid var(--wx-color-focus, #a54d0a);
+  outline-offset: 2px;
 }
 
 .wx-link-disabled {

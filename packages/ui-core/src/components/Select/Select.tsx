@@ -169,6 +169,8 @@ export function Select(props: SelectProps | TypedSelectProps) {
     emitChange(optionValue);
     setIsOpen(false);
     setSearchTerm('');
+    setFocusedIndex(-1);
+    triggerRef.current?.focus();
   };
 
   const handleCheckboxChange = (optionValue: string | number) => {
@@ -190,6 +192,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).matches('input[type="checkbox"]') && !['Escape', 'Tab'].includes(e.key)) return;
     if (disabled || loading) {
       if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
         e.preventDefault();
@@ -235,6 +238,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
         setIsOpen(false);
         setSearchTerm('');
         setFocusedIndex(-1);
+        if (e.target !== triggerRef.current) triggerRef.current?.focus();
         break;
     }
   };
@@ -257,7 +261,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
   // Single select -- custom dropdown (non-searchable)
   if (!multiple && !searchable) {
     return (
-      <div className={`wx-select-wrapper${error ? ' wx-select-error' : ''}`} ref={wrapperRef} data-testid={testId}>
+      <div className={`wx-select-wrapper${error ? ' wx-select-error' : ''}`} ref={wrapperRef} data-testid={testId} onKeyDown={handleKeyDown}>
         {label && <label htmlFor={selectId}>{label}</label>}
         <div
           ref={triggerRef}
@@ -268,7 +272,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
               setIsOpen(!isOpen);
             }
           }}
-          onKeyDown={handleKeyDown}
+          aria-activedescendant={isOpen && focusedIndex >= 0 && options[focusedIndex] ? `${selectId}-option-${focusedIndex}` : undefined}
           role="combobox"
           aria-label={r['aria-label'] || label}
           aria-labelledby={r['aria-labelledby']}
@@ -290,6 +294,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
             {options.map((option: SelectOption, index: number) => (
               <div
                 key={`${typeof option.value}:${String(option.value)}`}
+                id={`${selectId}-option-${index}`}
                 className={`wx-select-option ${matchesValue(option.value, value) ? 'wx-select-option--selected' : ''} ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}
                 onClick={() => handleSingleSelect(option.value)}
                 role="option"
@@ -308,7 +313,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
   // Single select -- searchable custom dropdown
   if (!multiple && searchable) {
     return (
-      <div className={`wx-select-wrapper${error ? ' wx-select-error' : ''}`} ref={wrapperRef} data-testid={testId}>
+      <div className={`wx-select-wrapper${error ? ' wx-select-error' : ''}`} ref={wrapperRef} data-testid={testId} onKeyDown={handleKeyDown}>
         {label && <label htmlFor={selectId}>{label}</label>}
         <div
           ref={triggerRef}
@@ -319,7 +324,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
               setIsOpen(!isOpen);
             }
           }}
-          onKeyDown={handleKeyDown}
+          aria-activedescendant={isOpen && focusedIndex >= 0 && filteredOptions[focusedIndex] ? `${selectId}-option-${focusedIndex}` : undefined}
           role="combobox"
           aria-label={r['aria-label'] || label}
           aria-labelledby={r['aria-labelledby']}
@@ -342,7 +347,9 @@ export function Select(props: SelectProps | TypedSelectProps) {
                 className="wx-select-search-input"
                 placeholder={t('select.search')}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => { setSearchTerm(e.target.value); setFocusedIndex(0); }}
+                aria-controls={`${selectId}-listbox`}
+                aria-activedescendant={focusedIndex >= 0 && filteredOptions[focusedIndex] ? `${selectId}-option-${focusedIndex}` : undefined}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={t('select.search')}
               />
@@ -353,6 +360,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
             {filteredOptions.map((option: SelectOption, index: number) => (
               <div
                 key={`${typeof option.value}:${String(option.value)}`}
+                id={`${selectId}-option-${index}`}
                 className={`wx-select-option ${matchesValue(option.value, value) ? 'wx-select-option--selected' : ''} ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}
                 onClick={() => handleSingleSelect(option.value)}
                 role="option"
@@ -370,7 +378,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
 
   // Multi select
   return (
-    <div className={`wx-select-wrapper${error ? ' wx-select-error' : ''}`} ref={wrapperRef} data-testid={testId}>
+    <div className={`wx-select-wrapper${error ? ' wx-select-error' : ''}`} ref={wrapperRef} data-testid={testId} onKeyDown={handleKeyDown}>
       {label && <label htmlFor={selectId}>{label}</label>}
       <div
         ref={triggerRef}
@@ -381,7 +389,7 @@ export function Select(props: SelectProps | TypedSelectProps) {
             setIsOpen(!isOpen);
           }
         }}
-        onKeyDown={handleKeyDown}
+        aria-activedescendant={isOpen && focusedIndex >= 0 && filteredOptions[focusedIndex] ? `${selectId}-option-${focusedIndex}` : undefined}
         role="combobox"
         aria-label={r['aria-label'] || label}
         aria-labelledby={r['aria-labelledby']}
@@ -405,7 +413,9 @@ export function Select(props: SelectProps | TypedSelectProps) {
                 className="wx-select-search-input"
                 placeholder={t('select.search')}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => { setSearchTerm(e.target.value); setFocusedIndex(0); }}
+                aria-controls={`${selectId}-listbox`}
+                aria-activedescendant={focusedIndex >= 0 && filteredOptions[focusedIndex] ? `${selectId}-option-${focusedIndex}` : undefined}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={t('select.search')}
               />
@@ -427,12 +437,15 @@ export function Select(props: SelectProps | TypedSelectProps) {
             <div className="wx-select-no-options">{t('select.noOptions')}</div>
           )}
           {filteredOptions.map((option: SelectOption, index: number) => (
-            <label key={`${typeof option.value}:${String(option.value)}`} className={`wx-select-option ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}>
+            <label id={`${selectId}-option-${index}`} role="option"
+              aria-selected={selectedValues.some(value => matchesValue(value, option.value))}
+              key={`${typeof option.value}:${String(option.value)}`} className={`wx-select-option ${index === focusedIndex ? 'wx-select-option--focused' : ''}`}>
               <input
                 type="checkbox"
                 checked={selectedValues.some((value) => matchesValue(value, option.value))}
                 onChange={() => handleCheckboxChange(option.value)}
                 disabled={disabled || loading}
+                tabIndex={-1}
                 aria-label={option.label}
               />
               <span>{option.label}</span>

@@ -21,9 +21,11 @@
 }
 
 .wx-datetimepicker-input {
+  background: var(--wx-color-surface, #fff);
+  color: var(--wx-color-text, #1e293b);
   width: 100%;
   padding: 10px 36px 10px 10px;
-  border: 1px solid var(--wx-color-border, #ccc);
+  border: 1px solid var(--wx-color-control-border, var(--wx-color-border, #ccc));
   border-radius: 6px;
   outline: none;
   height: var(--wx-input-height, 40px);

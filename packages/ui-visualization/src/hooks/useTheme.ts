@@ -13,31 +13,25 @@ export interface UseThemeReturn {
 }
 
 export function useTheme(initial: VisTheme = 'auto'): UseThemeReturn {
-  const getSystemTheme = (): 'light' | 'dark' =>
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-
-  const resolveTheme = (t: VisTheme): 'light' | 'dark' =>
-    t === 'auto' ? getSystemTheme() : t;
-
-  const [theme, setThemeState] = useState<'light' | 'dark'>(() =>
-    resolveTheme(initial)
-  );
-
-  // Listen for system theme changes when in auto mode
+  const [mode, setMode] = useState<VisTheme>(initial);
+  // Start with the same value on the server and during hydration.
+  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>('light');
   useEffect(() => {
-    if (initial !== 'auto') return;
+    if (mode !== 'auto' || typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = (e: MediaQueryListEvent) => {
-      setThemeState(e.matches ? 'dark' : 'light');
+      setSystemTheme(e.matches ? 'dark' : 'light');
     };
+    setSystemTheme(mq.matches ? 'dark' : 'light');
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
-  }, [initial]);
+  }, [mode]);
 
   const setTheme = useCallback((t: VisTheme) => {
-    setThemeState(resolveTheme(t));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    setMode(t);
+  }, []);
 
+  const theme = mode === 'auto' ? systemTheme : mode;
   return {
     theme,
     setTheme,

@@ -1,8 +1,9 @@
-:root {
+:root, [data-theme="light"], [data-theme="system"] {
+  color-scheme: light;
   /* Brand Colors */
   --wx-color-primary: #f19924;
   --wx-color-primary-hover: #e08916;
-  --wx-color-primary-contrast: #ffffff;
+  --wx-color-primary-contrast: #1e293b;
   --wx-color-primary-light: #fff5e6;
 
   /* Text */
@@ -17,22 +18,29 @@
 
   /* Borders */
   --wx-color-border: #e2e8f0;
+  --wx-color-control-border: #64748b;
+  --wx-color-overlay-ink: #000000;
+  --wx-color-neutral-white: #ffffff;
+  --wx-color-danger-solid: #b91c1c;
+  --wx-color-danger-solid-hover: #991b1b;
+  --wx-color-on-danger: #ffffff;
 
   /* Status */
-  --wx-color-error: #ef4444;
-  --wx-color-error-hover: #b91c1c;
+  --wx-color-error: #b91c1c;
+  --wx-color-error-hover: #991b1b;
   --wx-color-error-light: #fef2f2;
-  --wx-color-success: #22c55e;
+  --wx-color-success: #15803d;
   --wx-color-success-light: #f0fdf4;
-  --wx-color-warning: #f59e0b;
-  --wx-color-info: #3b82f6;
+  --wx-color-warning: #b45309;
+  --wx-color-info: #1d4ed8;
+  --wx-color-link: #92400e;
 
   /* Destructive (alias for error) */
   --wx-color-destructive: #dc2626;
   --wx-color-destructive-hover: #b91c1c;
 
   /* Focus & Overlay */
-  --wx-color-focus: #d4731f; /* WCAG 2.2 AA compliant (3:1 on white background) */
+  --wx-color-focus: #a54d0a;
   --wx-shadow-focus: 0 0 0 3px rgba(212, 115, 31, 0.1);
   --wx-overlay-bg: rgba(0, 0, 0, 0.4);
 
@@ -67,4 +75,102 @@
   --wx-spacing-md: 16px;
   --wx-spacing-lg: 24px;
   --wx-spacing-xl: 32px;
+}
+
+/* Shared theme tokens. Set data-theme on the document element or a container. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wx-color-overlay-ink: #ffffff;
+  --wx-color-primary: #f5a623;
+  --wx-color-primary-hover: #ffb84d;
+  --wx-color-primary-contrast: #172033;
+  --wx-color-primary-light: #3c2b16;
+  --wx-color-text: #f1f5f9;
+  --wx-color-text-muted: #b4c0d0;
+  --wx-color-text-light: #a3b2c5;
+  --wx-color-surface: #111827;
+  --wx-color-surface-alt: #1e293b;
+  --wx-color-surface-hover: #334155;
+  --wx-color-border: #475569;
+  --wx-color-control-border: #94a3b8;
+  --wx-color-error: #f87171;
+  --wx-color-error-hover: #fca5a5;
+  --wx-color-error-light: #451a1a;
+  --wx-color-success: #4ade80;
+  --wx-color-success-light: #153b2a;
+  --wx-color-warning: #fbbf24;
+  --wx-color-info: #60a5fa;
+  --wx-color-link: #fbbf24;
+  --wx-color-destructive: #f87171;
+  --wx-color-destructive-hover: #fca5a5;
+  --wx-color-focus: #fbbf24;
+  --wx-shadow-focus: 0 0 0 3px rgba(251, 191, 36, 0.3);
+  --wx-overlay-bg: rgba(0, 0, 0, 0.7);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]), [data-theme="system"] {
+    color-scheme: dark;
+    --wx-color-overlay-ink: #ffffff;
+    --wx-color-primary: #f5a623;
+    --wx-color-primary-hover: #ffb84d;
+    --wx-color-primary-contrast: #172033;
+    --wx-color-primary-light: #3c2b16;
+    --wx-color-text: #f1f5f9;
+    --wx-color-text-muted: #b4c0d0;
+    --wx-color-text-light: #a3b2c5;
+    --wx-color-surface: #111827;
+    --wx-color-surface-alt: #1e293b;
+    --wx-color-surface-hover: #334155;
+    --wx-color-border: #475569;
+    --wx-color-control-border: #94a3b8;
+    --wx-color-error: #f87171;
+    --wx-color-error-hover: #fca5a5;
+    --wx-color-error-light: #451a1a;
+    --wx-color-success: #4ade80;
+    --wx-color-success-light: #153b2a;
+    --wx-color-warning: #fbbf24;
+    --wx-color-info: #60a5fa;
+    --wx-color-link: #fbbf24;
+    --wx-color-destructive: #f87171;
+    --wx-color-destructive-hover: #fca5a5;
+    --wx-color-focus: #fbbf24;
+    --wx-shadow-focus: 0 0 0 3px rgba(251, 191, 36, 0.3);
+    --wx-overlay-bg: rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* Visible keyboard focus on shared form controls. */
+.wx-input:focus-visible,
+.wx-textarea:focus-visible,
+.wx-select-multi:focus-visible,
+.wx-datepicker-input:focus-visible,
+.wx-daterangepicker-input:focus-visible,
+.wx-datetimepicker-input:focus-visible,
+.wx-timepicker-input:focus-visible {
+  outline: 2px solid var(--wx-color-focus, #a54d0a);
+  outline-offset: 2px;
+}
+
+/* Calendar surfaces follow the same tokens as their inputs. */
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker,
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__header,
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__time-container,
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__time {
+  background: var(--wx-color-surface, #fff);
+  color: var(--wx-color-text, #1e293b);
+  border-color: var(--wx-color-border, #e2e8f0);
+}
+
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__day,
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__day-name,
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__current-month,
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__time-list-item {
+  color: var(--wx-color-text, #1e293b);
+}
+
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__day--selected,
+:is(.wx-datepicker-wrapper, .wx-daterangepicker-wrapper, .wx-datetimepicker-wrapper, .wx-timepicker-wrapper) .react-datepicker__time-list-item--selected {
+  background: var(--wx-color-primary, #f19924);
+  color: var(--wx-color-primary-contrast, #1e293b);
 }

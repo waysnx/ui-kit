@@ -349,7 +349,6 @@ describe("Select option value types", () => {
   });
 
   it("prevents readonly Select and MultiSelect interaction", async () => {
-    const user = userEvent.setup();
     const schema = {
       type: "object" as const,
       properties: {
@@ -366,9 +365,9 @@ describe("Select option value types", () => {
     };
 
     render(<DynamicForm schema={schema} formLayout={formLayout} />);
-    const comboboxes = screen.getAllByRole("combobox");
-    await user.click(comboboxes[0]);
-    await user.click(comboboxes[1]);
+    expect(screen.getByLabelText("State").tagName).toBe("OUTPUT");
+    expect(screen.getByLabelText("Tags").tagName).toBe("OUTPUT");
+    expect(screen.queryByRole("combobox")).toBeNull();
 
     expect(screen.queryByRole("option", { name: "open" })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "one" })).toBeNull();

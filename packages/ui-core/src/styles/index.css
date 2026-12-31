@@ -20,3 +20,4 @@
 @import "../components/Slider/Slider.css";
 @import "../components/ErrorMessage/ErrorMessage.css";
 @import "../components/SpeechToTextTextarea/SpeechToTextTextarea.css";
+@import "./tokens.css";

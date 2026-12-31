@@ -232,3 +232,21 @@ The wrapper follows the system color scheme. Use an ancestor with `data-theme="l
 | `--wx-tree-input-dark` | `#1e293b` | Search input |
 | `--wx-tree-muted-dark` | `#cbd5e1` | Search placeholder |
 | `--wx-tree-destructive-dark` | `#fca5a5` | Destructive action text and icons |
+
+### Shared theme
+
+Import `@waysnx/ui-core/dist/styles/index.css` and set `data-theme` on the
+document element or a container to `light`, `dark`, or `system`. With no
+attribute, the document follows the system color preference. System mode
+updates automatically when the operating system preference changes.
+
+```tsx
+<main data-theme="system">
+  <Button>Save</Button>
+</main>
+```
+
+Override `--wx-color-*` variables on the same container to customize the
+palette. Use `--wx-color-control-border`, `--wx-color-focus` and
+`--wx-color-link` for control boundaries, focus indicators and link text.
+Navigation's existing component-specific theme variables remain available.

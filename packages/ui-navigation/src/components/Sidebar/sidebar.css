@@ -174,8 +174,21 @@
 
 /* Dark mode */
 /* Automatic dark mode */
+:where([data-theme="dark"], [data-theme="dark"] *).nav-sidebar:not([data-color-scheme="light"]) {
+    --wx-color-surface: var(--nav-sidebar-dark-bg, #0f172a);
+    --wx-color-surface-alt: var(--nav-sidebar-dark-surface, #1e293b);
+    --wx-color-surface-hover: var(--nav-sidebar-dark-hover, #334155);
+    --wx-color-text: var(--nav-sidebar-dark-text, #e2e8f0);
+    --wx-color-text-muted: var(--nav-sidebar-dark-text-muted, #94a3b8);
+    --wx-color-border: var(--nav-sidebar-dark-border, #334155);
+
+    background-color: var(--wx-color-surface);
+    color: var(--wx-color-text);
+    border-color: var(--wx-color-border);
+    color-scheme: dark;
+  }
 @media (prefers-color-scheme: dark) {
-  .nav-sidebar:not([data-color-scheme="light"]) {
+  :where(:not([data-theme="light"], [data-theme="light"] *)).nav-sidebar:not([data-color-scheme="light"]) {
     --wx-color-surface: var(--nav-sidebar-dark-bg, #0f172a);
     --wx-color-surface-alt: var(--nav-sidebar-dark-surface, #1e293b);
     --wx-color-surface-hover: var(--nav-sidebar-dark-hover, #334155);
@@ -291,9 +304,9 @@
   --wx-color-text-muted: #64748b;
   --wx-color-text-light: #94a3b8;
   --wx-color-border: #e2e8f0;
-  background-color: #ffffff;
-  color: #1e293b;
-  border-color: #e2e8f0;
+  background-color: var(--wx-color-surface);
+  color: var(--wx-color-text);
+  border-color: var(--wx-color-border);
 }
 
 .nav-sidebar[hidden] { display: none; }

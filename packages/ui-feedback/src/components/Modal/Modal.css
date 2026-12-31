@@ -32,6 +32,12 @@
   font-family: var(--wx-font-family, inherit);
 }
 
+.wx-modal:focus-visible,
+.wx-modal-close:focus-visible {
+  outline: 2px solid var(--wx-color-focus, #a54d0a);
+  outline-offset: 2px;
+}
+
 .wx-modal-sm { width: 400px; max-width: 90%; }
 .wx-modal-md { width: 560px; max-width: 90%; }
 .wx-modal-lg { width: 800px; max-width: 90%; }
