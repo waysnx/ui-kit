@@ -15,6 +15,15 @@ hook. Use an application-managed secure storage design for sensitive data.
 The hook initially returns `defaultValue` during SSR and hydration, then reads
 browser storage after mounting. Blocked storage is handled safely.
 
+## Session timeout notifications
+
+`SessionProvider` measures `warningTimeoutMs` and `idleTimeoutMs` from the last
+activity. `onIdleWarning` fires once per idle cycle before expiration, and
+`onSessionExpire` fires once when the idle timeout is reached. Activity or
+`markActivity()` rearms the warning. If a delayed timer reaches expiration
+first, only the expiration callback fires. The provider's timer is a UI
+notification mechanism. Enforce session expiration on the server as well.
+
 ## Authentication provider migration
 
 Login buttons no longer produce sample tokens. Supply an `authenticate` callback that performs the application’s sign-in flow and waits for server verification. Without it, the button is disabled. The provider owns cancellation and timeouts. Reject the promise or return `{ success: false }` on failure. Only an explicit `success: true` triggers the success callback.

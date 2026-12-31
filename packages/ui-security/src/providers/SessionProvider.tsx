@@ -46,9 +46,15 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({
   const [isIdle, setIsIdle] = useState(false);
   const [idleTimeRemaining, setIdleTimeRemaining] = useState(idleTimeoutMs);
   const lastActivityRef = React.useRef<number>(Date.now());
+  const idleRef = React.useRef(false);
+  const warnedRef = React.useRef(false);
+  const callbacksRef = React.useRef({ onIdleWarning, onSessionExpire });
+  callbacksRef.current = { onIdleWarning, onSessionExpire };
 
   const markActivity = useCallback(() => {
     lastActivityRef.current = Date.now();
+    idleRef.current = false;
+    warnedRef.current = false;
     setIsIdle(false);
     setIdleTimeRemaining(idleTimeoutMs);
   }, [idleTimeoutMs]);
@@ -93,20 +99,19 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({
 
       setIdleTimeRemaining(remaining);
 
-      // Check for warning threshold
-      if (timeSinceActivity >= warningTimeoutMs && !isIdle) {
-        onIdleWarning?.();
-      }
-
-      // Check for idle state
-      if (timeSinceActivity >= idleTimeoutMs && !isIdle) {
+      // Expiration takes precedence if the timer was delayed past both thresholds.
+      if (timeSinceActivity >= idleTimeoutMs && !idleRef.current) {
+        idleRef.current = true;
         setIsIdle(true);
-        onSessionExpire?.();
+        callbacksRef.current.onSessionExpire?.();
+      } else if (timeSinceActivity >= warningTimeoutMs && !idleRef.current && !warnedRef.current) {
+        warnedRef.current = true;
+        callbacksRef.current.onIdleWarning?.();
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [idleTimeoutMs, warningTimeoutMs, isIdle, onIdleWarning, onSessionExpire]);
+  }, [idleTimeoutMs, warningTimeoutMs]);
 
   // Setup activity listeners
   useEffect(() => {

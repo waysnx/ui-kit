@@ -36,6 +36,9 @@ option encodes Base64 and provides no encryption. Never use it for secrets.
 `clear()` removes only the hook's key. Existing `ENC:` values remain readable.
 The initial value is `defaultValue` until browser storage is read after mount.
 
+`SessionProvider` calls `onIdleWarning` and `onSessionExpire` at most once per
+idle cycle. Activity rearms the warning. Enforce actual session expiry on the server.
+
 ---
 
 ## Components by domain
