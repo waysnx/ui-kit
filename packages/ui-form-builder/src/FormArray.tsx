@@ -2,6 +2,7 @@ import React, { useCallback, useRef } from 'react';
 import { Button } from '@waysnx/ui-core';
 import type { JSONSchema, JSONSchemaProperty, FetchOptions } from './types';
 import { resolveField } from './DynamicField';
+import { FieldLabel } from './FieldLabel';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import './FormArray.css';
 
@@ -140,9 +141,8 @@ export function FormArray({
     const field = resolveField(fieldName, property, item?.[fieldName], value => update(fieldName, value),
       required, fieldDisabled, errors?.[fieldPath], fetchOptions, undefined, nestedErrors, onButtonClick);
     return <div key={fieldName}>
-      {field.useFormFieldLabel && <label className="wx-form-array-field-label">{field.label}
-        {required && <span className="wx-form-array-required" aria-label="required">*</span>}</label>}
-      {field.component}
+      <FieldLabel field={field} showLabel={field.showLabel}
+        labelClass="wx-form-array-field-label" requiredClass="wx-form-array-required" />
     </div>;
   });
 

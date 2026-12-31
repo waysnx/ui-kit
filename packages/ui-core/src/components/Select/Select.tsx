@@ -270,6 +270,8 @@ export function Select(props: SelectProps | TypedSelectProps) {
           }}
           onKeyDown={handleKeyDown}
           role="combobox"
+          aria-label={r['aria-label'] || label}
+          aria-labelledby={r['aria-labelledby']}
           aria-disabled={disabled || loading}
           aria-expanded={triggerAriaExpanded}
           aria-haspopup="listbox"
@@ -318,6 +320,8 @@ export function Select(props: SelectProps | TypedSelectProps) {
           }}
           onKeyDown={handleKeyDown}
           role="combobox"
+          aria-label={r['aria-label'] || label}
+          aria-labelledby={r['aria-labelledby']}
           aria-disabled={disabled || loading}
           aria-expanded={triggerAriaExpanded}
           aria-haspopup="listbox"
@@ -377,6 +381,8 @@ export function Select(props: SelectProps | TypedSelectProps) {
         }}
         onKeyDown={handleKeyDown}
         role="combobox"
+        aria-label={r['aria-label'] || label}
+        aria-labelledby={r['aria-labelledby']}
         aria-disabled={disabled || loading}
         aria-expanded={triggerAriaExpanded}
         aria-haspopup="listbox"

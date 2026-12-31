@@ -364,6 +364,7 @@ export function resolveField(
     component = (
       <Select
         preserveValueType
+        aria-label={ariaLabel || label}
         options={options}
         searchable={!!property['x-searchable']}
         placeholder={placeholder}
@@ -422,6 +423,7 @@ export function resolveField(
     component = (
       <Select
         preserveValueType
+        aria-label={ariaLabel || label}
         options={options}
         multiple
         showSelectAll
@@ -568,5 +570,5 @@ export function resolveField(
     component = <Input name={name} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={isDisabled} />;
   }
 
-  return { name, label, component, required, useFormFieldLabel, validation };
+  return { name, label, component, required, useFormFieldLabel, showLabel: property['x-show-label'] !== false, validation };
 }

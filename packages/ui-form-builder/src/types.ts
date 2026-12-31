@@ -53,6 +53,7 @@ export interface JSONSchemaProperty {
 
   // Display
   'x-placeholder'?: string;
+  'x-show-label'?: boolean;
   'x-error-message'?: string;
   'x-validate-on'?: 'blur' | 'change';
   'x-match-with'?: string;
@@ -149,6 +150,7 @@ export interface FormFieldConfig {
   component: React.ReactElement;
   required: boolean;
   useFormFieldLabel: boolean;
+  showLabel?: boolean;
   validation?: {
     minLength?: number;
     maxLength?: number;
@@ -179,6 +181,7 @@ export interface CellSettings {
   'x-xref-id-prop'?: string;
   'x-xref-display-prop'?: string;
   'x-placeholder'?: string;
+  'x-show-label'?: boolean;
   'x-searchable'?: boolean;
   required?: boolean;
   readonly?: boolean;

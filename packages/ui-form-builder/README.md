@@ -367,3 +367,15 @@ Use `x-button-type: "submit"` to run normal validation and submission.
 Use `x-button-type: "reset"` to notify `onBtnClick` and reset the form
 to its initial data. Layout buttons continue to use their `name` for
 `onBtnClick`. Disabled buttons do not dispatch actions.
+
+## DynamicForm field labels
+
+DynamicForm associates visible labels with input, textarea and autocomplete
+controls using unique IDs. Select controls use an accessible label association.
+Set `x-show-label: false` to hide the external field label while retaining
+the control's accessible name. Controls with their own inline labels,
+such as checkboxes and switches, retain those labels.
+
+Use `title` for the displayed field name, `translations[fieldName].label`
+for a translated label, and `x-aria-label` for an explicit accessible name.
+Nested translation keys use dotted paths such as `address.street`.

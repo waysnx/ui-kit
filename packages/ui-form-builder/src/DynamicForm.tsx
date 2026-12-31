@@ -20,6 +20,7 @@ import { formatFormData } from './valueFormatting';
 import { parseFormConfig } from './parseFormConfig';
 import { DependentField, fieldDependencies } from './DependentField';
 import { createEmptyItem } from './FormArray';
+import { FieldLabel } from './FieldLabel';
 
 interface FieldTranslation {
   label?: string;
@@ -132,6 +133,7 @@ function mergeWithSchema(
   if (cellSettings['x-xref-id-prop'] !== undefined) base['x-xref-id-prop'] = cellSettings['x-xref-id-prop'];
   if (cellSettings['x-xref-display-prop'] !== undefined) base['x-xref-display-prop'] = cellSettings['x-xref-display-prop'];
   if (cellSettings['x-placeholder'] !== undefined) base['x-placeholder'] = cellSettings['x-placeholder'];
+  if (cellSettings['x-show-label'] !== undefined) base['x-show-label'] = cellSettings['x-show-label'];
   if (cellSettings['x-searchable'] !== undefined) base['x-searchable'] = cellSettings['x-searchable'];
 
   const mapped = mapControlType(cellSettings);
@@ -549,13 +551,13 @@ function DynamicFormInner({
         if (child.type === 'object' && child.properties) {
           return <React.Fragment key={key}>{renderObject(key, child, object[key], change, childDisabled, childPath, context)}</React.Fragment>;
         }
-        const field = resolveField(key, child, object[key], change, required, childDisabled,
+        const translatedChild = translations?.[childPath]?.label
+          ? { ...child, title: translations[childPath].label } : child;
+        const field = resolveField(key, translatedChild, object[key], change, required, childDisabled,
           formErrors.find(error => error.fieldName === childPath)?.detail, fetchOptions,
           translations?.[childPath]?.options, arrayErrorsFor(childPath), onBtnClick);
         return <div key={key} className="wx-df-object-field">
-          {field.useFormFieldLabel && <label className="wx-df-label">{translations?.[childPath]?.label || field.label}
-            {required && <span className="wx-df-required">*</span>}</label>}
-          {field.component}
+          <FieldLabel field={field} showLabel={field.showLabel} />
         </div>;
       })}
     </fieldset>;
@@ -696,13 +698,7 @@ function DynamicFormInner({
           const errors = getValidationErrors(dataRef.current).filter(item => belongsToField(item.fieldName));
           setFormErrors(previous => [...previous.filter(item => !belongsToField(item.fieldName)), ...errors]);
         }}>
-        {field.useFormFieldLabel && (
-          <label className="wx-df-label">
-            {field.label}
-            {field.required && <span className="wx-df-required">*</span>}
-          </label>
-        )}
-        {field.component}
+        <FieldLabel field={field} showLabel={field.showLabel} />
       </div>
     );
   };
