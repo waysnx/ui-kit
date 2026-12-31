@@ -46,6 +46,8 @@ Exported via `./hooks` barrel — engine interaction, zoom/pan state, selection,
 
 ## Utils & engines
 
+`ExportEngine` supports SVG, PNG and JSON. PDF export rejects with an error. Handle rejected export promises.
+
 - Engine utilities for layout calculation
 - Constants for default configurations
 - Re-exports `TranslationProvider`/`useTranslation` from `@waysnx/ui-i18n`

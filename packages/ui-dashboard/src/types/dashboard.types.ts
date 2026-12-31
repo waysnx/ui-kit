@@ -167,6 +167,13 @@ export interface ExportConfig {
   formats?: Array<"png" | "pdf" | "csv" | "excel" | "print">;
   fileName?: string;
   includeTimestamp?: boolean;
+  /** Data for CSV and Excel exports. */
+  data?: Array<Record<string, unknown>>;
+  exporters?: {
+    png?: (element: HTMLElement, fileName: string) => Promise<void>;
+    pdf?: (element: HTMLElement, fileName: string) => Promise<void>;
+    excel?: (data: Array<Record<string, unknown>>, fileName: string) => Promise<void>;
+  };
 }
 
 /**

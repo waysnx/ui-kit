@@ -87,6 +87,8 @@ columns?: { xs?: number; sm?: number; md?: number; lg?: number; xl?: number }
 ### Export
 `exportDashboardAsPNG`, `exportDashboardAsPDF`, `exportDataAsCSV`, `exportDataAsExcel`, `printDashboard`, `exportDashboard`
 
+CSV export escapes text and neutralizes formula-like cells. Supply PNG, PDF and Excel exporter callbacks to `exportDashboard` or the corresponding direct helper. Missing exporters reject. Supply `data` for CSV and Excel formats.
+
 ---
 
 ## Key types

@@ -44,6 +44,12 @@ export function Example() {
 }
 ```
 
+## Exporting
+
+`exportDataAsCSV(data, fileName)` downloads CSV in a browser. Text cells are quoted and formula-like values are prefixed with an apostrophe for spreadsheet safety. Empty data and unavailable downloads throw an error.
+
+`exportDashboard` accepts `formats`, `data` for CSV or Excel, and optional `exporters` callbacks for PNG, PDF and Excel. Each callback must produce the requested file and reject on failure. The direct PNG, PDF and Excel helpers also accept an exporter as their third argument. Without one, they reject with an error. Printing uses the browser print dialog.
+
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech

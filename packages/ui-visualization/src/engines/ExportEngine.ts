@@ -31,7 +31,7 @@ export class ExportEngine {
       case 'json':
         return this.exportJson(nodes, edges, filename);
       case 'pdf':
-        return this.exportPdf(svgEl, filename);
+        throw new Error('PDF export is unavailable. Export SVG and use a PDF converter.');
       default:
         throw new Error(`Unsupported export format: ${options.format}`);
     }
@@ -67,12 +67,4 @@ export class ExportEngine {
     downloadBlob(blob, filename);
   }
 
-  private exportPdf(svgEl: SVGSVGElement | null, filename: string): void {
-    // PDF export requires a PDF library (e.g. jsPDF).
-    // For now, we log a warning and fall back to SVG export.
-    console.warn(
-      '[ui-visualization] PDF export requires jsPDF. Falling back to SVG export.'
-    );
-    this.exportSvg(svgEl, filename.replace('.pdf', '.svg'));
-  }
 }

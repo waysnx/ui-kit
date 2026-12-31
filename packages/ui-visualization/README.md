@@ -44,6 +44,10 @@ export function Example() {
 }
 ```
 
+## Exporting
+
+`ExportEngine` supports SVG, PNG and JSON downloads. PDF export rejects with an error. Handle rejected export promises in the application.
+
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
