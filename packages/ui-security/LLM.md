@@ -98,6 +98,10 @@ SSO, biometric and security-key buttons require an application-provided `authent
 
 Await permission and feature decisions. Include the resource and required policy fields in each request. Keep server-side access checks in place.
 
+## Authentication service endpoints
+
+Password reset, password update and logout require server endpoints `/auth/reset-password`, `/auth/update-password` and `/auth/logout` returning `{ success: true }`. Logout clears local state even on server failure and rejects on failure. Configure credentials and CSRF protection for cookie sessions. MFA login challenges require a session ID and a subsequent verified user response.
+
 ## CAPTCHA verification
 
 `onVerify` returns an untrusted token. Require backend provider verification with a server-side secret and applicable hostname or action checks before granting access. Clear tokens on `onExpire` and `onError`. Never expose the secret in the client. A failed script load can be retried by remounting.

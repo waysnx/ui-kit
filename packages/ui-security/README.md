@@ -96,6 +96,12 @@ export function Example() {
 
 Full component and API reference: https://uikit.waysnx.tech
 
+## Authentication service endpoints
+
+`AuthenticationProvider` delegates password reset and update to `AuthenticationService`. Configure the injected HTTP client to support `POST /auth/reset-password` with `{ email }`, `POST /auth/update-password` with `{ oldPassword, newPassword }`, and `POST /auth/logout` with `{ token, sessionId }`. These operations expect `{ success: true }` on success. For cookie sessions, configure credentials on the HTTP client and implement CSRF protection. The server must authenticate password changes, enforce password policy, prevent account enumeration on reset, and revoke sessions on logout. Local logout still occurs if server revocation fails, and the returned promise rejects so the application can handle the failure.
+
+For MFA challenges, return `{ success: false, mfaRequired: true, sessionId }` from login. Complete the challenge through `verifyMFA` and return a successful response with a verified user. The application owns secure token handling and server-side enforcement.
+
 ## CAPTCHA verification
 
 `CaptchaContainer` and the individual CAPTCHA components accept `onVerify`, `onExpire` and `onError`. Supply the provider's public site key. A verification token is untrusted until your backend submits it to the provider's verification endpoint using its server-side secret. Check the verification result and applicable hostname or action constraints before allowing the protected operation. Tokens expire and may be single-use. Clear the stored token on expiry or error and obtain a new one when needed. Never put the provider secret in client code.

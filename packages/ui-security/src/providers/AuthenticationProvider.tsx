@@ -66,11 +66,13 @@ export const AuthenticationProvider: React.FC<AuthenticationProviderProps> = ({
   // A response from a previous sign-in must never restore a session after logout.
   const attempt = React.useRef(0);
   const pendingSession = React.useRef<string | undefined>(undefined);
+  const sessionToken = React.useRef('');
   const finishLogin = useCallback((result: Awaited<ReturnType<AuthenticationService['login']>>) => {
     if (result.success !== true || result.mfaRequired || !result.user?.id) {
       throw new Error('Authentication was not verified');
     }
     pendingSession.current = undefined;
+    sessionToken.current = result.token ?? '';
     handleAuthChange({ ...result.user, lastLogin: new Date() });
   }, [handleAuthChange]);
 
@@ -124,15 +126,23 @@ export const AuthenticationProvider: React.FC<AuthenticationProviderProps> = ({
 
   const logout = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
 
     try {
       pendingSession.current = undefined;
       attempt.current++;
+      const token = sessionToken.current;
+      sessionToken.current = '';
       handleAuthChange(null);
+      if (user) await authService.logout(token);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error('Logout failed');
+      setError(error);
+      throw error;
     } finally {
       setIsLoading(false);
     }
-  }, [handleAuthChange]);
+  }, [authService, handleAuthChange, user]);
 
   const register = useCallback(
     async (email: string, password: string, username?: string) => {
@@ -159,12 +169,12 @@ export const AuthenticationProvider: React.FC<AuthenticationProviderProps> = ({
   );
 
   const resetPassword = useCallback(
-    async (_email: string) => {
+    async (email: string) => {
       setIsLoading(true);
       setError(null);
 
       try {
-        // Call service to send reset email
+        await authService.resetPassword(email);
       } catch (err) {
         const error = err instanceof Error ? err : new Error('Password reset failed');
         setError(error);
@@ -173,16 +183,16 @@ export const AuthenticationProvider: React.FC<AuthenticationProviderProps> = ({
         setIsLoading(false);
       }
     },
-    []
+    [authService]
   );
 
   const updatePassword = useCallback(
-    async (oldPassword: string, _newPassword: string) => {
+    async (oldPassword: string, newPassword: string) => {
       setIsLoading(true);
       setError(null);
 
       try {
-        authService.validatePassword(oldPassword);
+        await authService.updatePassword(oldPassword, newPassword);
       } catch (err) {
         const error = err instanceof Error ? err : new Error('Password update failed');
         setError(error);

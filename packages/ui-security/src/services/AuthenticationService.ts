@@ -75,10 +75,7 @@ export class AuthenticationService {
   constructor(
     private http: HttpClient,
     private config: AuthenticationConfig
-  ) {
-    // Cleanup expired tokens periodically
-    setInterval(() => this.cleanupExpiredTokens(), 60000);
-  }
+  ) {}
 
   /**
    * Login with email and password
@@ -88,6 +85,7 @@ export class AuthenticationService {
    * @throws InvalidCredentialsError, AccountLockedError, ValidationError
    */
   async login(credentials: LoginCredentials): Promise<AuthenticationResult> {
+    this.cleanupExpiredTokens();
     // Validate input
     const validation = this.validateCredentials(credentials);
     if (!validation.isValid) {
@@ -109,17 +107,8 @@ export class AuthenticationService {
         password: credentials.password,
       });
 
-      // Validate response
-      if (!response.success) {
-        this.recordFailedLoginAttempt(email);
-        throw new InvalidCredentialsError({
-          email: credentials.email,
-          attempts: (this.loginAttempts.get(email)?.count || 0) + 1,
-        });
-      }
-
-      // Handle MFA requirement
-      if (response.mfaRequired) {
+      // A challenge is not an authenticated session, even when success is false.
+      if (response.mfaRequired === true && typeof response.sessionId === 'string' && response.sessionId) {
         return {
           success: false,
           error: 'MFA_REQUIRED',
@@ -128,10 +117,19 @@ export class AuthenticationService {
           details: { sessionId: response.sessionId },
         };
       }
+      if (response.success !== true || !response.user?.id || response.mfaRequired) {
+        this.recordFailedLoginAttempt(email);
+        throw new InvalidCredentialsError({
+          email: credentials.email,
+          attempts: (this.loginAttempts.get(email)?.count || 0) + 1,
+        });
+      }
 
       // Success - process tokens
       this.clearLoginAttempts(email);
-      this.storeSession(response.sessionId, response.userId);
+      if (typeof response.sessionId === 'string' && response.sessionId) {
+        this.storeSession(response.sessionId, response.user.id);
+      }
 
       return {
         success: true,
@@ -174,11 +172,13 @@ export class AuthenticationService {
         method: verification.method || 'totp',
       });
 
-      if (!response.success) {
+      if (response.success !== true || !response.user?.id || response.mfaRequired) {
         throw new InvalidCredentialsError({ method: verification.method });
       }
 
-      this.storeSession(response.sessionId, response.userId);
+      if (typeof response.sessionId === 'string' && response.sessionId) {
+        this.storeSession(response.sessionId, response.user.id);
+      }
 
       return {
         success: true,
@@ -192,6 +192,22 @@ export class AuthenticationService {
       }
       throw new InvalidCredentialsError({ originalError: String(error) });
     }
+  }
+
+  /** Request a password reset. The server controls email delivery and account disclosure. */
+  async resetPassword(email: string): Promise<void> {
+    if (!email.trim()) throw new ValidationError(['Email is required']);
+    const response = await this.http.post<{ success: boolean }>('/auth/reset-password', { email });
+    if (response?.success !== true) throw new Error('Password reset request failed');
+  }
+
+  /** Update the password through the authenticated server endpoint. */
+  async updatePassword(oldPassword: string, newPassword: string): Promise<void> {
+    if (!oldPassword) throw new ValidationError(['Current password is required']);
+    const validation = this.validatePassword(newPassword);
+    if (!validation.isValid) throw new ValidationError(validation.errors);
+    const response = await this.http.post<{ success: boolean }>('/auth/update-password', { oldPassword, newPassword });
+    if (response?.success !== true) throw new Error('Password update failed');
   }
 
   /**
@@ -251,12 +267,9 @@ export class AuthenticationService {
       this.activeSessions.delete(sessionId);
     }
 
-    // Notify server (fire and forget)
-    try {
-      await this.http.post('/auth/logout', { token, sessionId });
-    } catch {
-      // Logout fails gracefully - client-side token revocation is sufficient
-    }
+    // The caller must know if server-side revocation failed.
+    const response = await this.http.post<{ success: boolean }>('/auth/logout', { token, sessionId });
+    if (response?.success !== true) throw new Error('Server logout failed');
   }
 
   /**
