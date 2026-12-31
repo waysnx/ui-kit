@@ -11,7 +11,7 @@
   right: 0;
   bottom: 0;
   display: flex;
-  z-index: 1000;
+  z-index: calc(var(--wx-z-dialog, 1000) + var(--wx-overlay-depth, 0) * 2);
   visibility: hidden;
   transition: opacity 300ms ease-in-out, visibility 300ms ease-in-out;
 }
@@ -36,7 +36,7 @@
   color: var(--nav-drawer-text, var(--wx-color-text, #1e293b));
   box-shadow: var(--nav-drawer-shadow, var(--wx-shadow-lg, 0 10px 15px -3px rgba(0,0,0,0.08)));
   position: relative;
-  z-index: 1001;
+  z-index: 1;
   max-width: 100vw;
   max-height: 100vh;
   overflow: hidden;

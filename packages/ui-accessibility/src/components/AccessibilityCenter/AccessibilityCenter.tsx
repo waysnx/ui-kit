@@ -154,7 +154,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
 
             {showQuickActions && (
               <div className="wx-a11y-section">
-                <div className="wx-quick-actions wx-quick-actions-grid">
+                <div className="wx-a11y-quick-actions wx-a11y-quick-actions-grid">
                   <button
                     className="wx-quick-action-btn"
                     onClick={() => {
@@ -196,7 +196,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
                   id={`${id}-text-size`}
                   value={settings.textSize}
                   onChange={(e) => handleSettingChange('textSize', e.target.value)}
-                  className="wx-select"
+                  className="wx-a11y-select"
                 >
                   <option value="normal">{label('accessibility.option.normal', 'Normal')}</option>
                   <option value="large">{label('accessibility.option.large', 'Large')}</option>
@@ -212,7 +212,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
                   id={`${id}-contrast`}
                   value={settings.contrast}
                   onChange={(e) => handleSettingChange('contrast', e.target.value)}
-                  className="wx-select"
+                  className="wx-a11y-select"
                 >
                   <option value="normal">{label('accessibility.option.normal', 'Normal')}</option>
                   <option value="high">{label('accessibility.option.high', 'High')}</option>
@@ -227,7 +227,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
                   id={`${id}-focus-mode`}
                   value={settings.focusMode}
                   onChange={(e) => handleSettingChange('focusMode', e.target.value)}
-                  className="wx-select"
+                  className="wx-a11y-select"
                 >
                   <option value="standard">{label('accessibility.option.standard', 'Standard')}</option>
                   <option value="high-visibility">{label('accessibility.option.highVisibility', 'High Visibility')}</option>
@@ -242,7 +242,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
                   id={`${id}-font`}
                   value={settings.font}
                   onChange={(e) => handleSettingChange('font', e.target.value)}
-                  className="wx-select"
+                  className="wx-a11y-select"
                 >
                   <option value="default">{label('accessibility.option.default', 'Default')}</option>
                   <option value="dyslexia-friendly">{label('accessibility.option.dyslexiaFriendly', 'Dyslexia Friendly')}</option>
@@ -256,7 +256,7 @@ export const AccessibilityCenter = React.forwardRef<HTMLDivElement, Accessibilit
                   id={`${id}-text-spacing`}
                   value={settings.textSpacing}
                   onChange={(e) => handleSettingChange('textSpacing', e.target.value)}
-                  className="wx-select"
+                  className="wx-a11y-select"
                 >
                   <option value="normal">{label('accessibility.option.normal', 'Normal')}</option>
                   <option value="loose">{label('accessibility.option.loose', 'Loose')}</option>

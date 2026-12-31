@@ -163,7 +163,7 @@ export const ConfiguredDrawer = forwardRef<HTMLDivElement, ConfiguredDrawerProps
       showCloseButton = true,
       backdropOpacity = 0.5,
       lockScroll = true,
-      zIndex = 1000,
+      zIndex,
       resizable = false,
       header,
       footer,
@@ -209,7 +209,7 @@ export const ConfiguredDrawer = forwardRef<HTMLDivElement, ConfiguredDrawerProps
       <div
         className={appearance === "feedback" ? "wx-drawer-backdrop" : "nav-drawer-overlay nav-drawer-overlay--open"}
         style={{
-          zIndex,
+          zIndex: zIndex === undefined ? undefined : `calc(${zIndex} + var(--wx-overlay-depth, 0) * 2)`,
           opacity: 1,
         }}
         onClick={handleBackdropClick}
@@ -231,7 +231,7 @@ export const ConfiguredDrawer = forwardRef<HTMLDivElement, ConfiguredDrawerProps
             ...style,
             width: isHorizontal ? drawerWidth : undefined,
             height: !isHorizontal ? drawerHeight : undefined,
-            zIndex: zIndex + 1,
+            zIndex: 1,
             transition: `all ${animationDuration}ms ease-in-out`,
             opacity: isOpen ? 1 : 0,
             visibility: isOpen ? 'visible' : 'hidden',

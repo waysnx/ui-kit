@@ -43,11 +43,19 @@ export function tabStops(dialog: HTMLElement) {
 type OverlayOptions = { onClose?: () => void; closeOnEscape?: boolean };
 type ModalEntry = {
   dialog: HTMLElement;
+  layer: HTMLElement | null;
+  previousDepth: string;
   opener: HTMLElement | null;
   options: { current: OverlayOptions };
 };
 
 const stack: ModalEntry[] = [];
+
+function updateLayers() {
+  stack.forEach((entry, index) => {
+    entry.layer?.style.setProperty("--wx-overlay-depth", String(index));
+  });
+}
 
 
 function handleKeyDown(e: KeyboardEvent) {
@@ -78,7 +86,11 @@ export function registerOverlay(dialog: HTMLElement, options: ModalEntry["option
 
   // Nested children can mount before their parent in the same React commit.
   const child = stack.findIndex(entry => dialog.contains(entry.dialog));
-  const entry: ModalEntry = { dialog, options, opener: document.activeElement as HTMLElement | null };
+  const layer = dialog.parentElement;
+  const entry: ModalEntry = {
+    dialog, layer, previousDepth: layer?.style.getPropertyValue("--wx-overlay-depth") || "",
+    options, opener: document.activeElement as HTMLElement | null,
+  };
   if (child >= 0) {
     entry.opener = stack[child].opener;
     stack.splice(child, 0, entry);
@@ -89,12 +101,16 @@ export function registerOverlay(dialog: HTMLElement, options: ModalEntry["option
     dialog.setAttribute("aria-modal", "true");
     if (!dialog.contains(document.activeElement)) (tabStops(dialog)[0] ?? dialog).focus();
   }
+  updateLayers();
 
   return () => {
     unlock();
     const index = stack.indexOf(entry);
     if (index < 0) return;
     stack.splice(index, 1);
+    if (entry.previousDepth) entry.layer?.style.setProperty("--wx-overlay-depth", entry.previousDepth);
+    else entry.layer?.style.removeProperty("--wx-overlay-depth");
+    updateLayers();
     dialog.removeAttribute("aria-modal");
     if (index < stack.length) {
       // A lower dialog disappeared. Pass its return target to the one above.

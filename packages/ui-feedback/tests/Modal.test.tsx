@@ -253,6 +253,22 @@ function expectActiveModal(name: string) {
   expect(dialog.closest('[aria-hidden="true"], [inert]')).toBeNull();
 }
 
+it('updates overlay depth when dialogs open and close out of order', () => {
+  const view = (first: boolean, second: boolean) => <>
+    {first && <Modal open title="First layer" onClose={vi.fn()}>First</Modal>}
+    {second && <Modal open title="Second layer" onClose={vi.fn()}>Second</Modal>}
+  </>;
+  const { rerender } = render(view(true, false));
+  const firstLayer = screen.getByRole('dialog', { name: 'First layer' }).parentElement!;
+  expect(firstLayer.style.getPropertyValue('--wx-overlay-depth')).toBe('0');
+  rerender(view(true, true));
+  const secondLayer = screen.getByRole('dialog', { name: 'Second layer' }).parentElement!;
+  expect(secondLayer.style.getPropertyValue('--wx-overlay-depth')).toBe('1');
+  rerender(view(false, true));
+  expect(firstLayer.style.getPropertyValue('--wx-overlay-depth')).toBe('');
+  expect(secondLayer.style.getPropertyValue('--wx-overlay-depth')).toBe('0');
+});
+
 it('moves aria-modal between siblings on open, close and unmount', () => {
   const view = (lower: boolean, upper: boolean) => (
     <>

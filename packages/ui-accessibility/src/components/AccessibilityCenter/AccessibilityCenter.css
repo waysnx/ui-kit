@@ -101,13 +101,13 @@
 }
 
 /* Quick Actions Grid */
-.wx-quick-actions-grid {
+.wx-a11y-quick-actions-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-.wx-quick-actions-grid .wx-quick-action-btn:first-child {
+.wx-a11y-quick-actions-grid .wx-quick-action-btn:first-child {
   grid-column: span 1;
 }
 
@@ -143,21 +143,21 @@
 }
 
 /* Quick Actions */
-.wx-quick-actions {
+.wx-a11y-quick-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 /* Quick Actions Grid — auto-width buttons that wrap naturally */
-.wx-quick-actions.wx-quick-actions-grid {
+.wx-a11y-quick-actions.wx-a11y-quick-actions-grid {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.wx-quick-actions.wx-quick-actions-grid .wx-quick-action-btn {
+.wx-a11y-quick-actions.wx-a11y-quick-actions-grid .wx-quick-action-btn {
   flex: 0 1 auto;
 }
 
@@ -232,7 +232,7 @@
   color: var(--wx-color-text, #1e293b);
 }
 
-.wx-select {
+.wx-a11y-select {
   padding: 8px 10px;
   border: 1px solid var(--wx-color-border, #e2e8f0);
   border-radius: 6px;
@@ -244,11 +244,11 @@
   transition: border-color 0.2s ease;
 }
 
-.wx-select:hover {
+.wx-a11y-select:hover {
   border-color: var(--wx-color-primary, #f19924);
 }
 
-.wx-select:focus-visible {
+.wx-a11y-select:focus-visible {
   outline: 2px solid var(--wx-color-primary, #f19924);
   outline-offset: 2px;
   border-color: var(--wx-color-primary, #f19924);
@@ -295,7 +295,7 @@
 /* Reduced Motion Support */
 @media (prefers-reduced-motion: reduce) {
   .wx-quick-action-btn,
-  .wx-select,
+  .wx-a11y-select,
   .wx-accessibility-panel {
     transition: none;
   }
@@ -308,7 +308,7 @@
   }
 
   .wx-quick-action-btn,
-  .wx-select {
+  .wx-a11y-select {
     border: 2px solid var(--wx-color-border, #e2e8f0);
   }
 }

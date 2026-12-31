@@ -43,6 +43,8 @@
   --wx-color-focus: #a54d0a;
   --wx-shadow-focus: 0 0 0 3px rgba(212, 115, 31, 0.1);
   --wx-overlay-bg: rgba(0, 0, 0, 0.4);
+  /* Base layer for dialogs and drawers. Nested overlays add two per level. */
+  --wx-z-dialog: 1000;
 
   /* Input Height */
   --wx-input-height: 40px;
