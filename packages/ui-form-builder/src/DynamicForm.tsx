@@ -17,6 +17,7 @@ import { shouldShowField, shouldDisableField, shouldRequireField } from './condi
 import { FORM_BUILDER_API_URL } from './config';
 import './DynamicForm.css';
 import { formatFormData } from './valueFormatting';
+import { parseFormConfig } from './parseFormConfig';
 
 interface FieldTranslation {
   label?: string;
@@ -231,6 +232,10 @@ export function DynamicForm({
   const currentRemote = remote?.id === formLayoutId && remote?.loader === loadFormLayout ? remote : null;
   const resolvedSchemaProp = formLayoutId ? currentRemote?.schema : schemaProp;
   const resolvedLayoutProp = formLayoutId ? currentRemote?.layout : layoutProp;
+  const config = useMemo(
+    () => resolvedSchemaProp === undefined ? null : parseFormConfig(resolvedSchemaProp, resolvedLayoutProp),
+    [resolvedSchemaProp, resolvedLayoutProp],
+  );
 
   // Show loading/error states when using formLayoutId
   if (formLayoutId && !currentRemote) {
@@ -243,17 +248,20 @@ export function DynamicForm({
 
   if (formLayoutId && currentRemote?.error) {
     return (
-      <div className="wx-dynamic-form" style={{ padding: '24px', color: 'var(--wx-color-error)' }}>
+      <div role="alert" className="wx-dynamic-form" style={{ padding: '24px', color: 'var(--wx-color-error)' }}>
         {currentRemote.error}
       </div>
     );
   }
 
-  if (!resolvedSchemaProp) return null;
+  if (!config) return null;
+  if (!('schema' in config)) {
+    return <div role="alert" className="wx-dynamic-form">{config.error}</div>;
+  }
 
   return <DynamicFormInner
-    schemaProp={resolvedSchemaProp}
-    layoutProp={resolvedLayoutProp}
+    schemaProp={config.schema}
+    layoutProp={config.layout}
     initialData={initialData}
     formClass={formClass}
     isFormReadonly={isFormReadonly}
