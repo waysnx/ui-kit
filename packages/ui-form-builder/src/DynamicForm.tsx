@@ -145,6 +145,7 @@ function createInitialData(schema: JSONSchema): Record<string, any> {
     if (prop.default !== undefined) data[key] = prop.default;
     else if (prop.type === 'boolean') data[key] = false;
     else if (prop.type === 'array') data[key] = [];
+    else if (prop.type === 'object' && prop.properties) data[key] = createInitialData({ type: 'object', properties: prop.properties });
     else data[key] = '';
   });
   return data;
@@ -402,14 +403,20 @@ function DynamicFormInner({
   const getValidationErrors = useCallback((data: Record<string, any>) => {
     const errors: Array<{ fieldName: string; message: string; detail: string }> = [];
     const seen = new Set<string>();
-    for (const { settings } of collectCells(layout.rows)) {
-      const name = settings.fieldName;
-      if (!name || seen.has(name) || settings.controlType === 'hidden') continue;
+    const validateField = (name: string, prop: JSONSchemaProperty, value: any,
+      context: Record<string, any>, baseRequired: boolean) => {
+      if (seen.has(name) || prop['x-component'] === 'hidden' || !shouldShowField(prop['x-show-when'], context)) return;
       seen.add(name);
-      const prop = mergeWithSchema(schema.properties[name], settings);
-      if (prop['x-component'] === 'hidden' || !shouldShowField(prop['x-show-when'], data)) continue;
-      const required = shouldRequireField(prop['x-required-when'], data, settings.required ?? requiredFields.includes(name));
-      const value = data[name];
+      if (prop.type === 'object' && prop.properties) {
+        const object = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+        const nestedContext = { ...data, ...context, ...object };
+        const requiredNames = Array.isArray(prop.required) ? prop.required : [];
+        for (const [key, child] of Object.entries(prop.properties)) {
+          validateField(name + '.' + key, child, object[key], nestedContext, requiredNames.includes(key));
+        }
+        return;
+      }
+      const required = shouldRequireField(prop['x-required-when'], context, baseRequired);
       let key: string | undefined;
       let params: Record<string, number> | undefined;
       if (isEmpty(value)) {
@@ -431,6 +438,12 @@ function DynamicFormInner({
         const label = translations?.[name]?.label || prop.title || name;
         errors.push({ fieldName: name, message: label + ' - ' + message, detail: message });
       }
+    };
+    for (const { settings } of collectCells(layout.rows)) {
+      const name = settings.fieldName;
+      if (!name || settings.controlType === 'hidden') continue;
+      validateField(name, mergeWithSchema(schema.properties[name], settings), data[name], data,
+        settings.required ?? requiredFields.includes(name));
     }
     return errors;
   }, [layout, schema, requiredFields, translations, t]);
@@ -485,6 +498,36 @@ function DynamicFormInner({
     onBtnClick?.(btnName);
   };
 
+  const renderObject = (name: string, property: JSONSchemaProperty, value: any,
+    update: (value: any) => void, disabled: boolean, path: string,
+    parentContext: Record<string, any>): React.ReactElement => {
+    const object = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    const context = { ...parentContext, ...object };
+    const requiredNames = Array.isArray(property.required) ? property.required : [];
+    return <fieldset className="wx-df-object" disabled={disabled || property.readOnly}>
+      <legend>{property.title || name}</legend>
+      {Object.entries(property.properties || {}).map(([key, child]) => {
+        if (child['x-component'] === 'hidden' || !shouldShowField(child['x-show-when'], context)) return null;
+        const childPath = path + '.' + key;
+        const childDisabled = disabled || !!property.readOnly || !!child.readOnly ||
+          shouldDisableField(child['x-disable-when'], context);
+        const required = shouldRequireField(child['x-required-when'], context, requiredNames.includes(key));
+        const change = (next: any) => update({ ...object, [key]: next });
+        if (child.type === 'object' && child.properties) {
+          return <React.Fragment key={key}>{renderObject(key, child, object[key], change, childDisabled, childPath, context)}</React.Fragment>;
+        }
+        const field = resolveField(key, child, object[key], change, required, childDisabled,
+          formErrors.find(error => error.fieldName === childPath)?.detail, fetchOptions,
+          translations?.[childPath]?.options);
+        return <div key={key} className="wx-df-object-field">
+          {field.useFormFieldLabel && <label className="wx-df-label">{translations?.[childPath]?.label || field.label}
+            {required && <span className="wx-df-required">*</span>}</label>}
+          {field.component}
+        </div>;
+      })}
+    </fieldset>;
+  };
+
   const resolveCell = (cell: GridCell): FormFieldConfig | null => {
     const { settings } = cell;
     if (!settings.fieldName) return null;
@@ -517,6 +560,13 @@ function DynamicFormInner({
     const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
     const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);
     const fieldError = formErrors.find(e => e.fieldName === settings.fieldName)?.detail;
+    if (merged.type === 'object' && merged.properties) {
+      const name = settings.fieldName;
+      return {
+        name, label: merged.title || name, required, useFormFieldLabel: false,
+        component: renderObject(name, merged, formData[name], value => handleChange(name, value), !!isDisabled, name, formData),
+      };
+    }
     const field = resolveField(
       settings.fieldName,
       merged,

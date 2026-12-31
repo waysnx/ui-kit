@@ -305,3 +305,38 @@ are appended as query parameters. The dropdown stays disabled until
 all dependencies have values. A custom `fetchOptions` can be supplied
 to DynamicForm. Parent changes also notify `onFieldChange` for cleared
 fields with the updated form data.
+
+## Nested objects and conditional fields
+
+Object properties with a `properties` schema render as a fieldset. Nested
+edits preserve the other properties and submit as JSON objects. Object-level
+`required` lists apply to their children. Numeric values and dates are
+formatted recursively on submission.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "address": {
+      "type": "object",
+      "title": "Address",
+      "required": ["street"],
+      "properties": {
+        "street": { "type": "string", "title": "Street" },
+        "kind": { "type": "string", "title": "Kind" },
+        "code": {
+          "type": "string",
+          "title": "Delivery code",
+          "x-show-when": [{ "name": "kind", "value": "delivery" }]
+        }
+      }
+    }
+  }
+}
+```
+
+Conditions in an object can reference sibling fields by name or root fields.
+Use dotted paths such as `address.kind` to reference nested values from
+elsewhere in the form. Hidden fields are skipped during validation and their
+values are retained. `x-disable-when` and `x-required-when` use the same
+lookup rules.

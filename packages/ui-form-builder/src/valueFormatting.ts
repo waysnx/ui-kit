@@ -1,4 +1,4 @@
-import type { JSONSchema } from './types';
+import type { JSONSchema, JSONSchemaProperty } from './types';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 const localDate = (date: Date) =>
@@ -32,18 +32,31 @@ export function formatFormData(data: Record<string, any>, schema: JSONSchema): R
   for (const [key, value] of Object.entries(data)) {
     const prop = schema.properties[key];
     if (!prop) continue;
+    formatted[key] = formatValue(value, prop);
+  }
+  return formatted;
+}
+
+function formatValue(value: any, prop: JSONSchemaProperty): any {
+    if (prop.type === 'object' && prop.properties && value && typeof value === 'object' && !Array.isArray(value)) {
+      return formatFormData(value, { type: 'object', properties: prop.properties });
+    }
+    if (prop.type === 'array' && prop.items?.type === 'object' && prop.items.properties && Array.isArray(value)) {
+      const properties = prop.items.properties;
+      return value.map(item => item && typeof item === 'object'
+        ? formatFormData(item, { type: 'object', properties }) : item);
+    }
     if (value instanceof Date && !Number.isNaN(value.getTime())) {
-      if (prop.format === 'date') formatted[key] = localDate(value);
-      else if (prop.format === 'date-time') formatted[key] = value.toISOString();
+      if (prop.format === 'date') return localDate(value);
+      else if (prop.format === 'date-time') return value.toISOString();
       else if (prop.format === 'time') {
-        formatted[key] = `${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`;
+        return `${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`;
       }
     } else if ((prop.type === 'number' || prop.type === 'integer') && typeof value === 'string' &&
       value.trim() !== '' && Number.isFinite(Number(value))) {
-      formatted[key] = Number(value);
+      return Number(value);
     } else if ((prop['x-component'] === 'date-range-picker' || prop['x-component'] === 'dateRange') && Array.isArray(value)) {
-      formatted[key] = value.map(item => item instanceof Date && !Number.isNaN(item.getTime()) ? localDate(item) : item);
+      return value.map(item => item instanceof Date && !Number.isNaN(item.getTime()) ? localDate(item) : item);
     }
-  }
-  return formatted;
+    return value;
 }

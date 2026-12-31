@@ -1,5 +1,12 @@
 import type { ControlCondition } from './types';
 
+// Prefer exact field names for compatibility with schemas containing dots.
+export function getFieldValue(data: Record<string, any>, name: string): any {
+  if (Object.prototype.hasOwnProperty.call(data, name)) return data[name];
+  return name.split('.').reduce((value, part) =>
+    value != null && typeof value === 'object' ? value[part] : undefined, data as any);
+}
+
 /**
  * Safely evaluates a condition without using eval() or new Function().
  * Returns true if the condition is met.
@@ -80,7 +87,7 @@ export function evaluateConditions(
   if (!conditions || conditions.length === 0) return false;
 
   return conditions.some((condition) => {
-    const fieldValue = formData[condition.name];
+    const fieldValue = getFieldValue(formData, condition.name);
     return evaluateCondition(condition, fieldValue);
   });
 }
@@ -97,7 +104,7 @@ export function shouldShowField(
 
   // Field is visible only if ALL conditions are met
   return conditions.every((condition) => {
-    const fieldValue = formData[condition.name];
+    const fieldValue = getFieldValue(formData, condition.name);
     return evaluateCondition(condition, fieldValue);
   });
 }
