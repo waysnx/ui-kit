@@ -9,10 +9,11 @@ import React from 'react';
 import { GoogleCaptcha } from './GoogleCaptcha';
 import { TurnstileCaptcha } from './TurnstileCaptcha';
 import { HCaptcha } from './HCaptcha';
+import type { CaptchaCallbacks } from './useCaptchaWidget';
 
 export type CaptchaProvider = 'google' | 'turnstile' | 'hcaptcha';
 
-export interface CaptchaContainerProps {
+export interface CaptchaContainerProps extends CaptchaCallbacks {
   /**
    * CAPTCHA provider to use
    */
@@ -42,6 +43,8 @@ export const CaptchaContainer: React.FC<CaptchaContainerProps> = ({
   provider = 'google',
   siteKey,
   onVerify,
+  onError,
+  onExpire,
   theme = 'light',
   size = 'normal',
 }) => {
@@ -68,6 +71,8 @@ export const CaptchaContainer: React.FC<CaptchaContainerProps> = ({
         <GoogleCaptcha
           siteKey={siteKey}
           onVerify={onVerify}
+          onError={onError}
+          onExpire={onExpire}
           theme={theme}
           size={size === 'compact' ? 'compact' : 'normal'}
         />
@@ -77,6 +82,8 @@ export const CaptchaContainer: React.FC<CaptchaContainerProps> = ({
         <TurnstileCaptcha
           siteKey={siteKey}
           onVerify={onVerify}
+          onError={onError}
+          onExpire={onExpire}
           theme={theme}
           size={size === 'compact' ? 'compact' : 'normal'}
         />
@@ -86,6 +93,8 @@ export const CaptchaContainer: React.FC<CaptchaContainerProps> = ({
         <HCaptcha
           siteKey={siteKey}
           onVerify={onVerify}
+          onError={onError}
+          onExpire={onExpire}
           theme={theme}
           size={size === 'compact' ? 'compact' : 'normal'}
         />

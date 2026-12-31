@@ -98,6 +98,10 @@ SSO, biometric and security-key buttons require an application-provided `authent
 
 Await permission and feature decisions. Include the resource and required policy fields in each request. Keep server-side access checks in place.
 
+## CAPTCHA verification
+
+`onVerify` returns an untrusted token. Require backend provider verification with a server-side secret and applicable hostname or action checks before granting access. Clear tokens on `onExpire` and `onError`. Never expose the secret in the client. A failed script load can be retried by remounting.
+
 ## HTML rendering
 
 `sanitizeHTML` permits basic formatting. `EncryptionService.sanitizeHtml` also permits lists, underline and links with safe URLs. Its optional tag list can only narrow the supported set. Both remove inline styles and return an empty string when DOMPurify or the browser DOM is unavailable. Treat `sanitizeInput` as a text utility, never as an HTML sanitizer.

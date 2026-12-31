@@ -96,6 +96,11 @@ export function Example() {
 
 Full component and API reference: https://uikit.waysnx.tech
 
+## CAPTCHA verification
+
+`CaptchaContainer` and the individual CAPTCHA components accept `onVerify`, `onExpire` and `onError`. Supply the provider's public site key. A verification token is untrusted until your backend submits it to the provider's verification endpoint using its server-side secret. Check the verification result and applicable hostname or action constraints before allowing the protected operation. Tokens expire and may be single-use. Clear the stored token on expiry or error and obtain a new one when needed. Never put the provider secret in client code.
+
+The components share provider script loading and clean up widgets on unmount. A failed script load is reported through `onError` and can be retried by remounting the component. Backend verification must be implemented by the application.
 ## HTML rendering
 
 `sanitizeHTML` permits basic formatting. `EncryptionService.sanitizeHtml` also permits lists, underline and links with safe URLs. Its optional tag list can only narrow the supported set. Both remove inline styles and return an empty string when DOMPurify or the browser DOM is unavailable. Treat `sanitizeInput` as a text utility, never as an HTML sanitizer.
