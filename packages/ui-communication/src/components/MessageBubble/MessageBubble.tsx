@@ -1,6 +1,7 @@
 import type { MessageBubbleProps } from '../../types';
 import { ReactionBar } from '../ReactionBar';
 import { ReadReceipts } from '../ReadReceipts';
+import { VoiceMessage } from '../VoiceMessage';
 
 function getInitials(name: string): string {
   return name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
@@ -30,6 +31,7 @@ export function MessageBubble({
   const isSystem = message.type === 'system';
   const isAI = message.type === 'ai';
   const isDeleted = !!message.deletedAt;
+  const audio = message.type === 'voice' ? message.attachments?.find(attachment => attachment.type === 'audio') : undefined;
 
   const variant = isSystem ? 'system' : isAI ? 'ai' : isOutgoing ? 'outgoing' : 'incoming';
 
@@ -64,7 +66,7 @@ export function MessageBubble({
           <span className="wx-comm-message__author">{message.author.name}</span>
         )}
         <div className="wx-comm-message__bubble">
-          {message.content}
+          {audio ? <VoiceMessage src={audio.url} duration={audio.duration ?? 0} sender={message.author} /> : message.content}
         </div>
         {showReactions && message.reactions && message.reactions.length > 0 && (
           <ReactionBar

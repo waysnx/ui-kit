@@ -69,4 +69,6 @@ import { CommunicationProvider } from '@waysnx/ui-communication';
 
 ## Provider hook
 
+`VoiceMessage` plays its `src` through browser audio and reports playback errors. Configure `loadMessages` on the provider for `useMessages` pagination. Handle `loadError` and use the supplied abort signal in the loader.
+
 `useCommunication` — access the full communication context

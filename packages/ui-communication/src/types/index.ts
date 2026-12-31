@@ -223,6 +223,8 @@ export interface RealtimeConfig {
 // ─── Provider Config ─────────────────────────────────────────────────────────
 
 export interface CommunicationConfig {
+  /** Load older messages before the supplied message ID. */
+  loadMessages?: (conversationId: string, before: string | undefined, limit: number, signal: AbortSignal) => Promise<{ messages: Message[]; hasMore: boolean }>;
   currentUser: CommunicationUser;
   adapter?: RealtimeAdapter;
   adapterConfig?: RealtimeConfig;
@@ -410,6 +412,7 @@ export interface ReadReceiptsProps {
 }
 
 export interface VoiceMessageProps {
+  onError?: (error: Error) => void;
   src: string;
   duration: number;
   sender?: CommunicationUser;

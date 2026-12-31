@@ -45,6 +45,12 @@ export function Example() {
 }
 ```
 
+## Voice playback and message loading
+
+`VoiceMessage` plays the supplied `src` using browser audio. `onPlay`, `onPause` and `onError` report playback events. Provide a reachable audio URL and handle browser playback restrictions.
+
+For `useMessages(conversationId)`, supply `config.loadMessages` to `CommunicationProvider` to fetch older messages. The loader receives the conversation ID, oldest message ID, page size and an abort signal. Return `{ messages, hasMore }` in chronological order. Call `loadMore()` and use `loading`, `hasMore` and `loadError` to display state. Without a loader, `hasMore` is false. Requests are cancelled when the conversation changes or the hook unmounts.
+
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech
