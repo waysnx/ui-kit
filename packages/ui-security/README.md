@@ -4,6 +4,17 @@
 
 Security UI components from WaysNX — authentication, authorization, MFA, secure inputs, and session management.
 
+## Browser storage compatibility
+
+`useSecureStorage` stores one key in local or session storage. `clear()` and
+`removeValue()` remove only that key. Existing `ENC:` values remain readable.
+The deprecated `encrypt` option uses Base64 encoding, which provides no
+confidentiality. Do not store credentials, tokens or other secrets using this
+hook. Use an application-managed secure storage design for sensitive data.
+
+The hook initially returns `defaultValue` during SSR and hydration, then reads
+browser storage after mounting. Blocked storage is handled safely.
+
 ## Authentication provider migration
 
 Login buttons no longer produce sample tokens. Supply an `authenticate` callback that performs the application’s sign-in flow and waits for server verification. Without it, the button is disabled. The provider owns cancellation and timeouts. Reject the promise or return `{ success: false }` on failure. Only an explicit `success: true` triggers the success callback.

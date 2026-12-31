@@ -1,122 +1,113 @@
-/**
- * useSecureStorage Hook
- *
- * Provides secure access to localStorage and sessionStorage with encryption
- */
-
-import { useState, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type StorageType = 'local' | 'session';
 
 export interface UseSecureStorageOptions {
-  /**
-   * Storage type to use
-   */
   storageType?: StorageType;
   /**
-   * Encrypt stored values
+   * @deprecated Legacy Base64 encoding only. This provides no encryption or
+   * confidentiality. Defaults to true for compatibility with existing values.
    */
   encrypt?: boolean;
-  /**
-   * Default value if key not found
-   */
   defaultValue?: any;
 }
 
-/**
- * useSecureStorage - Hook for secure storage access
- */
-export const useSecureStorage = <T = any>(
-  key: string,
-  options: UseSecureStorageOptions = {}
-) => {
-  const {
-    storageType = 'local',
-    encrypt = true,
-    defaultValue = null,
-  } = options;
+function getStorage(type: StorageType): Storage | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    return type === 'local' ? window.localStorage : window.sessionStorage;
+  } catch {
+    // Storage may be blocked by browser privacy or security settings.
+    return undefined;
+  }
+}
 
-  const storage = storageType === 'local' ? localStorage : sessionStorage;
-  const [storedValue, setStoredValue] = useState<T>(() => {
+function decodeValue(raw: string, legacyEncoding: boolean): string {
+  if (!legacyEncoding) return raw;
+  if (raw.startsWith('ENC8:')) {
+    const bytes = Uint8Array.from(atob(raw.slice(5)), char => char.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  return raw.startsWith('ENC:') ? atob(raw.slice(4)) : raw;
+}
+
+function encodeValue(raw: string, legacyEncoding: boolean): string {
+  if (!legacyEncoding) return raw;
+  try {
+    return 'ENC:' + btoa(raw);
+  } catch {
+    // Base64's binary-string API cannot encode arbitrary Unicode directly.
+    const bytes = new TextEncoder().encode(raw);
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return 'ENC8:' + btoa(binary);
+  }
+}
+
+/** Legacy browser storage hook. Base64 encoding is not encryption. */
+export function useSecureStorage<T = any>(key: string, options: UseSecureStorageOptions = {}) {
+  const { storageType = 'local', encrypt = true, defaultValue = null } = options;
+  const defaultRef = useRef<T>(defaultValue);
+  defaultRef.current = defaultValue;
+  // Match server and initial client markup. Read storage after hydration.
+  const [value, setStoredValue] = useState<T>(defaultValue);
+  const valueRef = useRef(value);
+
+  const updateValue = useCallback((next: T) => {
+    valueRef.current = next;
+    setStoredValue(next);
+  }, []);
+
+  useEffect(() => {
     try {
-      const item = storage.getItem(key);
-      if (item === null) {
-        return defaultValue;
-      }
-
-      let value = item;
-      // Simple encryption simulation (in production, use actual encryption)
-      if (encrypt && item.startsWith('ENC:')) {
-        value = atob(item.substring(4));
-      }
-
-      return JSON.parse(value) as T;
-    } catch (error) {
-      console.error(`Failed to read from ${storageType} storage:`, error);
-      return defaultValue;
+      const raw = getStorage(storageType)?.getItem(key);
+      updateValue(raw == null ? defaultRef.current : JSON.parse(decodeValue(raw, encrypt)) as T);
+    } catch {
+      updateValue(defaultRef.current);
     }
-  });
+  }, [key, storageType, encrypt, updateValue]);
 
-  const setValue = useCallback(
-    (value: T | ((val: T) => T)) => {
-      try {
-        const valueToStore = value instanceof Function ? value(storedValue) : value;
-
-        let serialized = JSON.stringify(valueToStore);
-        if (encrypt) {
-          serialized = 'ENC:' + btoa(serialized);
-        }
-
-        storage.setItem(key, serialized);
-        setStoredValue(valueToStore);
-
-        // Dispatch storage event for other tabs/windows
-        window.dispatchEvent(
-          new StorageEvent('storage', {
-            key,
-            newValue: serialized,
-            storageArea: storage,
-          })
-        );
-      } catch (error) {
-        console.error(`Failed to write to ${storageType} storage:`, error);
+  const notify = useCallback((storage: Storage, newValue: string | null) => {
+    // Preserve same-tab notifications for existing consumers.
+    try {
+      if (typeof window !== 'undefined' && typeof StorageEvent !== 'undefined') {
+        window.dispatchEvent(new StorageEvent('storage', { key, newValue, storageArea: storage }));
       }
-    },
-    [key, storage, storedValue, encrypt, storageType]
-  );
+    } catch {
+      // A notification failure must not turn a successful write into a failure.
+    }
+  }, [key]);
+
+  const setValue = useCallback((next: T | ((previous: T) => T)) => {
+    const storage = getStorage(storageType);
+    if (!storage) return;
+    try {
+      const resolved = typeof next === 'function' ? (next as (previous: T) => T)(valueRef.current) : next;
+      const json = JSON.stringify(resolved);
+      if (json === undefined) return;
+      const serialized = encodeValue(json, encrypt);
+      storage.setItem(key, serialized);
+      updateValue(resolved);
+      notify(storage, serialized);
+    } catch (error) {
+      console.error(`Failed to write to ${storageType} storage:`, error);
+    }
+  }, [key, storageType, encrypt, updateValue, notify]);
 
   const removeValue = useCallback(() => {
+    const storage = getStorage(storageType);
+    if (!storage) return;
     try {
       storage.removeItem(key);
-      setStoredValue(defaultValue);
-
-      window.dispatchEvent(
-        new StorageEvent('storage', {
-          key,
-          newValue: null,
-          storageArea: storage,
-        })
-      );
+      updateValue(defaultRef.current);
+      notify(storage, null);
     } catch (error) {
       console.error(`Failed to remove from ${storageType} storage:`, error);
     }
-  }, [key, storage, defaultValue, storageType]);
+  }, [key, storageType, updateValue, notify]);
 
-  const clear = useCallback(() => {
-    try {
-      storage.clear();
-      setStoredValue(defaultValue);
-    } catch (error) {
-      console.error(`Failed to clear ${storageType} storage:`, error);
-    }
-  }, [storage, defaultValue, storageType]);
-
-  return {
-    value: storedValue,
-    setValue,
-    removeValue,
-    clear,
-  };
-};
+  // Clear only this hook's key. Other applications may share the same storage.
+  return { value, setValue, removeValue, clear: removeValue };
+}
 
 export default useSecureStorage;
