@@ -259,3 +259,22 @@ calendar format. Date-time pickers submit selected dates as UTC ISO 8601
 strings. Time pickers submit local `HH:mm:ss` values. Date-range picker
 selections submit a pair of local date strings or nulls. Display formats
 configured through `x-date-format` and `x-time-format` affect the controls.
+# Custom DynamicForm layout loading
+
+Pass a stable `loadFormLayout` function to load a layout from your own service.
+It receives the layout ID and an abort signal, and returns a schema with an
+optional layout. Changing the ID or unmounting aborts the previous request.
+
+```tsx
+import { DynamicForm, type FormLayoutLoader } from '@waysnx/ui-form-builder';
+
+const loadFormLayout: FormLayoutLoader = async (id, { signal }) => {
+  const response = await fetch('/api/forms/' + encodeURIComponent(id), { signal });
+  if (!response.ok) throw new Error('Unable to load form');
+  return response.json();
+};
+
+<DynamicForm formLayoutId="customer" loadFormLayout={loadFormLayout} />;
+```
+
+Without an override, the existing WaysNX layout endpoint is used.

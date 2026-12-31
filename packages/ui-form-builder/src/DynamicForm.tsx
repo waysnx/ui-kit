@@ -26,6 +26,21 @@ interface FieldTranslation {
   options?: Record<string, string>;
 }
 
+export type FormLayoutLoader = (
+  id: string,
+  options: { signal: AbortSignal },
+) => Promise<{ schema: JSONSchema | string; layout?: FormLayout | string }>;
+
+const defaultLayoutLoader: FormLayoutLoader = async (id, { signal }) => {
+  const response = await fetch(
+    `${FORM_BUILDER_API_URL}pageLayouts/layout/${encodeURIComponent(id)}`, { signal },
+  );
+  if (!response.ok) throw new Error(`Failed to load layout (${response.status})`);
+  return response.json().catch(() => {
+    throw new Error('Form layout not found or API returned empty response. Ensure the formLayoutId is valid.');
+  });
+};
+
 function DismissibleInfo({ text, dismissLabel }: { text: string; dismissLabel: string }) {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
@@ -48,6 +63,8 @@ export interface DynamicFormProps {
    * The library fetches from: https://api.apiformbuilder.com/pageLayouts/layout/{formLayoutId}
    */
   formLayoutId?: string;
+  /** Override the layout API. Called with the ID and an abort signal. */
+  loadFormLayout?: FormLayoutLoader;
   formData?: Record<string, any>;
   formClass?: string;
   isFormReadonly?: boolean;
@@ -166,6 +183,7 @@ export function DynamicForm({
   schema: schemaProp,
   formLayout: layoutProp,
   formLayoutId,
+  loadFormLayout = defaultLayoutLoader,
   formData: initialData,
   formClass = '',
   isFormReadonly = false,
@@ -180,41 +198,42 @@ export function DynamicForm({
 }: DynamicFormProps) {
   const { t } = useTranslation();
   // State for remote loading via formLayoutId
-  const [remoteSchema, setRemoteSchema] = useState<JSONSchema | null>(null);
-  const [remoteLayout, setRemoteLayout] = useState<FormLayout | null>(null);
-  const [remoteLoading, setRemoteLoading] = useState(!!formLayoutId);
-  const [remoteError, setRemoteError] = useState<string | null>(null);
+  const [remote, setRemote] = useState<{
+    id: string;
+    loader: FormLayoutLoader;
+    schema?: JSONSchema | string;
+    layout?: FormLayout | string;
+    error?: string;
+  } | null>(null);
 
   useEffect(() => {
-    if (!formLayoutId) return;
-    setRemoteLoading(true);
-    setRemoteError(null);
-    fetch(`${FORM_BUILDER_API_URL}pageLayouts/layout/${encodeURIComponent(formLayoutId)}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load layout (${res.status})`);
-        return res.json().catch(() => {
-          throw new Error('Form layout not found or API returned empty response. Ensure the formLayoutId is valid.');
-        });
-      })
+    if (!formLayoutId) {
+      setRemote(null);
+      return;
+    }
+    const controller = new AbortController();
+    setRemote(null);
+    Promise.resolve()
+      .then(() => loadFormLayout(formLayoutId, { signal: controller.signal }))
       .then((data) => {
-        const schema = typeof data.schema === 'string' ? JSON.parse(data.schema) : data.schema;
-        const layout = typeof data.layout === 'string' ? JSON.parse(data.layout) : data.layout;
-        setRemoteSchema(schema);
-        setRemoteLayout(layout);
-        setRemoteLoading(false);
+        if (controller.signal.aborted) return;
+        if (!data?.schema) throw new Error('Form layout response must include a schema.');
+        setRemote({ id: formLayoutId, loader: loadFormLayout, schema: data.schema, layout: data.layout });
       })
       .catch((err) => {
-        setRemoteError(err.message || t('formBuilder.loadFailed'));
-        setRemoteLoading(false);
+        if (!controller.signal.aborted) {
+          setRemote({ id: formLayoutId, loader: loadFormLayout, error: err?.message || 'Failed to load form layout.' });
+        }
       });
-  }, [formLayoutId]);
+    return () => controller.abort();
+  }, [formLayoutId, loadFormLayout]);
 
-  // Use remote schema/layout if formLayoutId provided, otherwise use props
-  const resolvedSchemaProp = remoteSchema || schemaProp;
-  const resolvedLayoutProp = remoteLayout || layoutProp;
+  const currentRemote = remote?.id === formLayoutId && remote?.loader === loadFormLayout ? remote : null;
+  const resolvedSchemaProp = formLayoutId ? currentRemote?.schema : schemaProp;
+  const resolvedLayoutProp = formLayoutId ? currentRemote?.layout : layoutProp;
 
   // Show loading/error states when using formLayoutId
-  if (formLayoutId && remoteLoading) {
+  if (formLayoutId && !currentRemote) {
     return (
       <div className="wx-dynamic-form" style={{ padding: '24px', textAlign: 'center', color: 'var(--wx-color-text-muted)' }}>
         {t('formBuilder.loading')}
@@ -222,10 +241,10 @@ export function DynamicForm({
     );
   }
 
-  if (formLayoutId && remoteError) {
+  if (formLayoutId && currentRemote?.error) {
     return (
       <div className="wx-dynamic-form" style={{ padding: '24px', color: 'var(--wx-color-error)' }}>
-        {remoteError}
+        {currentRemote.error}
       </div>
     );
   }

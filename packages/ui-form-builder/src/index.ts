@@ -5,5 +5,5 @@ export { schemaToFormFields } from './SchemaRenderer';
 export { FormArray } from './FormArray';
 export type { FormArrayProps } from './FormArray';
 export { DynamicForm } from './DynamicForm';
-export type { DynamicFormProps } from './DynamicForm';
+export type { DynamicFormProps, FormLayoutLoader } from './DynamicForm';
 export { evaluateCondition, evaluateConditions, shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
