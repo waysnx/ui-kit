@@ -209,6 +209,7 @@ export function resolveField(
   fieldError?: string,
   fetchOptions?: FetchOptions,
   optionTranslations?: Record<string, string>,
+  arrayErrors?: Record<string, string>,
 ): FormFieldConfig {
   const label = property.title || name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ');
   const hint = property.description;
@@ -531,7 +532,8 @@ export function resolveField(
             required: Array.isArray(property.items!.required) ? property.items!.required : undefined }}
           value={arrayValue} onChange={onChange} canAdd={property['x-can-add']} canDelete={property['x-can-delete']}
           addButtonTitle={property['x-add-button-title']} deleteButtonTitle={property['x-delete-button-title']}
-          minItems={property['x-min-items']} maxItems={property['x-max-items']} disabled={isDisabled} fetchOptions={fetchOptions} />
+          minItems={property['x-min-items'] ?? property.minItems} maxItems={property['x-max-items'] ?? property.maxItems}
+          disabled={isDisabled} fetchOptions={fetchOptions} errors={arrayErrors} />
       );
       useFormFieldLabel = false;
     } else if (fileArray) {

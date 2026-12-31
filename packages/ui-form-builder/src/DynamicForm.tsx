@@ -19,6 +19,7 @@ import './DynamicForm.css';
 import { formatFormData } from './valueFormatting';
 import { parseFormConfig } from './parseFormConfig';
 import { DependentField, fieldDependencies } from './DependentField';
+import { createEmptyItem } from './FormArray';
 
 interface FieldTranslation {
   label?: string;
@@ -144,6 +145,10 @@ function createInitialData(schema: JSONSchema): Record<string, any> {
   Object.entries(schema.properties).forEach(([key, prop]) => {
     if (prop.default !== undefined) data[key] = prop.default;
     else if (prop.type === 'boolean') data[key] = false;
+    else if (prop.type === 'array' && prop.items?.type === 'object' && prop.items.properties) {
+      const itemSchema: JSONSchema = { type: 'object', properties: prop.items.properties };
+      data[key] = Array.from({ length: Math.max(0, prop['x-min-items'] ?? prop.minItems ?? 0) }, () => createEmptyItem(itemSchema));
+    }
     else if (prop.type === 'array') data[key] = [];
     else if (prop.type === 'object' && prop.properties) data[key] = createInitialData({ type: 'object', properties: prop.properties });
     else data[key] = '';
@@ -394,7 +399,8 @@ function DynamicFormInner({
       dataRef.current = next;
       setFormData(next);
       for (const field of changed) onFieldChange?.(field, next[field], next);
-      setFormErrors((prev) => prev.filter(e => !visited.has(e.fieldName)));
+      setFormErrors((prev) => prev.filter(e => ![...visited].some(field =>
+        e.fieldName === field || e.fieldName.startsWith(field + '.'))));
     },
     [onFieldChange, dependents, schema],
   );
@@ -414,6 +420,24 @@ function DynamicFormInner({
         for (const [key, child] of Object.entries(prop.properties)) {
           validateField(name + '.' + key, child, object[key], nestedContext, requiredNames.includes(key));
         }
+        return;
+      }
+      if (prop.type === 'array' && prop.items?.type === 'object' && prop.items.properties) {
+        const items = Array.isArray(value) ? value : [];
+        const min = prop['x-min-items'] ?? prop.minItems;
+        const max = prop['x-max-items'] ?? prop.maxItems;
+        const countError = shouldRequireField(prop['x-required-when'], context, baseRequired) && items.length === 0 ? 'At least one item is required.'
+          : min !== undefined && items.length < min ? `At least ${min} items are required.`
+          : max !== undefined && items.length > max ? `At most ${max} items are allowed.` : undefined;
+        if (countError) errors.push({ fieldName: name, message: (prop.title || name) + ' - ' + countError, detail: countError });
+        const requiredNames = Array.isArray(prop.items.required) ? prop.items.required : [];
+        items.forEach((item: Record<string, any>, index: number) => {
+          const row = item && typeof item === 'object' ? item : {};
+          const rowContext = { ...data, ...context, ...row };
+          for (const [key, child] of Object.entries(prop.items!.properties!)) {
+            validateField(name + '.' + index + '.' + key, child, row[key], rowContext, requiredNames.includes(key));
+          }
+        });
         return;
       }
       const required = shouldRequireField(prop['x-required-when'], context, baseRequired);
@@ -498,6 +522,11 @@ function DynamicFormInner({
     onBtnClick?.(btnName);
   };
 
+  const arrayErrorsFor = (path: string): Record<string, string> => Object.fromEntries(
+    formErrors.filter(error => error.fieldName === path || error.fieldName.startsWith(path + '.'))
+      .map(error => [error.fieldName === path ? '' : error.fieldName.slice(path.length + 1), error.detail]),
+  );
+
   const renderObject = (name: string, property: JSONSchemaProperty, value: any,
     update: (value: any) => void, disabled: boolean, path: string,
     parentContext: Record<string, any>): React.ReactElement => {
@@ -518,7 +547,7 @@ function DynamicFormInner({
         }
         const field = resolveField(key, child, object[key], change, required, childDisabled,
           formErrors.find(error => error.fieldName === childPath)?.detail, fetchOptions,
-          translations?.[childPath]?.options);
+          translations?.[childPath]?.options, arrayErrorsFor(childPath));
         return <div key={key} className="wx-df-object-field">
           {field.useFormFieldLabel && <label className="wx-df-label">{translations?.[childPath]?.label || field.label}
             {required && <span className="wx-df-required">*</span>}</label>}
@@ -577,6 +606,7 @@ function DynamicFormInner({
       fieldError,
       fetchOptions,
       translations?.[settings.fieldName]?.options,
+      arrayErrorsFor(settings.fieldName),
     );
     if (fieldDependencies(merged).length) {
       const name = settings.fieldName;
@@ -656,8 +686,10 @@ function DynamicFormInner({
         onBlurCapture={(event) => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           const name = cell.settings.fieldName;
-          const error = getValidationErrors(dataRef.current).find(item => item.fieldName === name);
-          setFormErrors(previous => [...previous.filter(item => item.fieldName !== name), ...(error ? [error] : [])]);
+          if (!name) return;
+          const belongsToField = (field: string) => field === name || field.startsWith(name + '.');
+          const errors = getValidationErrors(dataRef.current).filter(item => belongsToField(item.fieldName));
+          setFormErrors(previous => [...previous.filter(item => !belongsToField(item.fieldName)), ...errors]);
         }}>
         {field.useFormFieldLabel && (
           <label className="wx-df-label">

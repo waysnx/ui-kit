@@ -1,6 +1,6 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { Button } from '@waysnx/ui-core';
-import type { JSONSchema, FetchOptions } from './types';
+import type { JSONSchema, JSONSchemaProperty, FetchOptions } from './types';
 import { resolveField } from './DynamicField';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import './FormArray.css';
@@ -34,9 +34,11 @@ export interface FormArrayProps {
   testId?: string;
   /** Fetches dynamic xref options for nested option-based fields. */
   fetchOptions?: FetchOptions;
+  /** Validation messages keyed by item index and field name, e.g. "0.name". */
+  errors?: Record<string, string>;
 }
 
-function createEmptyItem(schema: JSONSchema): Record<string, any> {
+export function createEmptyItem(schema: JSONSchema): Record<string, any> {
   const item: Record<string, any> = {};
   Object.entries(schema.properties).forEach(([key, prop]) => {
     if (prop.default !== undefined) {
@@ -47,6 +49,8 @@ function createEmptyItem(schema: JSONSchema): Record<string, any> {
       item[key] = undefined;
     } else if (prop.type === 'array') {
       item[key] = [];
+    } else if (prop.type === 'object' && prop.properties) {
+      item[key] = createEmptyItem({ type: 'object', properties: prop.properties });
     } else {
       item[key] = '';
     }
@@ -69,12 +73,24 @@ export function FormArray({
   className,
   testId,
   fetchOptions,
+  errors,
 }: FormArrayProps) {
-  // Ensure minimum items on mount
-  const items = value.length > 0 ? value : (minItems > 0 ? [createEmptyItem(itemSchema)] : []);
+  // Render the controlled value exactly as supplied. Minimum counts constrain removal.
+  const items = value;
+  const keys = useRef(new WeakMap<object, number>());
+  const nextKey = useRef(0);
+  const itemKey = (item: object, index: number) => {
+    if (!item || typeof item !== 'object') return 'invalid-' + index;
+    let key = keys.current.get(item);
+    if (key === undefined) {
+      key = nextKey.current++;
+      keys.current.set(item, key);
+    }
+    return key;
+  };
 
   const handleAdd = useCallback(() => {
-    if (maxItems && items.length >= maxItems) return;
+    if (maxItems !== undefined && items.length >= maxItems) return;
     const newItems = [...items, createEmptyItem(itemSchema)];
     onChange?.(newItems);
   }, [items, itemSchema, maxItems, onChange]);
@@ -86,15 +102,47 @@ export function FormArray({
   }, [items, minItems, onChange]);
 
   const handleItemChange = useCallback((index: number, fieldName: string, fieldValue: any) => {
-    const newItems = items.map((item, i) =>
-      i === index ? { ...item, [fieldName]: fieldValue } : item
-    );
+    const newItems = items.map((item, i) => {
+      if (i !== index) return item;
+      const updated = { ...item, [fieldName]: fieldValue };
+      const key = itemKey(item, index);
+      if (typeof key === 'number') keys.current.set(updated, key);
+      return updated;
+    });
     onChange?.(newItems);
   }, [items, onChange]);
 
   const requiredFields = itemSchema.required || [];
   const canRemove = canDelete && items.length > minItems && !disabled;
-  const canAddMore = canAdd && (!maxItems || items.length < maxItems) && !disabled;
+  const canAddMore = canAdd && (maxItems === undefined || items.length < maxItems) && !disabled;
+
+  const renderFields = (properties: Record<string, JSONSchemaProperty>, requiredNames: string[],
+    item: Record<string, any>, context: Record<string, any>, update: (key: string, value: any) => void,
+    path: string): React.ReactNode => Object.entries(properties).map(([fieldName, property]) => {
+    const fieldPath = path + fieldName;
+    if (property['x-component'] === 'hidden' || !shouldShowField(property['x-show-when'], context)) return null;
+    const fieldDisabled = disabled || !!property.readOnly || shouldDisableField(property['x-disable-when'], context);
+    const required = shouldRequireField(property['x-required-when'], context, requiredNames.includes(fieldName));
+    if (property.type === 'object' && property.properties) {
+      const object = item?.[fieldName] && typeof item[fieldName] === 'object' ? item[fieldName] : {};
+      return <fieldset key={fieldName} disabled={fieldDisabled}>
+        <legend>{property.title || fieldName}</legend>
+        {renderFields(property.properties, Array.isArray(property.required) ? property.required : [],
+          object, { ...context, ...object }, (key, value) => update(fieldName, { ...object, [key]: value }), fieldPath + '.')}
+      </fieldset>;
+    }
+    const nestedErrors = Object.fromEntries(Object.entries(errors || {})
+      .filter(([key]) => key.startsWith(fieldPath + '.'))
+      .map(([key, value]) => [key.slice(fieldPath.length + 1), value]));
+    if (errors?.[fieldPath]) nestedErrors[''] = errors[fieldPath];
+    const field = resolveField(fieldName, property, item?.[fieldName], value => update(fieldName, value),
+      required, fieldDisabled, errors?.[fieldPath], fetchOptions, undefined, nestedErrors);
+    return <div key={fieldName}>
+      {field.useFormFieldLabel && <label className="wx-form-array-field-label">{field.label}
+        {required && <span className="wx-form-array-required" aria-label="required">*</span>}</label>}
+      {field.component}
+    </div>;
+  });
 
   return (
     <div className={`wx-form-array ${className || ''}`} role="region" aria-label={label || "Form array"} data-testid={testId}>
@@ -103,47 +151,14 @@ export function FormArray({
       )}
 
       {items.map((item, index) => (
-        <fieldset key={index} className="wx-form-array-fieldset" aria-label={`${label || 'Item'} ${index + 1} of ${items.length}`}>
+        <fieldset key={itemKey(item, index)} className="wx-form-array-fieldset" aria-label={`${label || 'Item'} ${index + 1} of ${items.length}`}>
           <legend className="wx-form-array-legend">
             #{index + 1}
           </legend>
 
           <div className="wx-form-array-fields">
-            {Object.entries(itemSchema.properties).map(([fieldName, property]) => {
-              // Evaluate conditional logic for each field
-              const isVisible = shouldShowField(property['x-show-when'], item);
-              const isDisabled = shouldDisableField(property['x-disable-when'], item) || disabled;
-              const baseRequired = requiredFields.includes(fieldName);
-              const fieldRequired = shouldRequireField(property['x-required-when'], item, baseRequired);
-
-              // Skip hidden fields
-              if (!isVisible) {
-                return null;
-              }
-
-              const field = resolveField(
-                fieldName,
-                property,
-                item[fieldName],
-                (val) => handleItemChange(index, fieldName, val),
-                fieldRequired,
-                isDisabled,
-                undefined,
-                fetchOptions,
-              );
-
-              return (
-                <div key={fieldName}>
-                  {field.useFormFieldLabel && (
-                    <label className="wx-form-array-field-label">
-                      {field.label}
-                      {field.required && <span className="wx-form-array-required" aria-label="required">*</span>}
-                    </label>
-                  )}
-                  {field.component}
-                </div>
-              );
-            })}
+            {renderFields(itemSchema.properties, requiredFields, item, item || {},
+              (key, value) => handleItemChange(index, key, value), index + '.')}
           </div>
 
           {canRemove && (
@@ -160,6 +175,7 @@ export function FormArray({
           )}
         </fieldset>
       ))}
+      {errors?.[''] && <span role="alert">{errors['']}</span>}
 
       {canAddMore && (
         <div className="wx-form-array-add">
@@ -174,7 +190,7 @@ export function FormArray({
         </div>
       )}
 
-      {maxItems && (
+      {maxItems !== undefined && (
         <div className="wx-form-array-count" aria-live="polite" aria-atomic="true">
           {items.length} / {maxItems} items
         </div>

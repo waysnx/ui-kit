@@ -19,6 +19,8 @@ export interface JSONSchemaProperty {
   maxLength?: number;
   minimum?: number;
   maximum?: number;
+  minItems?: number;
+  maxItems?: number;
   pattern?: string;
   required?: boolean | string[]; // boolean for field-level, string[] for object-level
   default?: any;

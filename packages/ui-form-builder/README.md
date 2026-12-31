@@ -340,3 +340,18 @@ Use dotted paths such as `address.kind` to reference nested values from
 elsewhere in the form. Hidden fields are skipped during validation and their
 values are retained. `x-disable-when` and `x-required-when` use the same
 lookup rules.
+
+## DynamicForm arrays of objects
+
+For an array whose `items` schema is an object, DynamicForm renders a
+FormArray with add and remove controls. Use `minItems` and `maxItems`
+or the existing `x-min-items` and `x-max-items` settings. The
+`x-` settings take precedence. `x-can-add` and `x-can-delete` control
+the buttons. New forms initialize the minimum number of rows. When
+providing `formData`, its actual rows are displayed and item limits are
+checked during validation.
+
+Required fields in `items.required` are validated per row, including
+nested objects. Hidden fields skip validation. Removing a row preserves
+the remaining input instances. Submitted row values are formatted using
+their item schemas.
