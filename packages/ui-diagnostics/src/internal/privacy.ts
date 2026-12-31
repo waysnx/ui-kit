@@ -54,6 +54,15 @@ function isSensitiveKey(key: string, sensitive: Set<string>): boolean {
   return false;
 }
 
+/** Best-effort removal of common credentials and email addresses in free text. */
+function redactText(value: string): string {
+  return value
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9+/_=.-]+/gi, '$1 [REDACTED]')
+    .replace(/\b(password|passwd|pwd|token|access[_-]?token|refresh[_-]?token|api[_-]?key|secret|authorization|session(?:id)?)\s*([=:])\s*["']?[^\s,;&"'<>]+/gi, '$1$2[REDACTED]')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[REDACTED]')
+    .replace(/https?:\/\/[^\s<>"']+/gi, url => url.split(/[?#]/, 1)[0]);
+}
+
 /** Recursively redact sensitive keys within an arbitrary metadata object. */
 function redactValue(
   value: unknown,
@@ -62,6 +71,7 @@ function redactValue(
   depth: number,
 ): unknown {
   if (depth > 8) return '[MaxDepth]';
+  if (typeof value === 'string') return redactText(value);
   if (value === null || typeof value !== 'object') return value;
 
   if (seen.has(value as object)) return '[Circular]';
@@ -109,8 +119,18 @@ export function applyPrivacy(
     }
   }
 
-  const next: DiagnosticEvent = { ...event, metadata };
+  const next = redactValue({ ...event, metadata }, sensitive, new WeakSet(), 0) as DiagnosticEvent;
+  if (next.route?.path) next.route = { ...next.route, path: next.route.path.split(/[?#]/, 1)[0] };
+  // Fingerprints can contain raw stack/message text from before privacy processing.
+  if (next.fingerprint) next.fingerprint = hashFingerprint(next.fingerprint);
   return enforcePayloadLimit(next, config.maxPayloadBytes ?? DEFAULT_MAX_PAYLOAD_BYTES);
+}
+
+function hashFingerprint(value: string): string {
+  if (/^fp-[0-9a-f]{8}$/.test(value)) return value;
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+  return 'fp-' + (hash >>> 0).toString(16).padStart(8, '0');
 }
 
 /**

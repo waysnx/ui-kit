@@ -43,7 +43,7 @@ export function composeReporters(
     report(event: DiagnosticEvent): void {
       for (const reporter of active) {
         try {
-          void reporter.report(event);
+          void Promise.resolve(reporter.report(event)).catch(() => { /* isolate async failures */ });
         } catch {
           /* isolate reporter failures */
         }

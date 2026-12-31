@@ -127,7 +127,8 @@ export function createDiagnostics(config: DiagnosticsConfig = {}): Diagnostics {
           }
         });
         if (suppressed) return;
-        finalEvent = result;
+        // Reapply built-in redaction to any fields added by the hook.
+        finalEvent = applyPrivacy(result, { ...config.privacy, sanitize: undefined });
       }
 
       reporting = true;

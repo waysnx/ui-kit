@@ -44,6 +44,7 @@ export function createHttpReporter(
 
   let buffer: DiagnosticEvent[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const pending = new Set<Promise<void>>();
 
   const reportError = (error: unknown) => {
     if (typeof onError === 'function') {
@@ -68,7 +69,7 @@ export function createHttpReporter(
 
     // Prefer sendBeacon for resilience on unload; it is fire-and-forget.
     if (
-      useBeacon &&
+      useBeacon && Object.keys(headers).length === 0 &&
       typeof navigator !== 'undefined' &&
       typeof navigator.sendBeacon === 'function'
     ) {
@@ -83,13 +84,14 @@ export function createHttpReporter(
 
     if (typeof fetch === 'function') {
       try {
-        await fetch(endpoint, {
+        const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...headers },
           body: payload,
           keepalive: true,
           credentials: 'same-origin',
         });
+        if (!response.ok) reportError(new Error(`Diagnostics delivery failed (HTTP ${response.status})`));
       } catch (error) {
         reportError(error);
       }
@@ -101,10 +103,14 @@ export function createHttpReporter(
 
   const flush = async (): Promise<void> => {
     clearTimer();
-    if (buffer.length === 0) return;
-    const events = buffer;
-    buffer = [];
-    await send(events);
+    if (buffer.length) {
+      const events = buffer;
+      buffer = [];
+      const delivery = send(events);
+      pending.add(delivery);
+      try { await delivery; } finally { pending.delete(delivery); }
+    }
+    await Promise.all([...pending]);
   };
 
   const scheduleFlush = () => {

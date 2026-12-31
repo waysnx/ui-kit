@@ -443,7 +443,7 @@ Detect → Classify → Enrich → Sanitize/Redact → DiagnosticEvent → Repor
 - **No UI components** — this is a functional/API library for observability
 - Expected errors (VALIDATION, API_ERROR, etc.) are automatically classified as `info` or `warning`, not `error`
 - Fingerprinting is automatic — used for deduplication and identifying repeat issues
-- Privacy is enforced **before** the `beforeReport` hook, so apps cannot accidentally expose redacted data
+- Privacy is enforced before and after the `beforeReport` hook
 - Reporters are fire-and-forget — failures are swallowed to prevent crashing the application
 
 ---
@@ -451,3 +451,5 @@ Detect → Classify → Enrich → Sanitize/Redact → DiagnosticEvent → Repor
 ## Full documentation
 
 https://uikit.waysnx.tech/components/ui-diagnostics
+
+Diagnostics redacts sensitive metadata keys and common credentials and email addresses in text, strips route queries and fragments, and hashes emitted fingerprints. Free-text redaction is best effort. Avoid supplying secrets or personal data in diagnostic messages and context. HTTP reporters use fetch when custom headers are configured and notify onError for unsuccessful HTTP responses.

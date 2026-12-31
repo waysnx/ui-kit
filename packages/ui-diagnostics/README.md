@@ -77,3 +77,5 @@ Full API reference: https://uikit.waysnx.tech
 Production-ready and part of the WaysNX UI Kit `1.0.0` public release. As a
 functional/API library it ships zero standalone components by design; its API is
 considered stable for `1.0.0`.
+
+Diagnostics redacts sensitive metadata keys and common credentials and email addresses in text, strips route queries and fragments, and hashes emitted fingerprints. Free-text redaction is best effort. Avoid supplying secrets or personal data in diagnostic messages and context. HTTP reporters use fetch when custom headers are configured and notify onError for unsuccessful HTTP responses.
