@@ -40,7 +40,7 @@ function DismissibleInfo({ text, dismissLabel }: { text: string; dismissLabel: s
 export interface DynamicFormProps {
   /** JSON Schema for the form. Required unless formLayoutId is provided. */
   schema?: JSONSchema | string;
-  /** Layout configuration for the form. Required unless formLayoutId is provided. */
+  /** Optional layout. When omitted, fields render in schema order with a Submit button. */
   formLayout?: FormLayout | string;
   /**
    * Page layout ID to load schema and layout from the WaysNX API.
@@ -130,6 +130,19 @@ function createInitialData(schema: JSONSchema): Record<string, any> {
   return data;
 }
 
+/** Create one row per schema property in declaration order. */
+function createDefaultLayout(schema: JSONSchema): FormLayout {
+  return {
+    settings: {
+      ...DEFAULT_LAYOUT_SETTINGS,
+      buttons: [{ name: 'submit', label: 'Submit', type: 'submit', appearance: 'primary' }],
+    },
+    rows: Object.keys(schema.properties).map(fieldName => ({
+      cells: [{ settings: { fieldName } }],
+    })),
+  };
+}
+
 function isEmpty(val: any): boolean {
   if (val === undefined || val === null || val === '') return true;
   if (Array.isArray(val) && val.length === 0) return true;
@@ -217,7 +230,7 @@ export function DynamicForm({
     );
   }
 
-  if (!resolvedSchemaProp || !resolvedLayoutProp) return null;
+  if (!resolvedSchemaProp) return null;
 
   return <DynamicFormInner
     schemaProp={resolvedSchemaProp}
@@ -252,7 +265,7 @@ function DynamicFormInner({
   fetchOptions,
 }: {
   schemaProp: JSONSchema | string;
-  layoutProp: FormLayout | string;
+  layoutProp?: FormLayout | string;
   initialData?: Record<string, any>;
   formClass?: string;
   isFormReadonly?: boolean;
@@ -271,8 +284,10 @@ function DynamicFormInner({
     [schemaProp],
   );
   const parsedLayout: FormLayout = useMemo(
-    () => (typeof layoutProp === 'string' ? JSON.parse(layoutProp) : layoutProp),
-    [layoutProp],
+    () => layoutProp === undefined
+      ? createDefaultLayout(schema)
+      : typeof layoutProp === 'string' ? JSON.parse(layoutProp) : layoutProp,
+    [layoutProp, schema],
   );
   
   // Merge user-provided settings with defaults to ensure all required properties exist.
