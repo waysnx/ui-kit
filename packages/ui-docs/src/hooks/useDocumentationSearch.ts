@@ -32,27 +32,33 @@ export function useDocumentationSearch(
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    setIsSearching(false);
+    setError(null);
+    if (query.length < minChars) {
+      setResults([]);
+      return;
+    }
     const timer = setTimeout(async () => {
-      if (query.length < minChars) {
-        setResults([]);
-        return;
-      }
-
       try {
         setIsSearching(true);
         setError(null);
         const searchResults = await contextSearch(query);
-        setResults(searchResults);
+        if (!cancelled) setResults(searchResults);
       } catch (err) {
+        if (cancelled) return;
         const error = err instanceof Error ? err : new Error(String(err));
         setError(error);
         setResults([]);
       } finally {
-        setIsSearching(false);
+        if (!cancelled) setIsSearching(false);
       }
     }, debounceMs);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [query, debounceMs, minChars, contextSearch]);
 
   const clearSearch = useCallback(() => {
