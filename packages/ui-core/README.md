@@ -250,3 +250,9 @@ Override `--wx-color-*` variables on the same container to customize the
 palette. Use `--wx-color-control-border`, `--wx-color-focus` and
 `--wx-color-link` for control boundaries, focus indicators and link text.
 Navigation's existing component-specific theme variables remain available.
+
+# Lazy editor and phone masks
+
+`HtmlEditor` keeps its existing props and loads its implementation on demand in ESM builds. It shows a loading state and offers a retry if loading fails. With CommonJS, the implementation remains in the package bundle and is initialized on demand. Include the package stylesheet as usual. Server rendering may show the loading state until the editor is available.
+
+Telephone inputs with a string `mask` load the masking library on demand. The input is read-only while the mask loads.

@@ -1,7 +1,14 @@
-import React, { InputHTMLAttributes, useState, useEffect, useId } from 'react';
+import React, { InputHTMLAttributes, useState, useEffect, useId, lazy, Suspense } from 'react';
 import { NumericFormat } from 'react-number-format';
-import { IMaskInput } from 'react-imask';
 import './Input.css';
+
+// The masking library is only needed for telephone inputs with a custom pattern.
+type MaskComponent = typeof import('react-imask').IMaskInput;
+let lazyMask: React.LazyExoticComponent<MaskComponent> | undefined;
+function IMaskInput(props: React.ComponentProps<MaskComponent>) {
+  const Component = lazyMask ??= lazy(() => import('react-imask').then(module => ({ default: module.IMaskInput })));
+  return <Component {...props} />;
+}
 import { warn } from '../../dev';
 import { useTranslation } from '@waysnx/ui-i18n';
 import {
@@ -210,6 +217,11 @@ export function Input({
             {required && <span className="wx-required" aria-label="required">*</span>}
           </label>
         )}
+        <Suspense fallback={
+          <input id={i} type="tel" className={`wx-input ${displayError ? 'wx-input-error' : ''}`}
+            value={value ?? ''} readOnly aria-busy="true" aria-label={ariaLabel || label}
+            aria-describedby={finalAriaDescribedBy} />
+        }>
         <IMaskInput
           id={i}
           className={`wx-input ${displayError ? 'wx-input-error' : ''}`}
@@ -239,6 +251,7 @@ export function Input({
           aria-describedby={finalAriaDescribedBy}
           {...(r as any)}
         />
+        </Suspense>
         {hint && !displayError && <div className="wx-input-hint" id={`${i}-hint`}>{hint}</div>}
         {displayError && (
           <div className="wx-input-error-text" id={`${i}-error`} role="alert">

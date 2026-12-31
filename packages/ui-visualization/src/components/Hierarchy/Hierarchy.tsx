@@ -6,6 +6,7 @@
 import React, { useRef, useCallback, useEffect } from 'react';
 import type { VisNode, VisEdge, VisualizationConfig, VisNodeEvent, LayoutNode } from '../../types';
 import { useVisualization } from '../../hooks/useVisualization';
+import { useNodeParents } from '../../hooks/useNodeParents';
 import { useZoom } from '../../hooks/useZoom';
 import { useSelection } from '../../hooks/useSelection';
 import { useMiniMap } from '../../hooks/useMiniMap';
@@ -57,6 +58,8 @@ export function Hierarchy({
     edges,
     { ...config, layout: { direction: 'top-down', ...config.layout } }
   );
+
+  const parentIds = useNodeParents(nodes);
 
   const {
     viewport,
@@ -173,7 +176,7 @@ export function Hierarchy({
 
       <div className="wx-vis-canvas__transform" style={transformStyle}>
         {(layout?.nodes ?? []).map((node) => {
-          const hasChildren = nodes.some((n) => n.parentId === node.id);
+          const hasChildren = parentIds.has(node.id);
           return (
             <TreeNode
               key={node.id}

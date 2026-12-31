@@ -13,6 +13,7 @@ import type {
   LayoutNode,
 } from '../../types';
 import { useVisualization } from '../../hooks/useVisualization';
+import { useNodeParents } from '../../hooks/useNodeParents';
 import { useZoom } from '../../hooks/useZoom';
 import { useSelection } from '../../hooks/useSelection';
 import { useSearch } from '../../hooks/useSearch';
@@ -100,6 +101,8 @@ export function OrgChart({
     collapseAll,
     reparent,
   } = useVisualization(initialNodes, edges, config);
+
+  const parentIds = useNodeParents(nodes);
 
   const {
     viewport,
@@ -311,7 +314,7 @@ export function OrgChart({
       {/* Node layer */}
       <div className="wx-vis-canvas__transform" style={transformStyle}>
         {visibleLayoutNodes.map((node) => {
-          const hasChildren = nodes.some((n) => n.parentId === node.id);
+          const hasChildren = parentIds.has(node.id);
           const searchNode = highlightedNodes.find((n) => n.id === node.id);
           const mergedNode = { ...node, highlighted: searchNode?.highlighted };
 

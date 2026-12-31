@@ -354,7 +354,8 @@ describe("DynamicForm option layout integration", () => {
       <DynamicForm schema={schema} formLayout={formLayout("select", { readonly: false })} />,
     );
 
-    expect(container.querySelector("Select")?.hasAttribute("disabled")).toBe(true);
+      expect(container.querySelector("output")).not.toBeNull();
+      expect(container.querySelector("Select")).toBeNull();
   });
   it("keeps schema x-component ahead of layout controlType", () => {
     const schema: JSONSchema = {

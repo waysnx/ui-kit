@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, act, waitFor, within } from "@testing-library/react";
-import { HtmlEditor } from "../src/components/HtmlEditor";
+import { HtmlEditor } from "../src/components/HtmlEditor/HtmlEditor";
 import * as matchers from "@testing-library/jest-dom/matchers";
 
 expect.extend(matchers);
