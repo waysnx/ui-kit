@@ -426,3 +426,5 @@ Provide `recognize(file, signal): Promise<string>` to `OCRScanner`. Handle `onRe
 `Barcode` renders CODE128 for printable ASCII, EAN13, EAN8 and UPC-A (`UPC`). Retail values must include a valid check digit. Pass values as strings to preserve leading zeros. The SVG includes clear margins and uses whole modules. Increase the width if the value does not fit.
 
 Invalid values and unavailable formats (CODE39, ITF14, MSI and pharmacode) show a status message with no SVG or download. These formats remain in the shared type for compatibility. Verify labels with your target scanner before printing.
+
+SignaturePad uses pointer events and exports a PNG with the configured background. Resize preserves existing strokes.

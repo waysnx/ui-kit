@@ -61,3 +61,5 @@ Supply stops in travel order. At least two nonblank formatted addresses are requ
 ## MapView adapter
 
 Configure `MapsProvider` with `createAdapter` for independent map instances or `adapter` for a single map. Implement optional map-type and click subscription methods to enable those features. `onError` reports initialization failures. The application supplies the SDK and credentials.
+
+CurrentLocationButton respects its loading prop and reports unsupported or denied geolocation through onError. useCurrentLocation exposes errors through its error string.
