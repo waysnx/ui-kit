@@ -38,7 +38,8 @@
   },
   "scripts": {
     "build": "tsup && node -e \"require('node:fs').cpSync('src/styles', 'dist/styles', { recursive: true })\"",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "typecheck:fixtures": "tsc -p tsconfig.type-tests.json"
   },
   "exports": {
     "./dist/index.css": "./dist/index.css",

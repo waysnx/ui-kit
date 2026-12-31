@@ -57,6 +57,9 @@ jobs:
       - name: Build workspace
         run: pnpm build
 
+      - name: Check DynamicForm typed consumer fixtures
+        run: pnpm --filter @waysnx/ui-form-builder run typecheck:fixtures
+
       - name: Build Storybook (static artifact)
         run: pnpm --filter storybook run build
 

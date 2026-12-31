@@ -19,11 +19,27 @@ function validProperty(value: unknown, ancestors = new Set<object>()): boolean {
   return value.items === undefined || validProperty(value.items, next);
 }
 
-function validLayout(value: unknown): boolean {
-  return isRecord(value) && Array.isArray(value.rows) && value.rows.every(row =>
+function invalidPropertyPath(value: unknown, path: string, ancestors = new Set<object>()): string {
+  if (!isRecord(value) || ancestors.has(value)) return path;
+  const next = new Set(ancestors).add(value);
+  if (isRecord(value.properties)) {
+    for (const [key, child] of Object.entries(value.properties)) {
+      if (!validProperty(child, next)) return invalidPropertyPath(child, path + '.' + key, next);
+    }
+  }
+  if (value.items !== undefined && !validProperty(value.items, next)) {
+    return invalidPropertyPath(value.items, path + '.items', next);
+  }
+  return path;
+}
+
+function validLayout(value: unknown, ancestors = new Set<object>()): boolean {
+  if (!isRecord(value) || ancestors.has(value)) return false;
+  const next = new Set(ancestors).add(value);
+  return Array.isArray(value.rows) && value.rows.every(row =>
     isRecord(row) && Array.isArray(row.cells) && row.cells.every(cell =>
       isRecord(cell) && isRecord(cell.settings) &&
-      (cell.nestedGrid === undefined || validLayout(cell.nestedGrid))));
+      (cell.nestedGrid === undefined || validLayout(cell.nestedGrid, next))));
 }
 
 /** Parse at the component boundary so invalid configuration cannot crash rendering. */
@@ -36,8 +52,12 @@ export function parseFormConfig(schemaInput: unknown, layoutInput: unknown):
   } catch {
     return { error: 'Invalid form schema JSON.' };
   }
+  if (isRecord(schema) && isRecord(schema.properties)) {
+    for (const [key, property] of Object.entries(schema.properties)) {
+      if (!validProperty(property)) return { error: 'Invalid form schema at ' + invalidPropertyPath(property, key) + '.' };
+    }
+  }
   if (!isRecord(schema) || schema.type !== 'object' || !isRecord(schema.properties) ||
-    !Object.values(schema.properties).every(property => validProperty(property)) ||
     (schema.required !== undefined && (!Array.isArray(schema.required) ||
       !schema.required.every(name => typeof name === 'string')))) {
     return { error: 'Invalid form schema. Expected an object schema with properties.' };

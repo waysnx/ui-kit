@@ -51,6 +51,7 @@ export const TestBadge: React.FC<TestBadgeProps> = ({
     <div
       style={{
         display: 'flex',
+        flexWrap: 'wrap',
         gap: '12px',
         alignItems: 'center',
         padding: '12px',
@@ -68,7 +69,7 @@ export const TestBadge: React.FC<TestBadgeProps> = ({
         </div>
       </div>
 
-      <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
+      <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%', gap: '8px' }}>
         {browsers.map((browser) => (
           <span
             key={browser}

@@ -10,6 +10,7 @@ import type {
   CellSettings,
   FormFieldConfig,
   FetchOptions,
+  TypedJSONSchema,
 } from './types';
 import { DEFAULT_LAYOUT_SETTINGS } from './types';
 import { resolveField } from './DynamicField';
@@ -56,9 +57,19 @@ function DismissibleInfo({ text, dismissLabel }: { text: string; dismissLabel: s
   );
 }
 
-export interface DynamicFormProps {
+export type FormAction<T extends object = Record<string, any>> = (data: T) => void | Promise<void>;
+/** Editable values can differ from submitted schema values. */
+export type FormDraftValue<V> = V extends number ? V | `${number}` | '' :
+  V extends string ? V | Date : V extends Date | Blob ? V : V extends readonly (infer Item)[] ? FormDraftValue<Item>[] :
+  V extends object ? FormDraft<V> : V;
+export type FormDraft<T extends object> = { [K in keyof T]: FormDraftValue<T[K]> };
+export type FieldChangeArgs<T extends object> = string extends keyof T
+  ? [name: string, value: any, data: T]
+  : { [K in keyof T & string]: [name: K, value: FormDraftValue<T[K]>, data: FormDraft<T>] }[keyof T & string];
+
+export interface DynamicFormProps<T extends object = Record<string, any>> {
   /** JSON Schema for the form. Required unless formLayoutId is provided. */
-  schema?: JSONSchema | string;
+  schema?: (string extends keyof T ? JSONSchema : TypedJSONSchema<T>) | string;
   /** Optional layout. When omitted, fields render in schema order with a Submit button. */
   formLayout?: FormLayout | string;
   /**
@@ -69,13 +80,15 @@ export interface DynamicFormProps {
   formLayoutId?: string;
   /** Override the layout API. Called with the ID and an abort signal. */
   loadFormLayout?: FormLayoutLoader;
-  formData?: Record<string, any>;
+  formData?: T;
   formClass?: string;
   isFormReadonly?: boolean;
-  onSubmit?: (data: Record<string, any>) => void;
+  onSubmit?: (data: T) => void;
   onBtnClick?: (buttonName: string) => void;
-  onFieldChange?: (name: string, value: any, formData: Record<string, any>) => void;
-  onFormReady?: (form: { getData: () => Record<string, any>; reset: () => void; validate: () => boolean }) => void;
+  /** Explicit handlers for x-button-action. Unknown actions are disabled. */
+  actions?: Record<string, FormAction<FormDraft<T>>>;
+  onFieldChange?: (...args: FieldChangeArgs<T>) => void;
+  onFormReady?: (form: { getData: () => FormDraft<T>; reset: () => void; validate: () => boolean }) => void;
   /**
    * Field-level translations. Keys are field names, values contain translated text.
    * Example: { firstName: { label: 'Nombre', placeholder: 'Ingrese nombre' } }
@@ -120,6 +133,7 @@ function mergeWithSchema(
     base.readOnly = true;
   }
   if (cellSettings['x-col-size'] !== undefined) base['x-col-size'] = cellSettings['x-col-size'];
+  if (cellSettings['x-col-size-sm'] !== undefined) base['x-col-size-sm'] = cellSettings['x-col-size-sm'];
   if (cellSettings['x-columns'] !== undefined) base['x-columns'] = cellSettings['x-columns'];
   if (cellSettings['x-rows'] !== undefined) base['x-rows'] = cellSettings['x-rows'];
   if (cellSettings.options !== undefined) base.options = cellSettings.options;
@@ -181,6 +195,20 @@ function isEmpty(val: any): boolean {
   return false;
 }
 
+// Treat equivalent JSON records as the same baseline when a parent recreates them.
+function sameRecordValue(a: unknown, b: unknown, seen = new WeakMap<object, object>()): boolean {
+  if (Object.is(a, b)) return true;
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (!Array.isArray(a) && (Object.getPrototypeOf(a) !== Object.prototype || Object.getPrototypeOf(b) !== Object.prototype)) return false;
+  if (seen.has(a)) return seen.get(a) === b;
+  seen.set(a, b);
+  const left = a as Record<string, unknown>, right = b as Record<string, unknown>;
+  return Object.keys(left).length === Object.keys(right).length &&
+    Object.keys(left).every(key => Object.prototype.hasOwnProperty.call(right, key) && sameRecordValue(left[key], right[key], seen));
+}
+
 /** Collect all cells from layout rows (recursive for nested grids) */
 function collectCells(rows: GridRow[]): GridCell[] {
   const cells: GridCell[] = [];
@@ -193,7 +221,12 @@ function collectCells(rows: GridRow[]): GridCell[] {
   return cells;
 }
 
-export function DynamicForm({
+/** Supply a type argument to check schema fields and callback values. */
+export function DynamicForm<T extends object = Record<string, any>>(props: DynamicFormProps<NoInfer<T>>) {
+  return <DynamicFormInternal {...props as unknown as DynamicFormProps} />;
+}
+
+function DynamicFormInternal({
   schema: schemaProp,
   formLayout: layoutProp,
   formLayoutId,
@@ -203,6 +236,7 @@ export function DynamicForm({
   isFormReadonly = false,
   onSubmit,
   onBtnClick,
+  actions,
   onFieldChange,
   onFormReady,
   translations,
@@ -280,6 +314,7 @@ export function DynamicForm({
     isFormReadonly={isFormReadonly}
     onSubmit={onSubmit}
     onBtnClick={onBtnClick}
+    actions={actions}
     onFieldChange={onFieldChange}
     onFormReady={onFormReady}
     translations={translations}
@@ -297,6 +332,7 @@ function DynamicFormInner({
   isFormReadonly = false,
   onSubmit,
   onBtnClick,
+  actions,
   onFieldChange,
   onFormReady,
   translations,
@@ -311,6 +347,7 @@ function DynamicFormInner({
   isFormReadonly?: boolean;
   onSubmit?: (data: Record<string, any>) => void;
   onBtnClick?: (buttonName: string) => void;
+  actions?: Record<string, FormAction>;
   onFieldChange?: (name: string, value: any, formData: Record<string, any>) => void;
   onFormReady?: (form: { getData: () => Record<string, any>; reset: () => void; validate: () => boolean }) => void;
   translations?: Record<string, FieldTranslation>;
@@ -351,7 +388,10 @@ function DynamicFormInner({
   readyRef.current = onFormReady;
   const [resetGeneration, setResetGeneration] = useState(0);
   const [formErrors, setFormErrors] = useState<Array<{ fieldName: string; message: string; detail: string }>>([]);
+  const [actionError, setActionError] = useState<string>();
+  const actionGeneration = useRef(0);
   const formRef = useRef<HTMLFormElement>(null);
+  const pendingFocus = useRef<string | undefined>(undefined);
   const requiredFields = useMemo(() => schema.required || [], [schema]);
   const dependents = useMemo(() => {
     const graph = new Map<string, Set<string>>();
@@ -369,9 +409,7 @@ function DynamicFormInner({
   // Load a new record when the caller supplies a different data object.
   useEffect(() => {
     const previous = initialDataRef.current;
-    if (previous === initialData || (previous && initialData &&
-      Object.keys(previous).length === Object.keys(initialData).length &&
-      Object.keys(previous).every(key => Object.is(previous[key], initialData[key])))) return;
+    if (sameRecordValue(previous, initialData)) return;
     initialDataRef.current = initialData;
     const next = initialData || createInitialData(schema);
     dataRef.current = next;
@@ -404,8 +442,15 @@ function DynamicFormInner({
       dataRef.current = next;
       setFormData(next);
       for (const field of changed) onFieldChange?.(field, next[field], next);
-      setFormErrors((prev) => prev.filter(e => ![...visited].some(field =>
-        e.fieldName === field || e.fieldName.startsWith(field + '.'))));
+      setFormErrors((prev) => {
+        const belongs = (fieldName: string) => [...visited].some(field =>
+          fieldName === field || fieldName.startsWith(field + '.'));
+        const remaining = prev.filter(error => !belongs(error.fieldName));
+        if (Array.isArray(value) && prev.some(error => belongs(error.fieldName))) {
+          return [...remaining, ...errorsRef.current(next).filter(error => belongs(error.fieldName))];
+        }
+        return remaining;
+      });
     },
     [onFieldChange, dependents, schema],
   );
@@ -453,6 +498,10 @@ function DynamicFormInner({
         if (required) key = 'required';
       } else {
         const text = String(value);
+        if (prop.type === 'number' || prop.type === 'integer') {
+          const number = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+          if (!Number.isFinite(number) || (prop.type === 'integer' && !Number.isInteger(number))) key = 'number';
+        }
         if (prop.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) key = 'email';
         if (!key && prop.pattern) {
           try { if (!new RegExp(prop.pattern).test(text)) key = 'pattern'; } catch { /* Ignore invalid schema patterns. */ }
@@ -464,7 +513,7 @@ function DynamicFormInner({
       }
       if (key) {
         const message = translations?.[name]?.validation?.[key] || prop['x-error-message'] ||
-          t(('validation.' + key) as Parameters<typeof t>[0], params);
+          (key === 'number' ? 'Enter a valid number.' : t(('validation.' + key) as Parameters<typeof t>[0], params));
         const label = translations?.[name]?.label || prop.title || name;
         errors.push({ fieldName: name, message: label + ' - ' + message, detail: message });
       }
@@ -481,6 +530,8 @@ function DynamicFormInner({
   errorsRef.current = getValidationErrors;
 
   const resetForm = useCallback(() => {
+    actionGeneration.current++;
+    setActionError(undefined);
     const next = initialDataRef.current || createInitialData(schemaRef.current);
     dataRef.current = next;
     setFormData(next);
@@ -507,14 +558,7 @@ function DynamicFormInner({
     const errors = getValidationErrors(dataRef.current);
     if (errors.length) {
       setFormErrors(errors);
-      // Scroll to first error
-      if (formRef.current) {
-        const firstError = formRef.current.querySelector('.wx-input-error, .wx-textarea-error, .wx-select-error');
-        if (firstError) {
-          firstError.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-          (firstError as HTMLElement).focus();
-        }
-      }
+      pendingFocus.current = errors[0].fieldName;
       return;
     }
 
@@ -523,9 +567,47 @@ function DynamicFormInner({
     onSubmit?.(formatted);
   };
 
+  const focusField = (name: string) => {
+    const wrapper = Array.from(formRef.current?.querySelectorAll<HTMLElement>('[data-wx-field]') || [])
+      .find(element => element.dataset.wxField === name);
+    const target = wrapper?.querySelector<HTMLElement>(
+      'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [role="combobox"]:not([aria-disabled="true"]), [tabindex="0"]',
+    );
+    target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    target?.focus();
+  };
+  useEffect(() => {
+    if (pendingFocus.current) {
+      focusField(pendingFocus.current);
+      pendingFocus.current = undefined;
+    }
+  }, [formErrors]);
+
   const handleBtnClick = (btnName: string, btnType: string) => {
     if (btnType === 'submit') return;
     onBtnClick?.(btnName);
+  };
+
+  const isActionAvailable = (action: string, explicit: boolean) =>
+    !!(actions && Object.prototype.hasOwnProperty.call(actions, action) && typeof actions[action] === 'function') ||
+    (!explicit && !!onBtnClick);
+
+  const runAction = (action: string, explicit = false) => {
+    if (!isActionAvailable(action, explicit)) return;
+    const generation = ++actionGeneration.current;
+    setActionError(undefined);
+    const handler = actions && Object.prototype.hasOwnProperty.call(actions, action) ? actions[action] : undefined;
+    if (!handler) {
+      onBtnClick?.(action);
+      return;
+    }
+    try {
+      Promise.resolve(handler(dataRef.current)).catch(() => {
+        if (generation === actionGeneration.current) setActionError('Unable to complete action: ' + action);
+      });
+    } catch {
+      setActionError('Unable to complete action: ' + action);
+    }
   };
 
   const arrayErrorsFor = (path: string): Record<string, string> => Object.fromEntries(
@@ -539,23 +621,22 @@ function DynamicFormInner({
     const object = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
     const context = { ...parentContext, ...object };
     const requiredNames = Array.isArray(property.required) ? property.required : [];
-    return <fieldset className="wx-df-object" disabled={disabled || property.readOnly}>
+    return <fieldset className="wx-df-object" disabled={disabled}>
       <legend>{property.title || name}</legend>
       {Object.entries(property.properties || {}).map(([key, child]) => {
         if (child['x-component'] === 'hidden' || !shouldShowField(child['x-show-when'], context)) return null;
         const childPath = path + '.' + key;
-        const childDisabled = disabled || !!property.readOnly || !!child.readOnly ||
-          shouldDisableField(child['x-disable-when'], context);
+        const childDisabled = disabled || shouldDisableField(child['x-disable-when'], context);
         const required = shouldRequireField(child['x-required-when'], context, requiredNames.includes(key));
         const change = (next: any) => update({ ...object, [key]: next });
         if (child.type === 'object' && child.properties) {
-          return <React.Fragment key={key}>{renderObject(key, child, object[key], change, childDisabled, childPath, context)}</React.Fragment>;
+          return <React.Fragment key={key}>{renderObject(key, { ...child, readOnly: !!property.readOnly || !!child.readOnly }, object[key], change, childDisabled, childPath, context)}</React.Fragment>;
         }
-        const translatedChild = translations?.[childPath]?.label
-          ? { ...child, title: translations[childPath].label } : child;
+        const translatedChild = { ...child, readOnly: !!property.readOnly || !!child.readOnly,
+          ...(translations?.[childPath]?.label ? { title: translations[childPath].label } : {}) };
         const field = resolveField(key, translatedChild, object[key], change, required, childDisabled,
           formErrors.find(error => error.fieldName === childPath)?.detail, fetchOptions,
-          translations?.[childPath]?.options, arrayErrorsFor(childPath), onBtnClick);
+          translations?.[childPath]?.options, arrayErrorsFor(childPath), runAction, isActionAvailable, childPath);
         return <div key={key} className="wx-df-object-field">
           <FieldLabel field={field} showLabel={field.showLabel} />
         </div>;
@@ -612,7 +693,9 @@ function DynamicFormInner({
       fetchOptions,
       translations?.[settings.fieldName]?.options,
       arrayErrorsFor(settings.fieldName),
-      onBtnClick,
+      runAction,
+      isActionAvailable,
+      settings.fieldName,
     );
     if (fieldDependencies(merged).length) {
       const name = settings.fieldName;
@@ -658,12 +741,17 @@ function DynamicFormInner({
 
     return isValidColumnSize(schemaSize) ? schemaSize : 12;
   };
+  const columnStyle = (cell: GridCell): React.CSSProperties | undefined => {
+    const size = cell.settings['x-col-size-sm'] ??
+      (cell.settings.fieldName ? schema.properties[cell.settings.fieldName]?.['x-col-size-sm'] : undefined);
+    return isValidColumnSize(size) ? { '--wx-df-mobile-span': size } as React.CSSProperties : undefined;
+  };
 
   const renderCell = (cell: GridCell, index: number) => {
     if (cell.nestedGrid) {
       const colSize = resolveColumnSize(cell);
       return (
-        <div key={index} className={`wx-df-col wx-df-col-${colSize}`}>
+        <div key={index} className={`wx-df-col wx-df-col-${colSize}`} style={columnStyle(cell)}>
           {renderLayout(cell.nestedGrid, true)}
         </div>
       );
@@ -671,7 +759,7 @@ function DynamicFormInner({
     if (cell.settings.text && !cell.settings.fieldName) {
       const colSize = resolveColumnSize(cell);
       return (
-        <div key={index} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`}>
+        <div key={index} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`} style={columnStyle(cell)}>
           <div>{cell.settings.text}</div>
         </div>
       );
@@ -688,7 +776,7 @@ function DynamicFormInner({
       return <React.Fragment key={fieldKey}>{field.component}</React.Fragment>;
     }
     return (
-      <div key={fieldKey} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`}
+      <div key={fieldKey} className={`wx-df-col wx-df-col-${colSize} ${cell.settings.cssClass || ''}`} style={columnStyle(cell)}
         onBlurCapture={(event) => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           const name = cell.settings.fieldName;
@@ -772,6 +860,7 @@ function DynamicFormInner({
       aria-label={formLabel}
       data-testid={testId}
     >
+      {actionError && <div role="alert" className="wx-df-action-error">{actionError}</div>}
       {showErrorSummary && formErrors.length > 0 && (
         <div
           role="alert"
@@ -783,7 +872,7 @@ function DynamicFormInner({
           <ul>
             {formErrors.map((error, i) => (
               <li key={i}>
-                <a href={`#${error.fieldName}`}>
+                <a href={`#${error.fieldName}`} onClick={event => { event.preventDefault(); focusField(error.fieldName); }}>
                   {error.message}
                 </a>
               </li>

@@ -60,6 +60,7 @@ export interface JSONSchemaProperty {
   'x-validate-on'?: 'blur' | 'change';
   'x-match-with'?: string;
   'x-col-size'?: number;
+  'x-col-size-sm'?: number;
 
   // Masking properties
   'x-mask'?: boolean | string;
@@ -84,6 +85,7 @@ export interface JSONSchemaProperty {
   // FormArray properties
   'x-can-add'?: boolean;
   'x-can-delete'?: boolean;
+  'x-can-reorder'?: boolean;
   'x-add-button-title'?: string;
   'x-delete-button-title'?: string;
   'x-min-items'?: number;
@@ -146,6 +148,25 @@ export interface JSONSchema {
   required?: string[];
 }
 
+type SchemaType<V> = NonNullable<V> extends string ? 'string' :
+  NonNullable<V> extends number ? 'number' | 'integer' :
+  NonNullable<V> extends boolean ? 'boolean' :
+  NonNullable<V> extends readonly unknown[] ? 'array' :
+  NonNullable<V> extends object ? 'object' : string;
+
+export type TypedSchemaProperty<V> = Omit<JSONSchemaProperty, 'type' | 'default' | 'enum' | 'properties' | 'items'> & {
+  type: SchemaType<V>;
+  default?: V;
+  enum?: Array<Extract<V, OptionValue>>;
+  properties?: NonNullable<V> extends object ? { [K in keyof NonNullable<V>]: TypedSchemaProperty<NonNullable<V>[K]> } : never;
+  items?: NonNullable<V> extends readonly (infer Item)[] ? TypedSchemaProperty<Item> : never;
+};
+
+export type TypedJSONSchema<T extends object> = Omit<JSONSchema, 'properties' | 'required'> & {
+  properties: { [K in keyof T]-?: TypedSchemaProperty<T[K]> };
+  required?: Array<keyof T & string>;
+};
+
 export interface FormFieldConfig {
   name: string;
   label: string;
@@ -153,6 +174,9 @@ export interface FormFieldConfig {
   required: boolean;
   useFormFieldLabel: boolean;
   showLabel?: boolean;
+  error?: string;
+  description?: string;
+  path?: string;
   validation?: {
     minLength?: number;
     maxLength?: number;
@@ -173,6 +197,7 @@ export interface CellSettings {
   'x-button-variant'?: JSONSchemaProperty['x-button-variant'];
   'x-button-action'?: string;
   'x-col-size'?: number;
+  'x-col-size-sm'?: number;
   'x-columns'?: number;
   'x-rows'?: number;
   'x-enum-labels'?: string[];

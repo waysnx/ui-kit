@@ -210,7 +210,9 @@ export function resolveField(
   fetchOptions?: FetchOptions,
   optionTranslations?: Record<string, string>,
   arrayErrors?: Record<string, string>,
-  onButtonClick?: (action: string) => void,
+  onButtonClick?: (action: string, explicit?: boolean) => void,
+  isActionAvailable?: (action: string, explicit: boolean) => boolean,
+  fieldPath = name,
 ): FormFieldConfig {
   const label = property.title || name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ');
   const hint = property.description;
@@ -220,10 +222,7 @@ export function resolveField(
   onChange = next => { if (!isDisabled) emitChange(next); };
 
   // Accessibility props
-  const fieldId = `wx-field-${name}`;
   const ariaDescribedByParts: string[] = [];
-  if (hint) ariaDescribedByParts.push(`${fieldId}-hint`);
-  if (property['x-error-message']) ariaDescribedByParts.push(`${fieldId}-error`);
   if (property['x-aria-described-by']) ariaDescribedByParts.push(property['x-aria-described-by']);
   const ariaDescribedBy = ariaDescribedByParts.length > 0 ? ariaDescribedByParts.join(' ') : undefined;
   const ariaLabel = property['x-aria-label'] || undefined;
@@ -283,13 +282,16 @@ export function resolveField(
     useFormFieldLabel = false;
   }
   else if (customComponent === 'button') {
+    const action = property['x-button-action'] || name;
+    const explicit = !!property['x-button-action'];
+    const unavailable = property['x-button-type'] !== 'submit' && !!isActionAvailable && !isActionAvailable(action, explicit);
     component = (
-      <Button type={property['x-button-type'] || 'button'} variant={property['x-button-variant'] || 'primary'}
+      <><Button type={property['x-button-type'] || 'button'} variant={property['x-button-variant'] || 'primary'}
         onClick={() => {
-          if (property['x-button-type'] !== 'submit') onButtonClick?.(property['x-button-action'] || name);
-        }} disabled={isDisabled}>
+          if (property['x-button-type'] !== 'submit') onButtonClick?.(action, explicit);
+        }} disabled={isDisabled || unavailable}>
         {label}
-      </Button>
+      </Button>{unavailable && <span className="wx-df-action-help">Action unavailable: {action}</span>}</>
     );
     useFormFieldLabel = false;
   }
@@ -538,9 +540,11 @@ export function resolveField(
         <FormArray label={label} itemSchema={{ type: 'object', properties: property.items!.properties!,
             required: Array.isArray(property.items!.required) ? property.items!.required : undefined }}
           value={arrayValue} onChange={onChange} canAdd={property['x-can-add']} canDelete={property['x-can-delete']}
+          canReorder={property['x-can-reorder']}
           addButtonTitle={property['x-add-button-title']} deleteButtonTitle={property['x-delete-button-title']}
           minItems={property['x-min-items'] ?? property.minItems} maxItems={property['x-max-items'] ?? property.maxItems}
-          disabled={isDisabled} fetchOptions={fetchOptions} errors={arrayErrors} onButtonClick={onButtonClick} />
+          disabled={disabled} readOnly={property.readOnly} fetchOptions={fetchOptions} errors={arrayErrors} onButtonClick={onButtonClick}
+          isActionAvailable={isActionAvailable} path={fieldPath} />
       );
       useFormFieldLabel = false;
     } else if (fileArray) {
@@ -572,5 +576,17 @@ export function resolveField(
     component = <Input name={name} ariaLabel={ariaLabel || label} ariaDescribedBy={ariaDescribedBy} hint={hint} required={required} {...inputValidationProps} value={normalizedValue} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} readOnly={property.readOnly} />;
   }
 
-  return { name, label, component, required, useFormFieldLabel, showLabel: property['x-show-label'] !== false, validation };
+  if (property.readOnly && !disabled && property.type === 'boolean') {
+    component = <output aria-label={ariaLabel || label}>{value ? 'Yes' : 'No'}</output>;
+    useFormFieldLabel = true;
+  } else if (property.readOnly && !disabled && !hasXref &&
+    (optionComponent === 'select' || optionComponent === 'multiselect' || optionComponent === 'autocomplete' ||
+      optionComponent === 'radio' || optionComponent === 'checkbox-group' || optionComponent === 'checkbox')) {
+    const values = Array.isArray(value) ? value : value == null || value === '' ? [] : [value];
+    const labels = values.map(item => options.find(option => Object.is(option.value, item))?.label ?? String(item));
+    component = <output aria-label={ariaLabel || label}>{labels.join(', ') || '—'}</output>;
+    useFormFieldLabel = true;
+  }
+  return { name, label, component, required, useFormFieldLabel, showLabel: property['x-show-label'] !== false,
+    error: fieldError, description: hint, path: fieldPath, validation };
 }

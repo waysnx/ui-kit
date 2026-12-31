@@ -19,6 +19,7 @@ export interface FormArrayProps {
   canAdd?: boolean;
   /** Show delete buttons (default: true) */
   canDelete?: boolean;
+  canReorder?: boolean;
   /** Custom add button text */
   addButtonTitle?: string;
   /** Custom delete button text */
@@ -29,6 +30,7 @@ export interface FormArrayProps {
   maxItems?: number;
   /** Read-only mode */
   disabled?: boolean;
+  readOnly?: boolean;
   /** CSS class name */
   className?: string;
   /** Test ID for targeting the root element in tests */
@@ -37,7 +39,9 @@ export interface FormArrayProps {
   fetchOptions?: FetchOptions;
   /** Validation messages keyed by item index and field name, e.g. "0.name". */
   errors?: Record<string, string>;
-  onButtonClick?: (action: string) => void;
+  onButtonClick?: (action: string, explicit?: boolean) => void;
+  isActionAvailable?: (action: string, explicit: boolean) => boolean;
+  path?: string;
 }
 
 export function createEmptyItem(schema: JSONSchema): Record<string, any> {
@@ -67,16 +71,20 @@ export function FormArray({
   onChange,
   canAdd = true,
   canDelete = true,
+  canReorder = false,
   addButtonTitle = 'Add',
   deleteButtonTitle = 'Remove',
   minItems = 0,
   maxItems,
   disabled = false,
+  readOnly = false,
   className,
   testId,
   fetchOptions,
   errors,
   onButtonClick,
+  isActionAvailable,
+  path: parentPath = '',
 }: FormArrayProps) {
   // Render the controlled value exactly as supplied. Minimum counts constrain removal.
   const items = value;
@@ -115,31 +123,41 @@ export function FormArray({
     onChange?.(newItems);
   }, [items, onChange]);
 
+  const moveItem = (index: number, destination: number) => {
+    if (disabled || readOnly || destination < 0 || destination >= items.length) return;
+    const next = [...items];
+    const [item] = next.splice(index, 1);
+    next.splice(destination, 0, item);
+    onChange?.(next);
+  };
+
   const requiredFields = itemSchema.required || [];
-  const canRemove = canDelete && items.length > minItems && !disabled;
-  const canAddMore = canAdd && (maxItems === undefined || items.length < maxItems) && !disabled;
+  const canRemove = canDelete && items.length > minItems && !disabled && !readOnly;
+  const canAddMore = canAdd && (maxItems === undefined || items.length < maxItems) && !disabled && !readOnly;
 
   const renderFields = (properties: Record<string, JSONSchemaProperty>, requiredNames: string[],
     item: Record<string, any>, context: Record<string, any>, update: (key: string, value: any) => void,
-    path: string): React.ReactNode => Object.entries(properties).map(([fieldName, property]) => {
+    path: string, locked = readOnly): React.ReactNode => Object.entries(properties).map(([fieldName, property]) => {
     const fieldPath = path + fieldName;
     if (property['x-component'] === 'hidden' || !shouldShowField(property['x-show-when'], context)) return null;
-    const fieldDisabled = disabled || !!property.readOnly || shouldDisableField(property['x-disable-when'], context);
+    const fieldDisabled = disabled || shouldDisableField(property['x-disable-when'], context);
     const required = shouldRequireField(property['x-required-when'], context, requiredNames.includes(fieldName));
     if (property.type === 'object' && property.properties) {
       const object = item?.[fieldName] && typeof item[fieldName] === 'object' ? item[fieldName] : {};
       return <fieldset key={fieldName} disabled={fieldDisabled}>
         <legend>{property.title || fieldName}</legend>
         {renderFields(property.properties, Array.isArray(property.required) ? property.required : [],
-          object, { ...context, ...object }, (key, value) => update(fieldName, { ...object, [key]: value }), fieldPath + '.')}
+          object, { ...context, ...object }, (key, value) => update(fieldName, { ...object, [key]: value }),
+          fieldPath + '.', locked || !!property.readOnly)}
       </fieldset>;
     }
     const nestedErrors = Object.fromEntries(Object.entries(errors || {})
       .filter(([key]) => key.startsWith(fieldPath + '.'))
       .map(([key, value]) => [key.slice(fieldPath.length + 1), value]));
     if (errors?.[fieldPath]) nestedErrors[''] = errors[fieldPath];
-    const field = resolveField(fieldName, property, item?.[fieldName], value => update(fieldName, value),
-      required, fieldDisabled, errors?.[fieldPath], fetchOptions, undefined, nestedErrors, onButtonClick);
+    const field = resolveField(fieldName, { ...property, readOnly: locked || property.readOnly }, item?.[fieldName], value => update(fieldName, value),
+      required, fieldDisabled, errors?.[fieldPath], fetchOptions, undefined, nestedErrors, onButtonClick, isActionAvailable,
+      parentPath ? parentPath + '.' + fieldPath : fieldPath);
     return <div key={fieldName}>
       <FieldLabel field={field} showLabel={field.showLabel}
         labelClass="wx-form-array-field-label" requiredClass="wx-form-array-required" />
@@ -162,6 +180,13 @@ export function FormArray({
             {renderFields(itemSchema.properties, requiredFields, item, item || {},
               (key, value) => handleItemChange(index, key, value), index + '.')}
           </div>
+
+          {canReorder && !disabled && !readOnly && <div className="wx-form-array-remove">
+            <Button type="button" variant="outline" disabled={index === 0}
+              aria-label={`Move ${label || 'item'} ${index + 1} up`} onClick={() => moveItem(index, index - 1)}>Move up</Button>
+            <Button type="button" variant="outline" disabled={index === items.length - 1}
+              aria-label={`Move ${label || 'item'} ${index + 1} down`} onClick={() => moveItem(index, index + 1)}>Move down</Button>
+          </div>}
 
           {canRemove && (
             <div className="wx-form-array-remove">

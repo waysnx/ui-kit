@@ -359,14 +359,21 @@ their item schemas.
 ## DynamicForm custom buttons
 
 Set `x-component` to `button` and `x-button-action` to the action name.
-A button of type `button` calls `onBtnClick` with that action, or the field
-name if no action is configured. Layout cells with `controlType: "button"`
+Register explicit actions in the `actions` prop. Each handler receives the
+current form data. Unknown actions are disabled with an explanation.
+Rejected handlers display an error without submitting the form.
+Buttons without an explicit action retain the `onBtnClick` field-name
+fallback. Layout cells with `controlType: "button"`
 also accept `x-button-action`, `x-button-type` and `x-button-variant`.
 
 Use `x-button-type: "submit"` to run normal validation and submission.
-Use `x-button-type: "reset"` to notify `onBtnClick` and reset the form
-to its initial data. Layout buttons continue to use their `name` for
-`onBtnClick`. Disabled buttons do not dispatch actions.
+Use `x-button-type: "reset"` to reset the form to its initial data.
+Layout buttons continue to use their `name` for `onBtnClick`.
+Disabled buttons do not dispatch actions.
+
+```tsx
+<DynamicForm schema={schema} actions={{ preview: data => showPreview(data) }} />
+```
 
 ## DynamicForm field labels
 
@@ -387,16 +394,19 @@ lock a field, or layout `readonly: true` to lock a cell. A layout cannot
 override a schema's read-only setting with `false`.
 
 Text inputs remain focusable and selectable where native read-only
-is supported. Interactive controls are disabled when they cannot
+is supported. Static choice fields display their selected labels as text.
+Other interactive controls are disabled when they cannot
 represent a read-only value. Trees remain available for browsing and
 expansion while selection and editing are locked. External data updates
 and form reset remain available.
 
 ## Responsive DynamicForm layouts
 
-Column sizes (`x-col-size`, 1–12) retain their configured widths above
-768px. At viewport widths of 768px and below, columns stack vertically,
-including nested grids. FormArray fields also fit the available width,
+Column sizes (`x-col-size`, 1-12) retain their configured widths above
+768px. At viewport widths of 768px and below, columns stack by default.
+Set `x-col-size-sm` in a schema property or layout cell to override the
+mobile span. Layout cell settings take precedence, including in nested
+grids. FormArray fields also fit the available width,
 and form buttons wrap when space is limited.
 
 See the Column Layout and Nested Grid Layout DynamicForm stories to
@@ -415,5 +425,24 @@ function readName(values: FormValues): string {
 }
 ```
 
-Existing DynamicForm callbacks retain their current types for compatibility.
+For typed consumers, provide a type argument and a `TypedJSONSchema`.
+Field-change arguments form a discriminated tuple so the field name narrows
+the value type. Draft numeric fields may contain numeric strings or an empty
+string, and date controls may return Date objects. Submit callbacks receive
+formatted values. Existing untyped calls retain their compatibility defaults.
+
+```tsx
+type Employee = { name: string; age: number };
+const schema: TypedJSONSchema<Employee> = {
+  type: 'object',
+  properties: { name: { type: 'string' }, age: { type: 'integer' } },
+};
+<DynamicForm<Employee> schema={schema} onSubmit={employee => save(employee)} />;
+```
+
 Nested schema and condition structures are checked when the form is parsed.
+Run the strict consumer fixtures with `tsc -p tsconfig.type-tests.json`
+from the Form Builder package.
+
+For repeating rows, set `x-can-reorder: true` to show move controls.
+Validation follows the rows after a move.

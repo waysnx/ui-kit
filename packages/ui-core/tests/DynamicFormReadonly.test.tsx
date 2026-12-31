@@ -32,7 +32,7 @@ it('locks interactive controls in a read-only form', () => {
   render(<DynamicForm schema={schema} isFormReadonly formData={{ name: 'Ada', notes: 'Text', status: 'Open', score: 4 }}
     onFieldChange={change} />);
   expect((screen.getByRole('textbox', { name: 'Notes' }) as HTMLTextAreaElement).readOnly).toBe(true);
-  expect(screen.getByRole('combobox', { name: 'Status' }).getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByRole('status', { name: 'Status' }).textContent).toBe('Open');
   const slider = screen.getByRole('slider', { name: 'Score' }) as HTMLInputElement;
   expect(slider.disabled).toBe(true);
   fireEvent.change(slider, { target: { value: '8' } });

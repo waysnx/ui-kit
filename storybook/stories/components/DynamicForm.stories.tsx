@@ -112,6 +112,37 @@ export const InModal: Story = {
   render: () => <FormInModal />,
 };
 
+function ResponsiveReviewForm() {
+  const [open, setOpen] = useState(false);
+  const schema: JSONSchema = {
+    type: 'object',
+    properties: {
+      name: { type: 'string', title: 'Employee name', 'x-col-size': 6, 'x-col-size-sm': 6 },
+      code: { type: 'string', title: 'Employee reference', 'x-col-size': 6, 'x-col-size-sm': 6 },
+      notes: { type: 'string', title: 'Additional information for the regional reviewer' },
+      contacts: { type: 'array', title: 'Contacts', 'x-min-items': 1, items: {
+        type: 'object', required: ['name'], properties: { name: { type: 'string', title: 'Contact name' } },
+      } },
+    },
+  };
+  const layout: FormLayout = {
+    settings: { ...DEFAULT_LAYOUT_SETTINGS, buttons: [{ name: 'save', label: 'Save', type: 'submit' }] },
+    rows: [
+      { cells: [{ settings: { fieldName: 'name' } }, { settings: { fieldName: 'code' } }] },
+      { cells: [{ settings: { fieldName: 'notes' } }] },
+      { cells: [{ settings: { fieldName: 'contacts' } }] },
+    ],
+  };
+  return <>
+    <button type="button" onClick={() => setOpen(true)}>Open responsive form</button>
+    <Modal open={open} onClose={() => setOpen(false)} title="Responsive form" size="lg">
+      <DynamicForm schema={schema} formLayout={layout} />
+    </Modal>
+  </>;
+}
+
+export const ResponsiveReview: Story = { render: () => <ResponsiveReviewForm /> };
+
 export const OptionSources: Story = {
   render: () => {
     const schema: JSONSchema = {
