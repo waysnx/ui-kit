@@ -1,10 +1,10 @@
 import React from 'react';
 import { useTranslation } from '@waysnx/ui-i18n';
-import type { GridAction } from '../../types';
+import type { GridSelectionAction } from '../../types';
 
 interface GridSelectionBarProps {
   count: number;
-  selectionActions?: GridAction[];
+  selectionActions?: GridSelectionAction[];
   selectedRows: Record<string, any>[];
   onClear: () => void;
 }
@@ -29,7 +29,7 @@ export function GridSelectionBar({ count, selectionActions, selectedRows, onClea
                 action.variant === 'destructive' ? 'wx-grid-action-btn--destructive' : '',
                 action.variant === 'primary' ? 'wx-grid-action-btn--primary' : '',
               ].join(' ').trim()}
-              onClick={() => action.onClick(selectedRows as any)}
+              onClick={() => action.onClick(selectedRows)}
               title={action.label}
             >
               {action.icon && <span>{action.icon}</span>}

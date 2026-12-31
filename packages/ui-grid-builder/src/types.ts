@@ -51,9 +51,28 @@ export interface GridAction {
   hidden?: (row: Record<string, any>) => boolean;
 }
 
+export interface GridSelectionAction extends Omit<GridAction, 'onClick'> {
+  onClick: (rows: Record<string, any>[]) => void;
+}
+
+export type GridFilterOperator = 'contains' | 'equals' | 'startsWith' | 'endsWith';
+export interface GridFilter {
+  operator: GridFilterOperator;
+  value: string;
+}
+export interface GridQuery {
+  pagination: { pageIndex: number; pageSize: number };
+  sorting: Array<{ id: string; desc: boolean }>;
+  columnFilters: Array<{ id: string; value: GridFilter }>;
+  globalFilter: string;
+}
+export type GridDataLoader = (
+  query: GridQuery, options: { signal: AbortSignal },
+) => Promise<{ data: Record<string, any>[]; totalCount: number }>;
+
 export interface GridProps {
   title?: string;
-  data: Record<string, any>[];
+  data?: Record<string, any>[];
   columns: GridColumn[];
   pageSize?: number;
   pageSizeOptions?: number[];
@@ -72,9 +91,11 @@ export interface GridProps {
   /** Selection mode — checkbox (multi) or radio (single) (default: 'checkbox') */
   selectionMode?: 'checkbox' | 'radio';
   /** Actions shown in the selection bar when rows are selected */
-  selectionActions?: GridAction[];
+  selectionActions?: GridSelectionAction[];
   /** Called when row selection changes — receives array of selected row data */
   onSelectionChange?: (selectedRows: Record<string, any>[]) => void;
+  /** Stable unique record identity. Defaults to the record's id when present. */
+  getRowId?: (row: Record<string, any>, index: number) => string;
   toolbarActions?: React.ReactNode;
   onRowClick?: (row: Record<string, any>) => void;
   className?: string;
@@ -84,6 +105,12 @@ export interface GridProps {
   totalCount?: number;
   /** Called when page or page size changes in server-side mode */
   onPageFetch?: (params: { pageIndex: number; pageSize: number }) => void;
+  /** Controlled query state for sorting, filtering and pagination. */
+  query?: GridQuery;
+  /** Called with the complete next query when a user changes it. */
+  onQueryChange?: (query: GridQuery) => void;
+  /** Optional server loader. Superseded requests are aborted and their results ignored. */
+  loadData?: GridDataLoader;
   /** Table layout algorithm: 'auto' (default, browser decides) or 'fixed' (strict widths, supports %, even distribution) */
   tableLayout?: 'auto' | 'fixed';
   /** Custom title for the auto-generated row actions column. Overrides the i18n default (`grid.actions` → "Actions"). */

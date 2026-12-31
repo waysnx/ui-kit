@@ -6,13 +6,11 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   flexRender,
-  SortingState,
-  ColumnFiltersState,
   VisibilityState,
   FilterFn,
-  RowSelectionState,
 } from '@tanstack/react-table';import { useTranslation } from '@waysnx/ui-i18n';
-import type { GridProps } from '../../types';
+import type { GridFilter as FilterState, GridFilterOperator as FilterOperator, GridProps } from '../../types';
+import { useGridData, useGridQuery, useGridSelection } from './useGridState';
 import { GridCell } from './GridCell';
 import { GridActions } from './GridActions';
 import { GridToolbar } from './GridToolbar';
@@ -20,19 +18,12 @@ import { GridPagination } from './GridPagination';
 import { GridSelectionBar } from './GridSelectionBar';
 import './Grid.css';
 
-type FilterOperator = 'contains' | 'equals' | 'startsWith' | 'endsWith';
-
 const operatorLabels: Record<FilterOperator, string> = {
   contains: 'Contains',
   equals: 'Equals',
   startsWith: 'Starts with',
   endsWith: 'Ends with',
 };
-
-interface FilterState {
-  operator: FilterOperator;
-  value: string;
-}
 
 // Custom filter function that respects operator
 const customFilterFn: FilterFn<any> = (row, columnId, filterValue: FilterState) => {
@@ -75,6 +66,7 @@ function FilterDropdown({
     <div className="wx-grid-filter-dropdown" ref={ref} onClick={e => e.stopPropagation()}>
       <select
         className="wx-grid-filter-operator"
+        aria-label="Filter operator"
         value={filterState.operator}
         onChange={e => onFilterChange({ ...filterState, operator: e.target.value as FilterOperator })}
       >
@@ -86,6 +78,7 @@ function FilterDropdown({
         ref={inputRef}
         className="wx-grid-filter-popup-input"
         placeholder="Filter..."
+        aria-label={'Filter ' + columnId}
         value={filterState.value}
         onChange={e => onFilterChange({ ...filterState, value: e.target.value })}
       />
@@ -118,19 +111,26 @@ export function Grid({
   selectionMode = 'checkbox',
   selectionActions,
   onSelectionChange,
+  getRowId,
   toolbarActions,
   onRowClick,
   className,
   serverSide = false,
   totalCount,
   onPageFetch,
+  query,
+  onQueryChange,
+  loadData,
   tableLayout = 'auto',
   actionsColumnTitle,
   testId,
 }: GridProps) {
   const { t } = useTranslation();
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const gridQuery = useGridQuery({ query, onQueryChange, onPageFetch: serverSide ? onPageFetch : undefined, pageSize: initialPageSize });
+  const { current } = gridQuery;
+  const remote = useGridData(current, serverSide ? loadData : undefined, data);
+  const rows = remote.data;
+  const selection = useGridSelection(rows, serverSide, getRowId, onSelectionChange);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => {
     const vis: VisibilityState = {};
     colDefs.forEach(c => { if (c.visible === false) vis[c.key] = false; });
@@ -139,15 +139,9 @@ export function Grid({
   const [colDropdownOpen, setColDropdownOpen] = useState(false);
   const [openFilterCol, setOpenFilterCol] = useState<string | null>(null);
   const [filterStates, setFilterStates] = useState<Record<string, FilterState>>({});
-  const [globalFilter, setGlobalFilter] = useState('');
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-
-  // Server-side pagination state
-  const [ssPageIndex, setSsPageIndex] = useState(0);
-  const [ssPageSize, setSsPageSize] = useState(initialPageSize);
-
   const getFilterState = (colId: string): FilterState =>
-    filterStates[colId] || { operator: 'contains', value: '' };
+    current.columnFilters.find(filter => filter.id === colId)?.value ||
+    { operator: filterStates[colId]?.operator || 'contains', value: '' };
 
   const handleFilterChange = (colId: string, state: FilterState, setFilterValue: (v: any) => void) => {
     setFilterStates(prev => ({ ...prev, [colId]: state }));
@@ -166,6 +160,8 @@ export function Grid({
           <input
             type="checkbox"
             className="wx-grid-row-checkbox"
+            aria-label="Select current page"
+            disabled={!table.getRowModel().rows.some((row: any) => row.getCanSelect())}
             checked={table.getIsAllPageRowsSelected()}
             ref={el => { if (el) el.indeterminate = table.getIsSomePageRowsSelected(); }}
             onChange={table.getToggleAllPageRowsSelectedHandler()}
@@ -181,7 +177,9 @@ export function Grid({
           <input
             type={selectionMode}
             className="wx-grid-row-checkbox"
+            aria-label={'Select row ' + row.id}
             checked={row.getIsSelected()}
+            disabled={!row.getCanSelect()}
             onChange={row.getToggleSelectedHandler()}
             onClick={e => e.stopPropagation()}
           />
@@ -221,61 +219,49 @@ export function Grid({
   }, [colDefs, actions, showRowSelection, selectionMode, actionsAsMenu, actionsColumnTitle, t]);
 
   const table = useReactTable({
-    data,
+    data: rows,
     columns: tableColumns,
-    state: { sorting, columnFilters, columnVisibility, globalFilter, rowSelection },
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
+    state: { ...current, columnVisibility, rowSelection: selection.selection },
+    onSortingChange: gridQuery.changeSorting,
+    onColumnFiltersChange: updater => gridQuery.changeFilters(previous => {
+      const next = typeof updater === 'function' ? updater(previous) : updater;
+      return next as typeof previous;
+    }),
     onColumnVisibilityChange: setColumnVisibility,
-    onGlobalFilterChange: setGlobalFilter,
-    onRowSelectionChange: (updater) => {
-      setRowSelection(updater);
-    },
-    enableRowSelection: showRowSelection,
+    onGlobalFilterChange: gridQuery.changeGlobal,
+    onPaginationChange: gridQuery.changePagination,
+    onRowSelectionChange: selection.changeSelection,
+    getRowId: selection.rowId,
+    enableRowSelection: row => showRowSelection && selection.canSelect(row.index),
     enableMultiRowSelection: selectionMode === 'checkbox',
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    // In server-side mode, skip client-side pagination — data is already one page
+    globalFilterFn: 'includesString',
+    autoResetPageIndex: false,
+    manualSorting: serverSide,
+    manualFiltering: serverSide,
+    // Server data already represents one page.
     ...(serverSide ? {} : { getPaginationRowModel: getPaginationRowModel() }),
-    ...(serverSide ? { manualPagination: true, pageCount: Math.ceil((totalCount || 0) / ssPageSize) } : {}),
-    initialState: { pagination: { pageSize: initialPageSize } },
+    ...(serverSide ? { manualPagination: true, pageCount: Math.ceil((remote.totalCount ?? totalCount ?? 0) / current.pagination.pageSize) } : {}),
   });
 
-  // Pagination values — server-side uses local state, client-side uses table state
-  const pageIndex = serverSide ? ssPageIndex : table.getState().pagination.pageIndex;
-  const pageSize = serverSide ? ssPageSize : table.getState().pagination.pageSize;
-  const totalFiltered = serverSide ? (totalCount || 0) : table.getFilteredRowModel().rows.length;
-  const pageCount = serverSide ? Math.ceil((totalCount || 0) / ssPageSize) : table.getPageCount();
+  const { pageIndex, pageSize } = current.pagination;
+  const totalFiltered = serverSide ? (remote.totalCount ?? totalCount ?? 0) : table.getFilteredRowModel().rows.length;
+  const pageCount = table.getPageCount();
   const canPreviousPage = pageIndex > 0;
   const canNextPage = pageIndex < pageCount - 1;
 
   const handlePageChange = (newPageIndex: number) => {
-    if (serverSide) {
-      setSsPageIndex(newPageIndex);
-      onPageFetch?.({ pageIndex: newPageIndex, pageSize: ssPageSize });
-    } else {
-      table.setPageIndex(newPageIndex);
-    }
+    table.setPageIndex(newPageIndex);
   };
 
   const handlePageSizeChange = (newPageSize: number) => {
-    if (serverSide) {
-      setSsPageSize(newPageSize);
-      setSsPageIndex(0);
-      onPageFetch?.({ pageIndex: 0, pageSize: newPageSize });
-    } else {
-      table.setPageSize(newPageSize);
-    }
+    table.setPageSize(newPageSize);
   };
 
-  const selectedRows = table.getSelectedRowModel().rows.map(r => r.original);
+  const selectedRows = selection.selectedRows;
   const selectedCount = selectedRows.length;
-
-  // Notify parent when selection changes
-  React.useEffect(() => {
-    onSelectionChange?.(selectedRows);
-  }, [rowSelection]);
 
   return (
     <div className={`wx-grid-wrapper ${className || ''}`} data-testid={testId}>
@@ -289,8 +275,8 @@ export function Grid({
         }
         showColumnToggle={showColumnToggle}
         showGlobalFilter={showGlobalFilter}
-        globalFilter={globalFilter}
-        onGlobalFilterChange={setGlobalFilter}
+        globalFilter={current.globalFilter}
+        onGlobalFilterChange={table.setGlobalFilter}
         toolbarActions={toolbarActions}
         colDropdownOpen={colDropdownOpen}
         setColDropdownOpen={setColDropdownOpen}
@@ -301,7 +287,7 @@ export function Grid({
           count={selectedCount}
           selectionActions={selectionActions}
           selectedRows={selectedRows}
-          onClear={() => setRowSelection({})}
+          onClear={() => selection.changeSelection({})}
         />
       )}
 
@@ -323,6 +309,18 @@ export function Grid({
                         position: 'relative',
                       }}
                       onClick={header.column.getToggleSortingHandler()}
+                      tabIndex={header.column.getCanSort() ? 0 : undefined}
+                      aria-sort={header.column.getCanSort()
+                        ? header.column.getIsSorted() === 'asc' ? 'ascending'
+                          : header.column.getIsSorted() === 'desc' ? 'descending' : 'none'
+                        : undefined}
+                      onKeyDown={event => {
+                        if (event.target === event.currentTarget && header.column.getCanSort() &&
+                          (event.key === 'Enter' || event.key === ' ')) {
+                          event.preventDefault();
+                          header.column.toggleSorting();
+                        }
+                      }}
                     >
                       <div className="wx-grid-th-inner">
                         {flexRender(header.column.columnDef.header, header.getContext())}
@@ -340,6 +338,8 @@ export function Grid({
                               setOpenFilterCol(isFilterOpen ? null : header.id);
                             }}
                             title="Filter"
+                            aria-label={'Filter ' + header.id}
+                            aria-expanded={isFilterOpen}
                           >
                             ▽
                           </button>
@@ -363,7 +363,7 @@ export function Grid({
           </thead>
 
           <tbody className="wx-grid-tbody">
-            {loading ? (
+            {loading || remote.loading ? (
               Array.from({ length: pageSize }).map((_, i) => (
                 <tr key={i} className="wx-grid-skeleton-row">
                   {tableColumns.map((_, j) => (
@@ -402,6 +402,7 @@ export function Grid({
           </tbody>
         </table>
       </div>
+      {remote.error && <div role="alert">{remote.error} <button type="button" onClick={remote.retry}>Retry</button></div>}
 
       <GridPagination
         pageIndex={pageIndex}

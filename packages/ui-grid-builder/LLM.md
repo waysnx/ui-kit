@@ -162,6 +162,19 @@ const columns: GridColumn[] = [
 
 ---
 
+## Server-side query contract
+
+With `serverSide`, pass `query` and `onQueryChange` to control pagination,
+sorting, column filters and global search. Provide a stable `loadData` returning
+`{ data, totalCount }` or fetch externally using the query callback. The
+loader receives an abort signal and stale results are ignored. Sort and filter
+changes reset the page index. Existing `onPageFetch` handles pagination only.
+
+Use unique `row.id` values or provide `getRowId`. Selection persists by ID
+across server pages, and refreshed records replace cached values. Clear the
+selection when switching datasets. Server rows without an ID cannot be selected.
+Local mode continues to sort and filter in the browser.
+
 ## i18n Keys
 
 The Grid component uses the following translation keys internally via `useTranslation()`. Override these by passing custom messages to `<TranslationProvider>`.

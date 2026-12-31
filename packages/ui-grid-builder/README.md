@@ -49,6 +49,51 @@ export function Example() {
 }
 ```
 
+## Server-side queries and selection
+
+Set `serverSide` when the data contains one page. Sorting and filtering then
+operate on the server. `onQueryChange` receives pagination, sorting, column
+filters and the global filter together. Sorting or filtering resets the page
+index to zero. The existing `onPageFetch` callback remains available for
+pagination changes.
+
+```tsx
+import { useState } from 'react';
+import { Grid, type GridQuery, type GridDataLoader } from '@waysnx/ui-grid-builder';
+
+const loadData: GridDataLoader = async (query, { signal }) => {
+  const response = await fetch('/api/people?' + new URLSearchParams({
+    query: JSON.stringify(query),
+  }), { signal });
+  if (!response.ok) throw new Error('Unable to load people');
+  return response.json(); // { data: [...], totalCount: number }
+};
+
+function People() {
+  const [query, setQuery] = useState<GridQuery>({
+    pagination: { pageIndex: 0, pageSize: 10 },
+    sorting: [], columnFilters: [], globalFilter: '',
+  });
+  return <Grid columns={columns} serverSide query={query} onQueryChange={setQuery}
+    loadData={loadData} showGlobalFilter showRowSelection
+    getRowId={row => String(row.id)}
+    onSelectionChange={selected => console.log(selected)} />;
+}
+```
+
+Keep `loadData` stable across renders. Superseded requests are aborted and
+late results are ignored. Failed requests show a retry action. Alternatively,
+provide `data` and `totalCount` and fetch in `onQueryChange`, guarding stale
+responses in your application.
+
+Selection follows unique record IDs across sorting and server pages. By
+default the grid uses `row.id`; supply `getRowId` when your key differs.
+Server rows without a stable ID cannot be selected. Selected records persist
+across server pages until cleared or deselected, including records absent
+from the current page. Refreshed records replace their cached values when
+seen again. Clear the selection when changing to a different dataset.
+Local grids retain their existing client-side sorting and filtering.
+
 ## Documentation
 
 Full component and API reference: https://uikit.waysnx.tech

@@ -5,4 +5,5 @@ export type {
   GridSchema, GridSchemaProperty, GridActionDef, GridConfig,
   GridSettingsGroup, GridPaginationGroup, GridFiltersGroup,
   GridColumnsGroup, GridActionsGroup, GridSelectionGroup,
+  GridQuery, GridFilter, GridFilterOperator, GridDataLoader, GridSelectionAction,
 } from './types';
