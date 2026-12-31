@@ -475,3 +475,26 @@ Dirty fields are top-level keys whose values differ from the initial record.
 Touched fields use field paths and are marked when focus leaves a field.
 Resetting or loading a different record clears touched state and establishes
 the new dirty-state baseline.
+# Custom field renderers
+
+Pass a `renderers` map to DynamicForm to render an `x-component` name with
+an application component. Registered names take precedence over built-ins.
+Unregistered names retain the existing built-in resolution behavior.
+
+```tsx
+import type { CustomFieldProps } from '@waysnx/ui-form-builder';
+
+function ColorField({ value, onChange, disabled, label }: CustomFieldProps) {
+  return <input type="color" aria-label={label} value={String(value || '#000000')}
+    disabled={disabled} onChange={event => onChange(event.target.value)} />;
+}
+
+<DynamicForm schema={schema} renderers={{ color: ColorField }} />
+// Set "x-component": "color" on the schema property.
+```
+
+Renderers receive the field path, schema property, value, change handler,
+required, disabled, readOnly and error state. Provide accessible labels and
+error associations in custom controls. Read-only and disabled fields reject
+changes through the supplied handler. Registries also apply to nested fields
+and array rows.

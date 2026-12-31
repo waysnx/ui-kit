@@ -1,7 +1,7 @@
 import React, { useCallback, useRef } from 'react';
 import { Button } from '@waysnx/ui-core';
-import type { JSONSchema, JSONSchemaProperty, FetchOptions } from './types';
-import { resolveField } from './DynamicField';
+import type { JSONSchema, JSONSchemaProperty, FetchOptions, FieldRendererRegistry } from './types';
+import { getFieldRenderer, resolveField } from './DynamicField';
 import { FieldLabel } from './FieldLabel';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import './FormArray.css';
@@ -42,6 +42,7 @@ export interface FormArrayProps {
   onButtonClick?: (action: string, explicit?: boolean) => void;
   isActionAvailable?: (action: string, explicit: boolean) => boolean;
   path?: string;
+  renderers?: FieldRendererRegistry;
 }
 
 export function createEmptyItem(schema: JSONSchema): Record<string, any> {
@@ -85,6 +86,7 @@ export function FormArray({
   onButtonClick,
   isActionAvailable,
   path: parentPath = '',
+  renderers,
 }: FormArrayProps) {
   // Render the controlled value exactly as supplied. Minimum counts constrain removal.
   const items = value;
@@ -142,7 +144,7 @@ export function FormArray({
     if (property['x-component'] === 'hidden' || !shouldShowField(property['x-show-when'], context)) return null;
     const fieldDisabled = disabled || shouldDisableField(property['x-disable-when'], context);
     const required = shouldRequireField(property['x-required-when'], context, requiredNames.includes(fieldName));
-    if (property.type === 'object' && property.properties) {
+    if (property.type === 'object' && property.properties && !getFieldRenderer(property['x-component'], renderers)) {
       const object = item?.[fieldName] && typeof item[fieldName] === 'object' ? item[fieldName] : {};
       return <fieldset key={fieldName} disabled={fieldDisabled}>
         <legend>{property.title || fieldName}</legend>
@@ -157,7 +159,7 @@ export function FormArray({
     if (errors?.[fieldPath]) nestedErrors[''] = errors[fieldPath];
     const field = resolveField(fieldName, { ...property, readOnly: locked || property.readOnly }, item?.[fieldName], value => update(fieldName, value),
       required, fieldDisabled, errors?.[fieldPath], fetchOptions, undefined, nestedErrors, onButtonClick, isActionAvailable,
-      parentPath ? parentPath + '.' + fieldPath : fieldPath);
+      parentPath ? parentPath + '.' + fieldPath : fieldPath, renderers);
     return <div key={fieldName}>
       <FieldLabel field={field} showLabel={field.showLabel}
         labelClass="wx-form-array-field-label" requiredClass="wx-form-array-required" />

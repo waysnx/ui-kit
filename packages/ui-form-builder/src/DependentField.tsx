@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { resolveField } from './DynamicField';
-import type { FetchOptions, FormOption, FormValues, JSONSchemaProperty } from './types';
+import type { FetchOptions, FieldRendererRegistry, FormOption, FormValues, JSONSchemaProperty } from './types';
 
 export function fieldDependencies(property: JSONSchemaProperty): string[] {
   const declared = property['x-depends-on'];
@@ -27,7 +27,7 @@ async function fetchDefault(url: string): Promise<unknown> {
 }
 
 export function DependentField({
-  name, property, value, data, onChange, required, disabled, error, fetchOptions, translations,
+  name, property, value, data, onChange, required, disabled, error, fetchOptions, translations, renderers,
 }: {
   name: string;
   property: JSONSchemaProperty;
@@ -39,6 +39,7 @@ export function DependentField({
   error?: string;
   fetchOptions?: FetchOptions;
   translations?: Record<string, string>;
+  renderers?: FieldRendererRegistry;
 }) {
   const dependencies = fieldDependencies(property);
   const ready = dependencies.every(name => {
@@ -88,6 +89,7 @@ export function DependentField({
   const resolved = { ...property, 'x-xref-url': undefined,
     ...(template ? { options: current?.options || [] } : {}) };
   const field = resolveField(name, resolved, value, onChange, required,
-    disabled || !ready || (!!template && !current), error, undefined, translations);
+    disabled || !ready || (!!template && !current), error, undefined, translations,
+    undefined, undefined, undefined, name, renderers);
   return <>{field.component}{current?.error && <span role="alert">{current.error}</span>}</>;
 }

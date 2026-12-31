@@ -14,9 +14,10 @@ import type {
   FormFieldConfig,
   FetchOptions,
   TypedJSONSchema,
+  FieldRendererRegistry,
 } from './types';
 import { DEFAULT_LAYOUT_SETTINGS } from './types';
-import { resolveField } from './DynamicField';
+import { getFieldRenderer, resolveField } from './DynamicField';
 import { shouldShowField, shouldDisableField, shouldRequireField } from './conditionalLogic';
 import { FORM_BUILDER_API_URL } from './config';
 import './DynamicForm.css';
@@ -120,6 +121,8 @@ export interface DynamicFormProps<T extends object = Record<string, any>> {
   errors?: FormValidationErrors;
   /** Called when dirty or touched state changes. */
   onStateChange?: (state: DynamicFormState) => void;
+  /** Components keyed by the schema's x-component name. */
+  renderers?: FieldRendererRegistry;
   onBtnClick?: (buttonName: string) => void;
   /** Explicit handlers for x-button-action. Unknown actions are disabled. */
   actions?: Record<string, FormAction<FormDraft<T>>>;
@@ -271,6 +274,7 @@ function DynamicFormInternal({
   validators,
   errors: externalErrors,
   onStateChange,
+  renderers,
   onBtnClick,
   actions,
   onFieldChange,
@@ -352,6 +356,7 @@ function DynamicFormInternal({
     validators={validators}
     errors={externalErrors}
     onStateChange={onStateChange}
+    renderers={renderers}
     onBtnClick={onBtnClick}
     actions={actions}
     onFieldChange={onFieldChange}
@@ -373,6 +378,7 @@ function DynamicFormInner({
   validators,
   errors: externalErrors,
   onStateChange,
+  renderers,
   onBtnClick,
   actions,
   onFieldChange,
@@ -391,6 +397,7 @@ function DynamicFormInner({
   validators?: FormValidator[];
   errors?: FormValidationErrors;
   onStateChange?: (state: DynamicFormState) => void;
+  renderers?: FieldRendererRegistry;
   onBtnClick?: (buttonName: string) => void;
   actions?: Record<string, FormAction>;
   onFieldChange?: (name: string, value: any, formData: Record<string, any>) => void;
@@ -744,14 +751,14 @@ function DynamicFormInner({
         const childDisabled = disabled || shouldDisableField(child['x-disable-when'], context);
         const required = shouldRequireField(child['x-required-when'], context, requiredNames.includes(key));
         const change = (next: any) => update({ ...object, [key]: next });
-        if (child.type === 'object' && child.properties) {
+        if (child.type === 'object' && child.properties && !getFieldRenderer(child['x-component'], renderers)) {
           return <React.Fragment key={key}>{renderObject(key, { ...child, readOnly: !!property.readOnly || !!child.readOnly }, object[key], change, childDisabled, childPath, context)}</React.Fragment>;
         }
         const translatedChild = { ...child, readOnly: !!property.readOnly || !!child.readOnly,
           ...(translations?.[childPath]?.label ? { title: translations[childPath].label } : {}) };
         const field = resolveField(key, translatedChild, object[key], change, required, childDisabled,
           formErrors.find(error => error.fieldName === childPath)?.detail, fetchOptions,
-          translations?.[childPath]?.options, arrayErrorsFor(childPath), runAction, isActionAvailable, childPath);
+          translations?.[childPath]?.options, arrayErrorsFor(childPath), runAction, isActionAvailable, childPath, renderers);
         return <div key={key} className="wx-df-object-field">
           <FieldLabel field={field} showLabel={field.showLabel} />
         </div>;
@@ -790,7 +797,7 @@ function DynamicFormInner({
     const baseRequired = settings.required ?? requiredFields.includes(settings.fieldName);
     const required = shouldRequireField(merged['x-required-when'], formData, baseRequired);
     const fieldError = formErrors.find(e => e.fieldName === settings.fieldName)?.detail;
-    if (merged.type === 'object' && merged.properties) {
+    if (merged.type === 'object' && merged.properties && !getFieldRenderer(merged['x-component'], renderers)) {
       const name = settings.fieldName;
       return {
         name, label: merged.title || name, required, useFormFieldLabel: false,
@@ -811,12 +818,14 @@ function DynamicFormInner({
       runAction,
       isActionAvailable,
       settings.fieldName,
+      renderers,
     );
     if (fieldDependencies(merged).length) {
       const name = settings.fieldName;
       field.component = <DependentField name={name} property={merged} value={formData[name]}
         data={formData} onChange={value => handleChange(name, value)} required={required}
         disabled={!!isDisabled} error={fieldError} fetchOptions={fetchOptions}
+        renderers={renderers}
         translations={translations?.[name]?.options} />;
     }
     return field;

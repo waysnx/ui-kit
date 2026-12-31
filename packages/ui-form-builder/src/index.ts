@@ -1,4 +1,4 @@
-export type { JSONSchema, JSONSchemaProperty, FormOption, OptionValue, FormValues, FetchOptions, FormFieldConfig, ControlCondition, FormLayout, GridRow, GridCell, CellSettings, RowSettings, LayoutSettings, LayoutButton } from './types';
+export type { JSONSchema, JSONSchemaProperty, FormOption, OptionValue, FormValues, FetchOptions, FormFieldConfig, CustomFieldProps, FieldRendererRegistry, ControlCondition, FormLayout, GridRow, GridCell, CellSettings, RowSettings, LayoutSettings, LayoutButton } from './types';
 export { DEFAULT_LAYOUT_SETTINGS } from './types';
 export type { TypedJSONSchema, TypedSchemaProperty } from './types';
 export { resolveField } from './DynamicField';

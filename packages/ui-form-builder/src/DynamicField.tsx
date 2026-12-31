@@ -24,7 +24,7 @@ import {
   IFrame,
   Image,
 } from '@waysnx/ui-core';
-import type { FetchOptions, FormFieldConfig, FormOption, JSONSchemaProperty, OptionValue } from './types';
+import type { FetchOptions, FieldRendererRegistry, FormFieldConfig, FormOption, JSONSchemaProperty, OptionValue } from './types';
 import { FormArray } from './FormArray';
 import { pickerDate } from './valueFormatting';
 
@@ -35,6 +35,11 @@ const NO_LABELS = {};
 const optionCache = new WeakMap<object, WeakMap<object, FormOption[]>>();
 const autocompleteOptionCache = new WeakMap<object, Array<{ label: string; value: string }>>();
 const translatedOptionsCache = new WeakMap<FormOption[], WeakMap<Record<string, string>, FormOption[]>>();
+
+export function getFieldRenderer(name: string | undefined, renderers?: FieldRendererRegistry) {
+  return name && renderers && Object.prototype.hasOwnProperty.call(renderers, name)
+    ? renderers[name] : undefined;
+}
 
 type OptionData = {
   options: FormOption[];
@@ -213,11 +218,23 @@ export function resolveField(
   onButtonClick?: (action: string, explicit?: boolean) => void,
   isActionAvailable?: (action: string, explicit: boolean) => boolean,
   fieldPath = name,
+  renderers?: FieldRendererRegistry,
 ): FormFieldConfig {
   const label = property.title || name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ');
   const hint = property.description;
   const placeholder = property['x-placeholder'];
   const isDisabled = disabled || !!property.readOnly;
+  const registeredName = property['x-component'];
+  const Registered = getFieldRenderer(registeredName, renderers);
+  if (Registered) {
+    return {
+      name, path: fieldPath, label, required, useFormFieldLabel: true,
+      showLabel: property['x-show-label'] !== false, error: fieldError, description: hint,
+      component: <Registered name={name} path={fieldPath} label={label} property={property}
+        value={value} required={required} disabled={isDisabled} readOnly={!!property.readOnly}
+        error={fieldError} onChange={next => { if (!isDisabled) onChange(next); }} />,
+    };
+  }
   const emitChange = onChange;
   onChange = next => { if (!isDisabled) emitChange(next); };
 
@@ -544,7 +561,7 @@ export function resolveField(
           addButtonTitle={property['x-add-button-title']} deleteButtonTitle={property['x-delete-button-title']}
           minItems={property['x-min-items'] ?? property.minItems} maxItems={property['x-max-items'] ?? property.maxItems}
           disabled={disabled} readOnly={property.readOnly} fetchOptions={fetchOptions} errors={arrayErrors} onButtonClick={onButtonClick}
-          isActionAvailable={isActionAvailable} path={fieldPath} />
+          isActionAvailable={isActionAvailable} path={fieldPath} renderers={renderers} />
       );
       useFormFieldLabel = false;
     } else if (fileArray) {

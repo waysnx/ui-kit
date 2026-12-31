@@ -574,3 +574,10 @@ String icons render as text. For React icons, custom rendering, row action callb
 - `getState()` on the form handle returns the latest rendered state.
 - Dirty keys are top-level fields compared with the record baseline.
 - Touched keys are field paths marked on blur. Reset and record replacement clear them.
+# Field renderer registry
+
+Pass `renderers: FieldRendererRegistry` to DynamicForm. Keys match
+`x-component` values and take precedence over built-ins. Components receive
+`CustomFieldProps` with name, path, label, property, value, onChange, required,
+disabled, readOnly and error. Keep component identities stable across renders.
+Custom controls should associate accessible labels and error descriptions.

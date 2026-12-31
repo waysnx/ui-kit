@@ -186,6 +186,21 @@ export interface FormFieldConfig {
   };
 }
 
+/** Props supplied to an application-registered field component. */
+export interface CustomFieldProps {
+  name: string;
+  path: string;
+  label: string;
+  property: JSONSchemaProperty;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  required: boolean;
+  disabled: boolean;
+  readOnly: boolean;
+  error?: string;
+}
+export type FieldRendererRegistry = Record<string, React.ComponentType<CustomFieldProps>>;
+
 // ---- Layout types for DynamicForm ----
 
 export interface CellSettings {
