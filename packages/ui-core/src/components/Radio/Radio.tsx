@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId } from 'react';
 import './Radio.css';
-import { getCachedOptions } from '../../utils/xrefCache';
+import { useXrefOptions, sameOptionValue } from '../../utils/useXrefOptions';
 import { useTranslation } from '@waysnx/ui-i18n';
 
 export interface RadioOption {
@@ -54,38 +54,13 @@ export function Radio({
   testId,
 }: RadioProps) {
   const { t } = useTranslation();
-  const [options, setOptions] = useState<RadioOption[]>(propOptions || []);
-  const [loading, setLoading] = useState(false);
+  const id = useId();
+  const errorId = id + "-error";
+  const description = [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(" ") || undefined;
 
-  // Fetch options dynamically if xref properties are provided AND no static options
-  useEffect(() => {
-    if (fetchOptions && xrefUrl && xrefIdProp && xrefDisplayProp && (!propOptions || propOptions.length === 0)) {
-      const loadOptions = async () => {
-        try {
-          setLoading(true);
-          onLoadStart?.();
-          
-          const data = await getCachedOptions(xrefUrl, fetchOptions);
-          const mappedOptions: RadioOption[] = (Array.isArray(data) ? data : (data as any).data || []).map((item: any) => ({
-            value: item[xrefIdProp],
-            label: item[xrefDisplayProp]
-          }));
-          
-          setOptions(mappedOptions);
-          onLoadEnd?.();
-        } catch (error) {
-          console.error('Failed to fetch options:', error);
-          onError?.(error as Error);
-        } finally {
-          setLoading(false);
-        }
-      };
-      
-      loadOptions();
-    } else if (propOptions) {
-      setOptions(propOptions);
-    }
-  }, [fetchOptions, xrefUrl, xrefIdProp, xrefDisplayProp, propOptions]);
+  const { options, loading } = useXrefOptions<RadioOption>(propOptions, {
+    fetchOptions, xrefUrl, xrefIdProp, xrefDisplayProp, onLoadStart, onLoadEnd, onError,
+  }, (item, id, display) => ({ value: item[id], label: String(item[display] ?? '') }));
 
   const handleChange = (optionValue: string | number) => {
     if (!disabled) {
@@ -94,7 +69,7 @@ export function Radio({
   };
 
   return (
-    <fieldset className={`wx-radio-group${error ? ' wx-radio-group-error' : ''}`} data-testid={testId} style={columns ? { display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, flexDirection: undefined } : undefined}>
+    <fieldset aria-label={label ? undefined : name} aria-describedby={description} className={`wx-radio-group${error ? ' wx-radio-group-error' : ''}`} data-testid={testId} style={columns ? { display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, flexDirection: undefined } : undefined}>
       {label && (
         <legend className="wx-radio-group-label" style={columns ? { gridColumn: '1 / -1' } : undefined}>
           {label}
@@ -113,16 +88,16 @@ export function Radio({
             type="radio"
             name={name}
             value={option.value}
-            checked={value === option.value}
+            checked={value !== undefined && sameOptionValue(value, option.value)}
             onChange={() => handleChange(option.value)}
             disabled={disabled}
             className="wx-radio"
-            aria-describedby={ariaDescribedBy}
+            aria-describedby={description} aria-invalid={!!error}
           />
           <span className="wx-radio-label">{option.label}</span>
         </label>
       ))}
-      {error && <div className="wx-radio-error-text" role="alert">{error}</div>}
+      {error && <div className="wx-radio-error-text" id={errorId} role="alert">{error}</div>}
     </fieldset>
   );
 }

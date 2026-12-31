@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId } from 'react';
 import './Checkbox.css';
-import { getCachedOptions } from '../../utils/xrefCache';
+import { useXrefOptions, sameOptionValue } from '../../utils/useXrefOptions';
 import { useTranslation } from '@waysnx/ui-i18n';
 
 export interface CheckboxOption {
@@ -63,41 +63,16 @@ export function Checkbox({
   testId,
 }: CheckboxProps) {
   const { t } = useTranslation();
-  const [options, setOptions] = useState<CheckboxOption[]>(propOptions || []);
-  const [loading, setLoading] = useState(false);
+  const id = useId();
+  const errorId = id + "-error";
+  const description = [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(" ") || undefined;
 
-  // Fetch options dynamically if xref properties are provided AND no static options
-  useEffect(() => {
-    if (fetchOptions && xrefUrl && xrefIdProp && xrefDisplayProp && (!propOptions || propOptions.length === 0)) {
-      const loadOptions = async () => {
-        try {
-          setLoading(true);
-          onLoadStart?.();
-          
-          const data = await getCachedOptions(xrefUrl, fetchOptions);
-          const mappedOptions: CheckboxOption[] = (Array.isArray(data) ? data : (data as any).data || []).map((item: any) => ({
-            value: item[xrefIdProp],
-            label: item[xrefDisplayProp]
-          }));
-          
-          setOptions(mappedOptions);
-          onLoadEnd?.();
-        } catch (error) {
-          console.error('Failed to fetch options:', error);
-          onError?.(error as Error);
-        } finally {
-          setLoading(false);
-        }
-      };
-      
-      loadOptions();
-    } else if (propOptions) {
-      setOptions(propOptions);
-    }
-  }, [fetchOptions, xrefUrl, xrefIdProp, xrefDisplayProp, propOptions]);
+  const { options, loading } = useXrefOptions<CheckboxOption>(propOptions, {
+    fetchOptions, xrefUrl, xrefIdProp, xrefDisplayProp, onLoadStart, onLoadEnd, onError,
+  }, (item, id, display) => ({ value: item[id], label: String(item[display] ?? '') }));
 
   // A provided groupLabel identifies group intent even before options load.
-  if (groupLabel === undefined && (!options || options.length === 0)) {
+  if (groupLabel === undefined && !xrefUrl && (!options || options.length === 0)) {
     return (
       <div data-testid={testId}>
         <label className={`wx-checkbox-wrapper ${disabled ? 'wx-checkbox-disabled' : ''}`}>
@@ -108,11 +83,11 @@ export function Checkbox({
             disabled={disabled}
             className="wx-checkbox"
             aria-label={ariaLabel || label}
-            aria-describedby={ariaDescribedBy}
+            aria-describedby={description} aria-invalid={!!error}
           />
           <span className="wx-checkbox-label">{label}</span>
         </label>
-        {error && <div className="wx-checkbox-error-text" role="alert">{error}</div>}
+        {error && <div className="wx-checkbox-error-text" id={errorId} role="alert">{error}</div>}
       </div>
     );
   }
@@ -121,15 +96,15 @@ export function Checkbox({
   const handleCheckboxChange = (optionValue: string | number) => {
     if (disabled) return;
     
-    const newValues = value.includes(optionValue)
-      ? value.filter(v => v !== optionValue)
+    const newValues = value.some(v => sameOptionValue(v, optionValue))
+      ? value.filter(v => !sameOptionValue(v, optionValue))
       : [...value, optionValue];
     
     onChange?.(newValues as (string | number)[]);
   };
 
   return (
-    <fieldset className={`wx-checkbox-group${error ? ' wx-checkbox-group-error' : ''}`} data-testid={testId} style={columns ? { display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, flexDirection: undefined } : undefined}>
+    <fieldset aria-label={label || groupLabel ? undefined : ariaLabel || name} aria-describedby={description} className={`wx-checkbox-group${error ? ' wx-checkbox-group-error' : ''}`} data-testid={testId} style={columns ? { display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, flexDirection: undefined } : undefined}>
       {(label || groupLabel) && (
         <legend className="wx-checkbox-group-label" style={columns ? { gridColumn: '1 / -1' } : undefined}>
           {label || groupLabel}
@@ -148,16 +123,16 @@ export function Checkbox({
             type="checkbox"
             name={name}
             value={option.value}
-            checked={value.includes(option.value)}
+            checked={value.some(v => sameOptionValue(v, option.value))}
             onChange={() => handleCheckboxChange(option.value)}
             disabled={disabled}
             className="wx-checkbox"
-            aria-describedby={ariaDescribedBy}
+            aria-describedby={description} aria-invalid={!!error}
           />
           <span className="wx-checkbox-label">{option.label}</span>
         </label>
       ))}
-      {error && <div className="wx-checkbox-error-text" role="alert">{error}</div>}
+      {error && <div className="wx-checkbox-error-text" id={errorId} role="alert">{error}</div>}
     </fieldset>
   );
 }

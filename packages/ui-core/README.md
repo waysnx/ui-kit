@@ -272,3 +272,5 @@ or disabled.
 FileUpload releases preview object URLs when files change, previews are
 disabled, or the component unmounts. Binary conversion errors are reported
 through `onError`.
+
+Autocomplete emits the label on selection by default. Set `selectValueOnSelect` to emit the option value on selection. Typed input still emits text.

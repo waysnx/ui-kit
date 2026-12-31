@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useId, KeyboardEvent } from 'react';
 import './Autocomplete.css';
 import { warn } from '../../dev';
-import { getCachedOptions } from '../../utils/xrefCache';
+import { useXrefOptions } from '../../utils/useXrefOptions';
 import { useTranslation } from '@waysnx/ui-i18n';
 
 export interface AutocompleteOption {
@@ -13,6 +13,8 @@ export interface AutocompleteProps extends Omit<React.InputHTMLAttributes<HTMLIn
   options?: AutocompleteOption[];
   value?: string;
   onChange?: (value: string) => void;
+  /** Emit the selected option value on selection. Typing still emits the input text. */
+  selectValueOnSelect?: boolean;
   onSelect?: (option: AutocompleteOption | null) => void;
   placeholder?: string;
   label?: string;
@@ -43,6 +45,7 @@ export function Autocomplete({
   value = '',
   onChange,
   onSelect,
+  selectValueOnSelect = false,
   placeholder,
   label,
   error,
@@ -66,8 +69,7 @@ export function Autocomplete({
   warn(Boolean(label || rest['aria-label'] || ariaLabel), 'Autocomplete needs label');
 
   const { t } = useTranslation();
-  const [options, setOptions] = useState<AutocompleteOption[]>(propOptions || []);
-  const [loading, setLoading] = useState(false);
+
   const [inputValue, setInputValue] = useState(value);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -86,35 +88,9 @@ export function Autocomplete({
   if (ariaDescribedBy) descriptionIds.push(ariaDescribedBy);
   const finalAriaDescribedBy = descriptionIds.length > 0 ? descriptionIds.join(' ') : undefined;
 
-  // Fetch options dynamically if xref properties are provided AND no static options
-  useEffect(() => {
-    if (fetchOptions && xrefUrl && xrefIdProp && xrefDisplayProp && (!propOptions || propOptions.length === 0)) {
-      const loadOptions = async () => {
-        try {
-          setLoading(true);
-          onLoadStart?.();
-          
-          const data = await getCachedOptions(xrefUrl, fetchOptions);
-          const mappedOptions: AutocompleteOption[] = (Array.isArray(data) ? data : (data as any).data || []).map((item: any) => ({
-            value: item[xrefIdProp],
-            label: item[xrefDisplayProp]
-          }));
-          
-          setOptions(mappedOptions);
-          onLoadEnd?.();
-        } catch (error) {
-          console.error('Failed to fetch options:', error);
-          onError?.(error as Error);
-        } finally {
-          setLoading(false);
-        }
-      };
-      
-      loadOptions();
-    } else if (propOptions) {
-      setOptions(propOptions);
-    }
-  }, [fetchOptions, xrefUrl, xrefIdProp, xrefDisplayProp, propOptions]);
+  const { options, loading } = useXrefOptions<AutocompleteOption>(propOptions, {
+    fetchOptions, xrefUrl, xrefIdProp, xrefDisplayProp, onLoadStart, onLoadEnd, onError,
+  }, (item, id, display) => ({ value: String(item[id]), label: String(item[display] ?? '') }));
 
   const filteredOptions = inputValue.length >= minChars
     ? options.filter(option =>
@@ -137,7 +113,7 @@ export function Autocomplete({
     setInputValue(option.label);
     setIsOpen(false);
     setHighlightedIndex(-1);
-    onChange?.(option.label);
+    onChange?.(selectValueOnSelect ? option.value : option.label);
     onSelect?.(option);
     inputRef.current?.focus();
   };
@@ -181,7 +157,7 @@ export function Autocomplete({
   useEffect(() => {
     if (highlightedIndex >= 0 && listRef.current) {
       const highlightedElement = listRef.current.children[highlightedIndex] as HTMLElement;
-      highlightedElement?.scrollIntoView({ block: 'nearest' });
+      highlightedElement?.scrollIntoView?.({ block: 'nearest' });
     }
   }, [highlightedIndex]);
 
@@ -197,22 +173,24 @@ export function Autocomplete({
   }, []);
 
   useEffect(() => {
-    setInputValue(value);
-  }, [value]);
+    const selected = selectValueOnSelect ? options.find(option => option.value === value) : undefined;
+    setInputValue(selected?.label ?? value);
+  }, [value, options, selectValueOnSelect]);
 
   return (
     <div className="wx-autocomplete-wrapper" ref={wrapperRef} data-testid={testId}>
       {label && <label htmlFor={generatedId} className="wx-autocomplete-label">{label}</label>}
       
       <input
+        {...rest}
         ref={inputRef}
         id={generatedId}
         type="text"
         className={`wx-autocomplete-input ${error ? 'wx-autocomplete-input-error' : ''} ${loading ? 'wx-autocomplete-input-loading' : ''}`}
         value={inputValue}
         onChange={handleInputChange}
-        onKeyDown={handleKeyDown}
-        onFocus={() => setIsOpen(true)}
+        onKeyDown={e => { rest.onKeyDown?.(e); if (!e.defaultPrevented) handleKeyDown(e); }}
+        onFocus={e => { rest.onFocus?.(e); setIsOpen(true); }}
         placeholder={loading ? t('general.loading') : placeholder}
         disabled={disabled || loading}
         role="combobox"
@@ -222,10 +200,9 @@ export function Autocomplete({
         aria-activedescendant={
           highlightedIndex >= 0 ? `${generatedId}-option-${highlightedIndex}` : undefined
         }
-        aria-label={ariaLabel || label}
+        aria-label={ariaLabel || label || rest["aria-label"]}
         aria-invalid={!!error}
         aria-describedby={finalAriaDescribedBy}
-        {...rest}
       />
 
       {showDropdown && (

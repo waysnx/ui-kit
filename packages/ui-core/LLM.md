@@ -722,3 +722,5 @@ new-tab links receive `noopener noreferrer`.
 - The microphone is shown only when speech recognition is available.
 - `FileUpload` owns and releases preview object URLs. Binary read failures
   are reported through `onError`.
+
+Autocomplete emits the label on selection by default. Set `selectValueOnSelect` to emit the option value on selection. Typed input still emits text.
