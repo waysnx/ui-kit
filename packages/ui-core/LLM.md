@@ -716,3 +716,9 @@ The wrapper follows the system color scheme. Use an ancestor with `data-theme="l
 Browser formatting tags are normalized before sanitization. Plain-text paste
 is escaped. Pasted links are checked against `supportedLinkSchemes` and
 new-tab links receive `noopener noreferrer`.
+# Speech input and file lifecycle
+
+- `SpeechToTextTextarea` supports `speechLanguage` (default `en-US`).
+- The microphone is shown only when speech recognition is available.
+- `FileUpload` owns and releases preview object URLs. Binary read failures
+  are reported through `onError`.

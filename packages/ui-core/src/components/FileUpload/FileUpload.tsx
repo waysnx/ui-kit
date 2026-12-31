@@ -61,6 +61,7 @@ export function FileUpload({
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [internalUploadStatus, setInternalUploadStatus] = useState<'idle' | 'ready' | 'uploaded'>('idle');
   const inputRef = useRef<HTMLInputElement>(null);
+  const conversionGeneration = useRef(0);
   const reactId = useId();
   const generatedId = id || `wx-fileupload-${reactId}`;
   const { t } = useTranslation();
@@ -75,12 +76,20 @@ export function FileUpload({
   if (ariaDescribedBy) descriptionIds.push(ariaDescribedBy);
   const finalAriaDescribedBy = descriptionIds.length > 0 ? descriptionIds.join(' ') : undefined;
 
-  // Cleanup preview URLs on unmount
+  // Each effect owns its URLs, including when files or preview settings change.
   useEffect(() => {
+    if (!showPreview || typeof URL.createObjectURL !== 'function') {
+      setPreviewUrls([]);
+      return;
+    }
+    const urls = selectedFiles.map(file => file.type.startsWith('image/') ? URL.createObjectURL(file) : '');
+    setPreviewUrls(urls);
     return () => {
-      previewUrls.forEach(url => URL.revokeObjectURL(url));
+      urls.forEach(url => { if (url) URL.revokeObjectURL(url); });
     };
-  }, [previewUrls]);
+  }, [selectedFiles, showPreview]);
+
+  useEffect(() => () => { conversionGeneration.current++; }, []);
 
   const convertFilesToBinary = async (files: File[]): Promise<string[]> => {
     const promises = files.map(file => {
@@ -94,13 +103,17 @@ export function FileUpload({
     return Promise.all(promises);
   };
 
-  const createPreviewUrls = (files: File[]): string[] => {
-    return files.map(file => {
-      if (file.type.startsWith('image/')) {
-        return URL.createObjectURL(file);
-      }
-      return '';
-    });
+  const notifyFiles = async (files: File[], generation: number): Promise<boolean> => {
+    let result: File[] | string[];
+    try {
+      result = format === 'binary' ? await convertFilesToBinary(files) : files;
+    } catch {
+      if (generation === conversionGeneration.current) onError?.('Unable to read selected files.');
+      return false;
+    }
+    if (generation !== conversionGeneration.current) return false;
+    onChange?.(result);
+    return true;
   };
 
   const validateFile = (file: File): string | null => {
@@ -153,26 +166,13 @@ export function FileUpload({
     }
 
     const newFiles = multiple ? [...selectedFiles, ...validFiles] : validFiles;
+    const generation = ++conversionGeneration.current;
     setSelectedFiles(newFiles);
-
-    // Create preview URLs if showPreview is enabled
-    if (showPreview) {
-      const oldUrls = previewUrls;
-      const newUrls = createPreviewUrls(newFiles);
-      setPreviewUrls(newUrls);
-      // Cleanup old URLs
-      oldUrls.forEach(url => url && URL.revokeObjectURL(url));
-    }
+    setInternalUploadStatus('ready');
 
     // Auto-upload mode: trigger onChange immediately
     if (autoUpload) {
-      if (format === 'binary') {
-        const binaryFiles = await convertFilesToBinary(newFiles);
-        onChange?.(binaryFiles);
-      } else {
-        onChange?.(newFiles);
-      }
-      setInternalUploadStatus('uploaded');
+      if (await notifyFiles(newFiles, generation)) setInternalUploadStatus('uploaded');
     } else {
       // Manual upload mode: just mark as ready
       setInternalUploadStatus('ready');
@@ -182,15 +182,9 @@ export function FileUpload({
   const handleUploadClick = async () => {
     if (selectedFiles.length === 0) return;
 
-    setInternalUploadStatus('uploaded');
+    const generation = ++conversionGeneration.current;
     onUpload?.(selectedFiles);
-
-    if (format === 'binary') {
-      const binaryFiles = await convertFilesToBinary(selectedFiles);
-      onChange?.(binaryFiles);
-    } else {
-      onChange?.(selectedFiles);
-    }
+    if (await notifyFiles(selectedFiles, generation)) setInternalUploadStatus('uploaded');
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -215,20 +209,15 @@ export function FileUpload({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     handleFiles(e.target.files);
+    // Allow selecting the same file again after removal.
+    e.target.value = '';
   };
 
   const removeFile = (index: number) => {
+    const generation = ++conversionGeneration.current;
     const newFiles = selectedFiles.filter((_, i) => i !== index);
     setSelectedFiles(newFiles);
     
-    // Update preview URLs
-    if (showPreview) {
-      const oldUrl = previewUrls[index];
-      if (oldUrl) URL.revokeObjectURL(oldUrl);
-      const newUrls = previewUrls.filter((_, i) => i !== index);
-      setPreviewUrls(newUrls);
-    }
-
     // Reset status if no files left
     if (newFiles.length === 0) {
       setInternalUploadStatus('idle');
@@ -236,7 +225,7 @@ export function FileUpload({
 
     // If auto-upload, trigger onChange
     if (autoUpload) {
-      onChange?.(newFiles);
+      void notifyFiles(newFiles, generation);
     }
   };
 

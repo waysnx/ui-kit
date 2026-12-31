@@ -262,3 +262,13 @@ Browser formatting tags are normalized to `strong`, `em`, `del` and paragraph
 tags before sanitization. Plain-text paste is escaped and retains line breaks.
 Pasted links follow `supportedLinkSchemes`, and links opening a new tab receive
 `noopener noreferrer`.
+# Speech input and file previews
+
+SpeechToTextTextarea shows its microphone control when the browser supports
+speech recognition. Set `speechLanguage` to a BCP 47 language tag such as
+`en-US`. Recognition stops on unmount or when the field becomes read-only
+or disabled.
+
+FileUpload releases preview object URLs when files change, previews are
+disabled, or the component unmounts. Binary conversion errors are reported
+through `onError`.
